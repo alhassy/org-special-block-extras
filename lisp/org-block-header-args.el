@@ -108,6 +108,20 @@ So too are a :KEY's VAR=VALUE pairs, up to the next :KEY; see `org--header-pairs
              do (if (funcall pred key) (setq matching (cl-list* value key matching)) (setq rest (cl-list* value key rest))))
     (cons (nreverse matching) (nreverse rest))))
 
+(defvar org--block-header-args-memo nil
+  "When non-nil, a table memoising `org--block-header-args' inherited lookups, by enclosing heading and property.
+Bind it only while the buffer does not change.")
+
+(defun org--inherited-header-args (pos property)
+  "Returns PROPERTY's value at POS, inherited as Org would; read once per enclosing heading under `org--block-header-args-memo'."
+  (if (not org--block-header-args-memo)
+      (org-entry-get pos property 'inherit)
+    (let ((key (cons (save-excursion (goto-char pos) (if (org-before-first-heading-p) 0 (org-back-to-heading t) (point)))
+                     property)))
+      (pcase (gethash key org--block-header-args-memo 'missing)
+        ('missing (puthash key (org-entry-get pos property 'inherit) org--block-header-args-memo))
+        (value value)))))
+
 (defun org--block-header-args (elem name)
   "(ELEM, NAME) ↦ the keyword arguments block ELEM inherits as a src block of language NAME would; see the Commentary.
   :header-args:details: :title-color red, on an enclosing heading  ↦  (:title-color red)
@@ -118,7 +132,7 @@ header-args.  The line's own arguments are not among them; they win over these."
     (apply #'org--plist-merge
            (and (boundp defaults) (--mapcat (list (car it) (cdr it)) (symbol-value defaults)))
            ;; Org's inheritance gives #+PROPERTY: lines, then each enclosing heading's, a `+' adding rather than replacing.
-           (funcall keywords (org-entry-get (org-element-property :begin elem) (if name (format "header-args:%s" name) "header-args") 'inherit))
+           (funcall keywords (org--inherited-header-args (org-element-property :begin elem) (if name (format "header-args:%s" name) "header-args")))
            (mapcar keywords (org-element-property :header elem)))))
 
 (provide 'org-block-header-args)

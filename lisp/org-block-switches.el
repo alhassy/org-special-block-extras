@@ -380,6 +380,10 @@ Outer switches apply to this showing; e.g., :verbatim t :folded t folds away the
   '(src-block example-block export-block comment-block quote-block center-block verse-block special-block)
   "The `org-element' types of the blocks that switches apply to: Org's own #+begin_𝒳 blocks, and special ones.")
 
+(defvar org--block-switch-site-blocks nil
+  "While `org--rewrite-any-block-switches' runs, a table from each site's BEGIN marker to (FROM . NAME): the start
+of its block, affiliated keywords included, as a marker; and its #+name:. Both come from the pass's one parse.")
+
 (defun org--block-switch-site (block)
   "Org's own BLOCK, or a special one, ↦ (BEGIN END INDENT NAME HEADER SWITCHES) when it has switches; else nil.
 BEGIN and END are markers at the “#” of its #+begin_ line and the end of its #+end_ line; HEADER is that
@@ -471,8 +475,11 @@ A section's site, from `org-demo--section-site', has as contents its text and su
 Its affiliated keywords, such as #+name:, stay with the block itself, within whatever the switches wrap it in;
 else they would name the first thing a switch writes, such as :permalink's target, and Babel would lose the block."
   (pcase-let* ((`(,begin ,end ,indent ,name ,header ,switches) site)
-               (block (save-excursion (goto-char begin) (org-element-at-point)))
-               (from (save-excursion (goto-char (org-element-property :begin block)) (skip-chars-forward " \t") (point)))
+               (`(,block-begin . ,block-name)
+                (or (and org--block-switch-site-blocks (gethash begin org--block-switch-site-blocks))
+                    (let ((block (save-excursion (goto-char begin) (org-element-at-point))))
+                      (cons (org-element-property :begin block) (org-element-property :name block)))))
+               (from (save-excursion (goto-char block-begin) (skip-chars-forward " \t") (point)))
                (affiliated (if (>= from (- begin indent)) ""
                              (mapconcat (lambda (line) (concat (string-trim-left line) "\n"))
                                         (split-string (buffer-substring from (- begin indent)) "\n" t) ""))))
@@ -481,7 +488,7 @@ else they would name the first thing a switch writes, such as :permalink's targe
      from end
      (org--block-with-switches name switches backend (org--block-switch-site-contents site)
                                (lambda (contents) (concat affiliated (org--switched-source name contents header switches)))
-                               header nil (org-element-property :name block)))))
+                               header nil block-name))))
 
 (defun org--default-switches-p ()
   "Returns whether some `org-babel-default-header-args:NAME', or Babel's own, gives a switch; e.g., :copy, by default.
@@ -493,6 +500,20 @@ Then a block may have a switch that its document never mentions."
                            (--some (and (consp it) (org--block-switch-p (car it))) (symbol-value symbol)))
                   (throw 'found t))))
     nil))
+
+(defvar-local org--block-switches-last-pass nil
+  "During an export, (BUFFER . FINGERPRINT) as `org--rewrite-any-block-switches' last left this buffer.
+BUFFER guards against a value copied, with the other buffer-local variables, into another buffer.")
+
+(defun org--block-switches-fingerprint ()
+  "Returns the lines that decide what `org--rewrite-any-block-switches' does: every block's opening, and header-args.
+When they are as the last pass left them, a second pass would rewrite nothing."
+  (save-excursion
+    (goto-char (point-min))
+    (let ((case-fold-search t) lines)
+      (while (re-search-forward "^[ \t]*\\(#\\+begin_\\|#\\+property:\\|:header-args\\).*$" nil t)
+        (push (match-string-no-properties 0) lines))
+      lines)))
 
 (defun org--rewrite-any-block-switches (backend)
   "Apply `org-block-switches' to each block that no `org-defblock' declares, as BACKEND exports it; e.g.,
@@ -508,22 +529,35 @@ sans their switches; a src block's :folded t is titled by its language.  We run 
 :let changes the code it runs, :noexport keeps it from running, and :folded folds its results too; and again
 after, for the blocks of #+INCLUDE: files."
   (setq backend (org--base-backend backend))
-  ;; Parsing the whole buffer is dear, so we only do it when some block may have a switch.
-  (when (or (save-excursion (goto-char (point-min))
-                            (re-search-forward (regexp-opt (--map (symbol-name (car it)) org-block-switches)) nil t))
-            (org--default-switches-p))
+  ;; Parsing the whole buffer is dear, so we only do it when some block may have a switch; and, on a second pass,
+  ;; only when some block, or what blocks inherit, changed since the first: say, an #+INCLUDE: brought new ones.
+  (when (and (or (save-excursion (goto-char (point-min))
+                                 (re-search-forward (regexp-opt (--map (symbol-name (car it)) org-block-switches)) nil t))
+                 (org--default-switches-p))
+             (not (and org-export-current-backend
+                       (equal org--block-switches-last-pass (cons (current-buffer) (org--block-switches-fingerprint))))))
     (let ((case-fold-search t)
           (ours (mapcar (lambda (b) (downcase (format "%s" b))) org--supported-blocks))
+          (org--block-switch-site-blocks (make-hash-table :test #'eq))
           sites)
-      (org-element-map (org-element-parse-buffer 'element) org--switch-block-types
-        (lambda (block)
-          (unless (and (eq (org-element-type block) 'special-block)
-                       (member (downcase (org-element-property :type block)) ours))
-            (-when-let (site (org--block-switch-site block))
-              (push site sites)))))
+      ;; The buffer stays as is while we gather, so each heading's inherited header-args are read but once.
+      (let ((org--block-header-args-memo (make-hash-table :test #'equal)))
+        (org-element-map (org-element-parse-buffer 'element) org--switch-block-types
+          (lambda (block)
+            (unless (and (eq (org-element-type block) 'special-block)
+                         (member (downcase (org-element-property :type block)) ours))
+              (-when-let (site (org--block-switch-site block))
+                (puthash (car site) (cons (copy-marker (org-element-property :begin block)) (org-element-property :name block))
+                         org--block-switch-site-blocks)
+                (push site sites))))))
       ;; `sites' lists the last block first; inner blocks, beginning later, are so rewritten before outer ones.
-      (dolist (site sites)
-        (org--rewrite-block-switch-site site backend)))))
+      ;; Each rewrite would have the element cache re-sync; we rebuild it once, after, instead.
+      (let ((org-element-use-cache nil))
+        (dolist (site sites)
+          (org--rewrite-block-switch-site site backend)))
+      (org-element-cache-reset))
+    (when org-export-current-backend
+      (setq-local org--block-switches-last-pass (cons (current-buffer) (org--block-switches-fingerprint))))))
 
 ;;;; Switches on sections: org--rewrite-heading-switches
 
