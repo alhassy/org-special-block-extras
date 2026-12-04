@@ -746,3 +746,26 @@ Hi
                             (org-export-string "#+begin_src emacs-lisp :wrap aside :exports results\n(+ 1 2)\n#+end_src")))
     (should (org--babel-declares-p "emacs-lisp" :wrap))
     (should-not (org--babel-declares-p "emacs-lisp" :folded))))
+
+;;; A second pass, only when something arrived between the two
+
+(deftest "an export with nothing new between its two passes parses for block switches but once" [switches]
+  (let* ((parses 0) (inside nil)
+         (count (lambda (&rest _) (when inside (cl-incf parses))))
+         (within (lambda (rewrite backend) (setq inside t) (unwind-protect (funcall rewrite backend) (setq inside nil)))))
+    (advice-add 'org-element-parse-buffer :before count)
+    (advice-add 'org--rewrite-any-block-switches :around within)
+    (unwind-protect
+        (should (string-match-p "Peek" (org-export-string "
+#+begin_src emacs-lisp :folded \"Peek\"
+(+ 1 2)
+#+end_src")))
+      (advice-remove 'org-element-parse-buffer count)
+      (advice-remove 'org--rewrite-any-block-switches within))
+    (should (= 1 parses))))
+
+(deftest "a switched block that an #+INCLUDE: brings in is rewritten still, by the second pass" [switches]
+  (let ((file (make-temp-file "included" nil ".org" "#+begin_src emacs-lisp :folded \"Peek inside\"\n(+ 1 2)\n#+end_src\n")))
+    (unwind-protect
+        (should (string-match-p "Peek inside" (org-export-string (format "#+include: \"%s\"" file))))
+      (delete-file file))))
