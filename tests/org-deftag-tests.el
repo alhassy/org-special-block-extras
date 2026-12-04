@@ -19,6 +19,19 @@
     (should (equal (funcall trim output) (funcall trim actual)))
     (list :output actual)))
 
+;;; Which sections a tag visits
+
+(define-org-deftag-test "org-deftag rewrites each tagged section, consecutive siblings included, and leaves the rest be"
+  :input "* One :test-shout_red:
+          * Two :test-shout_blue:
+          * Plain
+          * Three :test-shout_green:"
+  :output "[* One | red | nil | html]
+[* Two | blue | nil | html]
+* Plain
+[* Three | green | nil | html]
+")
+
 ;;; Where a tag's arguments come from
 
 (define-org-deftag-test "org-deftag reads arguments from the tag, underscore-separated"

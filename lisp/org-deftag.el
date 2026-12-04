@@ -109,43 +109,49 @@ special blocks are rewritten; a tag may thereby produce special blocks."
        (defun ,func-name (o-backend)
          ,docstring
          (let ((case-fold-search t))
-           ;; One quick scan of the heading lines, so that exports without this tag skip walking every heading.
-           (when (save-excursion
-                   (goto-char (point-min))
-                   (re-search-forward ,(concat "^\\*+ .*" tag-re) nil t))
-             (outline-show-all)
-             (org-map-entries
-              (lambda ()
-                (let ((line (buffer-substring (line-beginning-position) (line-end-position))))
-                  (when (string-match ,tag-re line)
-                    ;; Read the match before anything else matches ---`split-string' included.
-                    (let* ((items (match-string 2 line))
-                           ;; The heading's line, sans this tag; a lone ":" left behind means it was the only tag.
-                           (o-heading (replace-regexp-in-string "[ \t]+:[ \t]*$" "" (replace-match "" t t line 1)))
-                           (o-tag-args (cdr (split-string (or items "") "_")))
-                           (o-properties (cl-loop for (key . value) in (org-entry-properties nil 'standard)
-                                                  append (list (intern (concat ":" (downcase key))) value)))
-                           ;; The property drawer goes with the heading: its contents live on in o-properties.
-                           (o-drawer (-when-let (body-start (car (org-get-property-block)))
-                                       (save-excursion
-                                         (goto-char body-start)
-                                         (forward-line -1)
-                                         (when (looking-at org-property-drawer-re)
-                                           (prog1 (concat (match-string 0) "\n")
-                                             (delete-region (match-beginning 0) (min (1+ (match-end 0)) (point-max))))))))
-                           ;; Wherever BODY leaves point, the next heading must still begin a line.
-                           (next-heading (save-excursion (outline-next-heading) (copy-marker (point) t)))
-                           ,@(cl-loop with position = -1
-                                      for (arg default positional?) in (org--deftag-parse-args args)
-                                      collect `(,arg (or ,@(when positional? `((nth ,(cl-incf position) o-tag-args)))
-                                                         (plist-get o-properties ,(intern (format ":%s" (downcase (symbol-name arg)))))
-                                                         ,default))))
-                      (ignore o-backend o-heading o-properties o-drawer)
-                      (delete-region (line-beginning-position) (line-end-position))
-                      ,@body
-                      (goto-char next-heading)
-                      (unless (bolp) (insert "\n"))
-                      (set-marker next-heading nil)))))))))
+           ;; We visit only the heading lines that carry this tag, rather than walk every heading as
+           ;; `org-map-entries' would; each section's rewrite leaves point at the next heading, whence we search on.
+           (save-excursion
+             (goto-char (point-min))
+             (when (re-search-forward ,(concat "^\\*+ .*" tag-re) nil t)
+               (outline-show-all))
+             (goto-char (point-min))
+             (while (re-search-forward ,(concat "^\\*+ .*" tag-re) nil t)
+               (goto-char (line-beginning-position))
+               (let ((here (point)))
+		 (save-match-data
+                   (let ((line (buffer-substring (line-beginning-position) (line-end-position))))
+                     (when (string-match ,tag-re line)
+                       ;; Read the match before anything else matches ---`split-string' included.
+                       (let* ((items (match-string 2 line))
+                              ;; The heading's line, sans this tag; a lone ":" left behind means it was the only tag.
+                              (o-heading (replace-regexp-in-string "[ \t]+:[ \t]*$" "" (replace-match "" t t line 1)))
+                              (o-tag-args (cdr (split-string (or items "") "_")))
+                              (o-properties (cl-loop for (key . value) in (org-entry-properties nil 'standard)
+                                                     append (list (intern (concat ":" (downcase key))) value)))
+                              ;; The property drawer goes with the heading: its contents live on in o-properties.
+                              (o-drawer (-when-let (body-start (car (org-get-property-block)))
+						   (save-excursion
+						     (goto-char body-start)
+						     (forward-line -1)
+						     (when (looking-at org-property-drawer-re)
+						       (prog1 (concat (match-string 0) "\n")
+							 (delete-region (match-beginning 0) (min (1+ (match-end 0)) (point-max))))))))
+                              ;; Wherever BODY leaves point, the next heading must still begin a line.
+                              (next-heading (save-excursion (outline-next-heading) (copy-marker (point) t)))
+                              ,@(cl-loop with position = -1
+					 for (arg default positional?) in (org--deftag-parse-args args)
+					 collect `(,arg (or ,@(when positional? `((nth ,(cl-incf position) o-tag-args)))
+                                                            (plist-get o-properties ,(intern (format ":%s" (downcase (symbol-name arg)))))
+                                                            ,default))))
+			 (ignore o-backend o-heading o-properties o-drawer)
+			 (delete-region (line-beginning-position) (line-end-position))
+			 ,@body
+			 (goto-char next-heading)
+			 (unless (bolp) (insert "\n"))
+			 (set-marker next-heading nil)))))
+		 ;; A rewrite leaves point at the next heading; else, we step past this line ourselves.
+		 (when (= (point) here) (forward-line 1)))))))
        (add-hook 'org-export-before-parsing-functions #',func-name -50)
        #',func-name)))
 
