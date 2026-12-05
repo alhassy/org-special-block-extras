@@ -225,16 +225,39 @@ an aligned within maths has no numbers to forgo."
         (insert "& ")))
     (buffer-string)))
 
+(defun org--math-hint-prose-spans (math)
+  "MATH ↦ each stretch of a hint's prose, (BEG END TEXT): a hint, “REL{ HINT }”, sans each nested \\=\\[ CALCULATION \\]
+within it, which is maths; whose own hints are prose again, and so on.  TEXT is where the prose proper begins: past
+the {, for a hint's first stretch; else BEG.  E.g., “x ={ so \\=\\[ a ={ b } c \\] then } y”, its prose “={ so ”,
+“={ b }”, and “ then }”.  Font lock shows these as hints, and the maths between as maths; see `org--math-match-hint'."
+  (let (spans)
+    (pcase-dolist (`(,rel ,brace ,end) (org--math-hint-spans math))
+      (let ((pos rel) (text (1+ brace)) (from (1+ brace)))
+        ;; Each \[ with the \] that closes it, as nested calculations may nest; a \\[ is a line break, not one.
+        (while (and (string-match "[^\\]\\(\\\\\\[\\)" math (1- from)) (< (match-end 1) end))
+          (let ((open (match-beginning 1)) (close (match-end 1)) (depth 1))
+            (while (and (< 0 depth) (string-match "\\\\[][]" math close))
+              (setq close (match-end 0))
+              (cl-incf depth (if (eq (aref math (1- close)) ?\[) 1 -1)))
+            (when (< 0 depth) (setq close end))
+            (push (list pos open text) spans)
+            (dolist (inner (org--math-hint-prose-spans (substring math (+ open 2) (max (+ open 2) (min end (- close 2))))))
+              (push (--map (+ open 2 it) inner) spans))
+            (setq pos close text close from close)))
+        (push (list pos end text) spans)))
+    (--sort (< (car it) (car other)) (--filter (< (car it) (cadr it)) spans))))
+
 (defun org--math-match-hint (limit)
-  "Font-lock matcher: up to LIMIT, the next hint's “{ HINT }”, as `org--math-hint-spans' reads the block; else nil.
+  "Font-lock matcher: up to LIMIT, the next stretch of a hint's prose, as `org--math-hint-prose-spans' reads the block;
+else nil.  A nested calculation within a hint is maths, so it is not matched, keeping its maths' faces.
 The block begins after its #+begin_math line; or, in its C-c ' buffer, which has none, at the buffer's start."
   (let* ((start (save-excursion (if (re-search-backward "^[ \t]*#\\+begin_math\\b" nil t) (line-beginning-position 2)
                                   (point-min))))
-         (span (--first (<= (point) (+ start (nth 1 it)))
-                        (org--math-hint-spans (buffer-substring-no-properties start limit)))))
+         (span (--first (< (point) (+ start (nth 1 it)))
+                        (org--math-hint-prose-spans (buffer-substring-no-properties start limit)))))
     (when span
-      (set-match-data (list (+ start (nth 1 span)) (+ start (nth 2 span))))
-      (goto-char (+ start (nth 2 span))))))
+      (set-match-data (list (max (point) (+ start (car span))) (+ start (nth 1 span))))
+      (goto-char (+ start (nth 1 span))))))
 
 ;;;; In Emacs ---a hint's face, TAB, C-TAB, M-q, and eldoc, in Org and C-c ' buffers alike
 

@@ -313,13 +313,17 @@ By [[Geometric]], $\\Sn = {1 - r^n \\over 1 - r}$ whenever $red:r ≠ 1$.")
 (defvar texmathp-why)
 
 (defun org--math-maths-at-point-p ()
-  "Whether point is in a math block's maths: its contents, save a hint's prose, yet within that prose's $…$; e.g., in
-“x ={ by $y$ } z”, at x, y, and z, yes, and at “by” no.  In an Org buffer, or the block's C-c ' buffer."
+  "Returns whether point is in a math block's maths: its contents, save a hint's prose, yet within that prose's $…$,
+or a nested \\=\\[ calculation \\] within the hint; e.g., in “x ={ by $y$ } z”, at x, y, and z, yes, and at “by”
+no.  In an Org buffer, or the block's C-c ' buffer; see `org--math-hint-prose-spans'."
   (-when-let (start (and (or org--math-edit-buffer (derived-mode-p 'org-mode)) (org--math-block-contents-start)))
-    (let ((end (if org--math-edit-buffer (point-max) (org-element-property :contents-end (org-special-block-at-point)))))
-      (and (<= start (point)) (< (point) end)
-           (pcase (org--math-hint-at-point)
-             (`(,_ ,brace ,_) (or (<= (point) brace) (cl-oddp (cl-count ?$ (buffer-substring (1+ brace) (point))))))
+    (let ((end (if org--math-edit-buffer (point-max) (org-element-property :contents-end (org-special-block-at-point))))
+          (here (point)))
+      (and (<= start here) (< here end)
+           (pcase (--first (and (<= (+ start (car it)) here) (< here (+ start (nth 1 it))))
+                           (org--math-hint-prose-spans (buffer-substring-no-properties start end)))
+             (`(,_ ,_ ,text) (or (<= here (+ start text -1))
+                                 (cl-oddp (cl-count ?$ (buffer-substring (+ start text) here)))))
              (_ t))))))
 
 (defun org--math-inside-fragment (inside &optional element)

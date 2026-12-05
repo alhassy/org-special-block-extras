@@ -1276,3 +1276,19 @@ See [[Second]].")))
   ;; A blank line is a gap, beside a nested calculation too.
   (should (equal (org--math-hint "why\n\n\\[ a = c \\]\n\nso")
                  "\\begin{array}[t]{@{}l@{}} \\text{why} \\\\  \\\\ \\begin{aligned}[t] a = c \\end{aligned} \\\\  \\\\ \\text{so} \\end{array}")))
+
+(deftest "a nested calculation within a hint shows as maths, not as the hint's prose; its own hints are prose again" [math hints]
+  (with-temp-buffer
+    (insert "#+begin_math\n  x\n={ so\n  \\[\n  l \\leq k\n  ={ we know }\n  l = k\n  \\]\n  after\n}\n  y\n#+end_math\n")
+    (let ((org-inhibit-startup t)) (org-mode))
+    (org-special-block-extras-mode 1)
+    (font-lock-ensure)
+    (cl-flet ((hint-at (needle) (goto-char (point-min)) (search-forward needle) (goto-char (match-beginning 0))
+                (list (and (memq 'org-math-hint (ensure-list (get-text-property (point) 'face))) t)
+                      (and (org--math-maths-at-point-p) t))))
+      ;; Each (HINT-FACE? MATHS?).
+      (should (equal (hint-at "so") '(t nil)))
+      (should (equal (hint-at "l \\leq") '(nil t)))
+      (should (equal (hint-at "we know") '(t nil)))
+      (should (equal (hint-at "l = k") '(nil t)))
+      (should (equal (hint-at "after") '(t nil))))))
