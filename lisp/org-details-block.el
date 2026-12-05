@@ -29,14 +29,35 @@
 (org-defblock details (&optional (title "Details") &key (background-color "#e5f5e5") (title-color "green")
                       &allow-other-keys :latex-head ("xcolor" "tcolorbox") :manual "#Folded-Details"
                       &context backend contents)
-              "Enclose contents in a folded up box, for HTML.
+              "Enclose contents in a folded up box, for HTML: a click on its title unfolds it.
 
-For LaTeX, this is just a boring, but centered, box.
+  #+begin_details Hint
+  Try induction on the length of the list.
+  #+end_details
 
-By default, the TITLE of such blocks is “Details”,
-its TITLE-COLOR is green, and BACKGROUND-COLOR is “#e5f5e5”.
+A fuller example: a purple title on a pale yellow fold, exported only to HTML, by the :backend switch, since
+print has no clicks.
 
-In HTML, we show folded, details, regions with a nice greenish color."
+  #+begin_details Why does this terminate? :title-color purple :background-color \"#ffffcc\" :backend html
+  Each step shrinks the list, and no list is shorter than the empty one.
+  #+end_details
+
+ARGUMENTS
+
+  TITLE               What shows while folded; “Details” by default.
+  :title-color        The title's color; green by default.
+  :background-color   The fold's color; #e5f5e5, a pale green, by default.
+
+ALONG EACH BACKEND
+
+  HTML       A <details> element, folded until clicked.
+  LaTeX      An indented box, titled, its contents in full, since paper has no clicks.
+  Markdown   The <details> element, which GitHub folds too.
+
+SEE ALSO
+
+  The :folded switch folds any block in a details, titled as we please; and [[toggle-details:][Unfold all]] is a
+  button unfolding every details block of the page."
               (pcase backend
                 ('latex (concat (org--latex-define-color "osbe-bg" background-color)
                                 (org--latex-define-color "osbe-fg" title-color)
@@ -53,6 +74,13 @@ In HTML, we show folded, details, regions with a nice greenish color."
                                    "%s\n"
                                    "</details>")
                            background-color title-color (org-inline title) contents))))
+
+;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.
+(org-defblock-attribute details :arguments
+  ((:title "What shows while folded" ("Hint" "a title of your own") ("Details" "the default"))
+   (:title-color "The title's color" ("green" "the default") ("purple") ("red") ("\"#0969da\"" "any hex code, quoted"))
+   (:background-color "The fold's color" ("\"#e5f5e5\"" "a pale green; the default") ("\"#ffffcc\"" "a pale yellow")
+                      ("white"))))
 
 (org-defblock-attribute details :example "
 # In HTML, the contents stay folded beneath TITLE until a click; in LaTeX, a centred box.

@@ -54,58 +54,50 @@ text, its property drawer axed; a deeper one's, a paragraph of its own.  \"Intro
 
 (org-defblock parallel (&optional cols &key bar &allow-other-keys :latex-head ("multicol") :manual "#Parallel"
                        :tag [:subsections contents] &context backend raw-contents contents)
-              "Place ideas side-by-side, possibly with a separator.
+              "Place ideas side by side, in columns, possibly with a bar between them.
 
-There are COLS many columns, and they may be separated by solid
-vertical rules if BAR is a non-nil (color) value.
+  #+begin_parallel
+  *Lisp:* code is data.
 
-+ COLS is either a number or a sequence of the shape: 10% 20% 30%.
-+ BAR is either `t', `nil', or a color such as `red' or `blue'.
+  #+columnbreak:
+  *Haskell:* types are propositions.
+  #+end_parallel
 
-----------------------------------------------------------------------
+A fuller example: three columns of set widths, a green bar between them, boxed by the :boxed switch.
 
-“Soft Columns”: Writing “#+begin_parallel 𝓃 :bar t” will produce
-𝒏-many parallel columns, possibly separated by solid rules, or a
-“bar”. This style allows text to freely move between columns,
-depending on the size of the browser, which may dynamically
-shrink and grow.  BAR can either be `t', `nil', or
-any (backend)-valid color specification; such as `red' or
-`green'.
+  #+begin_parallel 20% 60% 20% :bar green :boxed \"Greetings\"
+  Hello, to the left!
 
-“Hard Columns”: Alternatively, for non-uniform column widths,
-COLS may instead be a specification of the widths of the
-columns. However, this extra flexibility comes at an additional
-cost: The contents of the block must now contain 𝒏-1 lines
-consisting of ‘#+columnbreak:’, when the specification determines
-𝒏 columns, as shown in the following example.
+  #+columnbreak:
+  A super duper wide middle column!
 
-   #+begin_parallel 20% 60% 20% :bar green
-   Hello, to the left!
+  #+columnbreak:
+  Goodbye ---“God be with ye”--- to the right!
+  #+end_parallel
 
-   #+columnbreak:
-   A super duper wide middle margin!
+ARGUMENTS
 
-   #+columnbreak:
-   Goodbye (“God-be-with-ye”) to the right!
-   #+end_parallel
+  COLS       How many columns, 2 by default; or their widths, such as 20% 60% 20%, in any HTML unit.
+  :bar       A rule between the columns: t for black, or a color, such as green; none by default.
 
-The specification is 𝒏 measurements denoting widths; which may be
-in any HTML recognisable units; e.g., “5em 20px 30%” is valid.
-I personally advise only the use of percentage measurements.
+SOFT AND HARD COLUMNS
 
-A section tagged :parallel: sets each subheading as a column, its title in bold atop its text; COLS defaults to
-how many there are, and its drawer's :COLS: and :BAR: are the block's arguments.  Its own text sits above them.
+  A count of columns makes soft ones: the text flows between them as the page narrows and widens, and LaTeX
+  breaks a column at each #+columnbreak:, which HTML ignores.  Widths make hard ones: each #+columnbreak: ends a
+  column, so n widths need n - 1 of them.  Percentages serve best.
 
-   * Lisp or Haskell? :parallel:          ≡   #+begin_parallel 2
-   ** Lisp                                     *Lisp*
-   Code is data.                              Code is data.
-   ** Haskell                                  #+columnbreak:
-   Types are propositions.                    *Haskell*
-                                              Types are propositions.
-                                              #+end_parallel
+AS A SECTION
 
-In the Soft Columns style above, any ‘#+columnbreak:’ are merely ignored.
-With LaTeX export, the use of ‘#+columnbreak:’ is used to request a column break."
+  A section tagged :parallel: sets each subheading as a column, its title in bold atop its text; COLS defaults to
+  how many there are, and its drawer's :COLS: and :BAR: are the block's arguments.  Its own text sits above them.
+
+    * Lisp or Haskell? :parallel:          ≡   #+begin_parallel 2
+    ** Lisp                                     *Lisp*
+    Code is data.                              Code is data.
+    ** Haskell                                  #+columnbreak:
+    Types are propositions.                    *Haskell*
+                                               Types are propositions.
+                                               #+end_parallel"
               (-let* (((preamble count . columns) (and (string-match-p org-outline-regexp-bol raw-contents)
                                                         (org--parallel-columns raw-contents)))
                       (contents (if columns (org-parse columns) contents))
@@ -142,6 +134,12 @@ With LaTeX export, the use of ‘#+columnbreak:’ is used to request a column b
                                                 for chunk in (cdr chunks)
                                                 concat (format "@@html:</div>%s@@%s" column chunk))
                                        "</div>"))))))))
+
+;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.
+(org-defblock-attribute parallel :arguments
+  ((:cols "How many columns, or their widths" ("2" "the default; soft columns") ("3")
+          ("\"30% 70%\"" "hard columns, of these widths; #+columnbreak: ends each"))
+   (:bar "A rule between the columns" ("t" "black") ("green") ("gray"))))
 
 (org-defblock-attribute parallel :example "
 # Two columns, by default; :bar rules them apart, in a color; #+columnbreak: ends a column.

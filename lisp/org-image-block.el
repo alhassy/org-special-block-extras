@@ -473,12 +473,48 @@ xwidgets; elsewhere, it is a still a second in.  For what a sketch can do, see h
 For LaTeX's smartdiagram drawn from an Org list, rather than written by hand, see #+begin_smartdiagram."
                      &context backend raw-contents anchor)
   "LaTeX, HTML, SVG, dot, PlantUML, Mermaid, D2, or p5js LANGUAGE: itself along a backend that reads it; else an image.
-In HTML, an SVG, inlined; in LaTeX, a PDF; in Markdown, and elsewhere, a PNG.  C-c C-c renders them, else export
-does, within `org-image-block-directory'; see `org--image-base'.  Above a line of dashes is the block's preamble,
-see `org--image-split'.  For HTML, CSS styles it and WIDTH, such as 600px, fixes its width; ALT describes the image,
-for screen readers; RESOLUTION, in pixels per inch, sharpens its PNG; AS-IMAGE t makes it an image along its own
-backend too.  For dot and d2, LAYOUT, such as neato or elk, chooses the layout engine; for d2, THEME N its theme,
-and SKETCH t its hand-drawn look.  See `org-image-block-languages'."
+
+  #+begin_image dot
+  digraph { Org -> HTML; Org -> LaTeX }
+  #+end_image
+
+A fuller example: a LaTeX picture, its package in the block's preamble, above a line of five dashes; named, so
+its renderings are images/pipeline.{svg,pdf,png}; 600px wide in HTML, described for screen readers, and centered,
+by the :centered switch.
+
+  #+name: pipeline
+  #+begin_image latex :width 600px :alt \"Emacs, Org, LaTeX, and HTML, as overlapping bubbles\" :centered t
+  \\usepackage{smartdiagram}
+  -----
+  \\smartdiagram[bubble diagram]{Emacs, Org, \\LaTeX, HTML}
+  #+end_image
+
+ARGUMENTS
+
+  LANGUAGE      latex by default; else html, svg, dot, plantuml, mermaid, d2, or p5js; see
+                `org-image-block-languages'.
+  :file         The renderings' exact name, images/FILE.{svg,pdf,png}; else the #+name:, or image, then the
+                block's hash.
+  :width        HTML's width for the image, such as 600px.
+  :css          HTML's style for the image.
+  :alt          A description, for screen readers; else the #+name:, else “Rendered LANGUAGE”.
+  :resolution   The PNG's pixels per inch, such as 300, to sharpen it.
+  :as-image     t: an image even along its own backend, its preamble kept out of the document's.
+  :layout       dot's and d2's layout engine, such as neato or elk.
+  :theme        d2's theme, a number.
+  :sketch       d2's hand-drawn look, t.
+
+ALONG EACH BACKEND
+
+  HTML       An SVG, inlined; an html, svg, mermaid, or p5js block is itself, which the page draws.
+  LaTeX      A PDF; a latex block is itself, its preamble joining the document's.
+  Markdown   A PNG; a mermaid block is itself, which GitHub draws.
+
+THE PREAMBLE, AND C-c C-c
+
+  Above a line of five dashes is the block's preamble: LaTeX's, before \\begin{document}; or HTML's, within
+  <head>.  C-c C-c renders the block and shows its PNG atop it, until C-c C-c again; else export renders it,
+  within `org-image-block-directory'.  A p5js block runs atop the block, in an Emacs with xwidgets."
   (let* ((language (intern (downcase (format "%s" language))))
          (source (string-trim raw-contents))
          (args (list :file file :css css :width width :layout layout :theme theme :sketch sketch :resolution resolution))
@@ -501,6 +537,21 @@ and SKETCH t its hand-drawn look.  See `org-image-block-languages'."
             (_ (if markdown? (format "<img alt=\"%s\" src=\"%s\">" (org-html-encode-plain-text alt) (file-relative-name path))
                  (org-parse (format "[[file:%s]]" (file-relative-name path))))))
         (org-parse (format "#+begin_example\n%s\n#+end_example" (org-escape-code-in-string raw-contents)))))))
+
+;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.
+(org-defblock-attribute image :arguments
+  ((:language "What the block is written in"
+              ("latex" "LaTeX; the default") ("html" "a page's HTML") ("svg") ("dot" "Graphviz") ("plantuml")
+              ("mermaid") ("d2") ("p5js" "a p5.js sketch, running in HTML"))
+   (:file "The renderings' exact name, images/FILE.{svg,pdf,png}" ("pipeline" "a name of your own"))
+   (:width "HTML's width for the image" ("600px") ("80%"))
+   (:css "HTML's style for the image" ("\"border: 1px solid gray\""))
+   (:alt "A description, for screen readers" ("\"A pipeline, from Org to HTML\"" "words of your own"))
+   (:resolution "The PNG's pixels per inch" ("300" "sharp"))
+   (:as-image "An image even along its own backend; its preamble kept out of the document's" ("t"))
+   (:layout "dot's and d2's layout engine" ("neato") ("circo") ("elk" "d2's"))
+   (:theme "d2's theme, a number" ("200" "a dark one"))
+   (:sketch "d2's hand-drawn look" ("t"))))
 
 (org-defblock-attribute image :example "
 # In HTML, a crisp SVG of the diagram; in a PDF, the diagram itself, its package in the PDF's preamble.

@@ -32,18 +32,30 @@
 (require 'org-special-block-at-point)
 (require 'org-block-switches)
 
-(defun org--block-arg-specs (name)
-  "Returns (KEY DEFAULT GIST VALUES) for each argument a NAME block takes: its `org-defblock' keywords, then the
-switches it does not shadow.  GIST says what KEY does, and VALUES are the shapes of value on offer, each a STRING or
-(STRING GIST); a keyword's come from the block's `:arguments', a switch's from its docstring and `:values'.
+(defun org--block-own-arg-specs (name)
+  "Returns (KEY DEFAULT GIST VALUES) for each argument of a NAME block's own: its main argument, by name, then its
+keywords, as `org-defblock' declares them.  GIST says what KEY does, and VALUES are the shapes of value on offer,
+each a STRING or (STRING GIST); both come from the block's `:arguments'.
 By way of example, for math, (:hints between \"How each hint shows: …\" ((\"between\" \"between the …\") …))."
   (let* ((handler (intern-soft (format "org--%s-block" name)))
          (declared (get handler 'org-arguments))
-         (own (--map (let* ((key (intern (format ":%s" (car it))))
-                            (spec (assq key declared)))
-                       ;; A default is a form, as `cl-defun' has it; a quoted symbol, such as 'between, is the symbol.
-                       (list key (pcase (cadr it) (`(quote ,x) x) (x x)) (cadr spec) (cddr spec)))
-                     (plist-get (get handler 'org-defblock-args) :keys))))
+         (args (get handler 'org-defblock-args))
+         (main (plist-get args :main)))
+    (append (--map (let* ((key (intern (format ":%s" (car it))))
+                          (spec (assq key declared)))
+                     ;; A default is a form, as `cl-defun' has it; a quoted symbol, such as 'between, is the symbol.
+                     (list key (pcase (cadr it) (`(quote ,x) x) (x x)) (cadr spec) (cddr spec)))
+                   (append (and (car main) (list main)) (plist-get args :keys)))
+            ;; A block of &allow-other-keys may declare more, such as a graph's :direction.
+            (--map (list (car it) nil (cadr it) (cddr it))
+                   (--remove (memq (car it) (cons (and (car main) (intern (format ":%s" (car main))))
+                                                  (--map (intern (format ":%s" (car it))) (plist-get args :keys))))
+                             declared)))))
+
+(defun org--block-arg-specs (name)
+  "Returns (KEY DEFAULT GIST VALUES) for each argument a NAME block takes: its own, `org--block-own-arg-specs', then
+the switches it does not shadow, each's GIST the first line of its docstring and its VALUES its `:values'."
+  (let ((own (org--block-own-arg-specs name)))
     (append own (cl-loop for (key _ . switch) in org-block-switches
                          unless (assq key own)
                          collect (list key nil (car (split-string (or (documentation switch t) "") "\n"))

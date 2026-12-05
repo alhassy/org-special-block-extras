@@ -3560,45 +3560,52 @@ block ---an Org list, colored by ~#+name:~ tables folded in its ~:TEMPLATES:~ dr
    It can be useful to draw attention to some important text by
    enclosing it in a <abbr class="tooltip" tabindex="0">box<template><pre>Enclose text in a box, possibly with a TITLE.
    
-   By default, the box’s BACKGROUND-COLOR is green for HTML and red for LaTeX;
-   for LaTeX, there are also FRAME-COLOR and TITLE-BACKGROUND-COLOR.
+     ,#+begin_box Lemma
+     Every group of prime order is cyclic.
+     ,#+end_box
    
-   SHADOW is an alternate style of boxing: It shows the contents in a centred
-   box with a shadow color being the given non-nil value of SHADOW.
-   If SHADOW is a hexadecimal color, it should be a string enclosed in double quotes.
-   More accurately, the following are all valid uses:
+   A fuller example: a pink box with shadows, centered on the page, folded away until clicked, by the :folded switch.
    
-       ,#+begin_box title :shadow t
-       ,#+begin_box title :shadow inset
+     ,#+begin_box Mind the invariant :background-color pink :shadow (cyan "inset pink") :folded "Peek"
+     It holds before and after every iteration.
+     ,#+end_box
    
-       ,#+begin_box title :shadow "pink"
-       ,#+begin_box title :shadow pink
+   ARGUMENTS
    
-       ,#+begin_box title :shadow (cyan pink orange yellow)
-       ,#+begin_box title :shadow (cyan "inset pink" orange)
-       ,#+begin_box title :shadow (:left cyan :right pink :deep-right orange :deep-left yellow)
+     TITLE                   Atop the box, in bold; none by default.
+     :background-color       The box’s color: green by default in HTML, a pale red in LaTeX.  In HTML, a named
+                             color is softened to a pastel, by ‘org-subtle-colors’; a hex code is left be.
+     :shadow                 Another look: a box half the page wide, centered, with colored shadows; see below.
+     :frame-color            LaTeX’s only: the frame, red!75!black by default.
+     :title-background-color LaTeX’s only: the title’s band, yellow!50!red by default.
    
-   Notice that prefixing colors with ‘inset’ causes the color to be within the box,
-   rather than spread, with blur, around the box. The use of ‘inset’ swaps left and right.
+   SHADOWS
    
-   The HTML export uses a padded div, whereas the LaTeX export
-   requires the tcolorbox package; Markdown, sans colors, gets a quote opening with TITLE in bold.
+     :shadow t                     Yellow, red, and cyan shadows spread about the box.
+     :shadow inset                 Those, within the box.
+     :shadow pink                  One shadow, behind it; a hex code is quoted, "#ff0066".
+     :shadow (cyan pink orange)    Up to four: left, right, deep right, deep left; or a plist of those keys,
+                                   (:left cyan :right pink :deep-right orange :deep-left yellow).
+     :shadow (cyan "inset pink")   A color prefixed with “inset” falls within the box, its side swapped.
    
-   Regarding the Lisp function:
-   + BACKEND refers to the current export backend.
-   + RAW-CONTENTS refers to the text as the user wrote it, sans its least indentation.
-     ⇒ Its body asks, by &amp;context, for CONTENTS: the ‘org parsed’ version of user text.
-     ⇒ CONTENTS and RAW-CONTENTS are identical for the description of a link; whence the LINK? of &amp;context is non-nil.
+   ALONG EACH BACKEND
    
-   For example, upon LaTeX export, the Org special block
+     HTML       A padded, rounded div.
+     LaTeX      A tcolorbox, whose package is loaded for us.
+     Markdown   A quote, opening with TITLE in bold, sans colors.
    
-        ,#+begin_box
-        Hello, world
-        ,#+end_box
+   SETTING ARGUMENTS ONCE
    
-    is rewritten to the result of the call
+     C-c C-v C-j within the block inserts an argument, or a switch, showing what each does and the shapes
+     its value takes.  To give one to many blocks at once, set it as a src block’s header arguments are
+     set; the nearer wins.  By way of example, to fold every box block:
    
-        (org--box-block ‘latex "Hello, world")</pre></template></abbr>.
+       every file             (setq org-babel-default-header-args:box '((:folded . t)))
+       this file              #+property: header-args:box :folded t
+       a heading’s section    :header-args:box: :folded t   ;; in its drawer
+       one block              #+header: :folded t   ;; the line above it
+   
+     See ‘org-block-switches’ for the switches every block understands, such as :folded.</pre></template></abbr>.
    </p>
    
    <div style="padding: 1em;background-color: #CCFFCC;border-radius: 15px;font-size: 0.9em;"> <h3>Uses of callout boxes</h3> 
@@ -3741,30 +3748,48 @@ src_latex[:exports code]{\color{blue}} is a nightmare. )
    <p>
    Sometimes there is a remark or a code snippet that is useful to
    have, but not relevant to the discussion at hand and so we want to
-   <i>fold away such <abbr class="tooltip" tabindex="0">details<template><pre>Enclose contents in a folded up box, for HTML.
+   <i>fold away such <abbr class="tooltip" tabindex="0">details<template><pre>Enclose contents in a folded up box, for HTML: a click on its title unfolds it.
    
-   For LaTeX, this is just a boring, but centered, box.
+     ,#+begin_details Hint
+     Try induction on the length of the list.
+     ,#+end_details
    
-   By default, the TITLE of such blocks is “Details”,
-   its TITLE-COLOR is green, and BACKGROUND-COLOR is “#e5f5e5”.
+   A fuller example: a purple title on a pale yellow fold, exported only to HTML, by the :backend switch, since
+   print has no clicks.
    
-   In HTML, we show folded, details, regions with a nice greenish color.
+     ,#+begin_details Why does this terminate? :title-color purple :background-color "#ffffcc" :backend html
+     Each step shrinks the list, and no list is shorter than the empty one.
+     ,#+end_details
    
-   Regarding the Lisp function:
-   + BACKEND refers to the current export backend.
-   + RAW-CONTENTS refers to the text as the user wrote it, sans its least indentation.
-     ⇒ Its body asks, by &amp;context, for CONTENTS: the ‘org parsed’ version of user text.
-     ⇒ CONTENTS and RAW-CONTENTS are identical for the description of a link; whence the LINK? of &amp;context is non-nil.
+   ARGUMENTS
    
-   For example, upon LaTeX export, the Org special block
+     TITLE               What shows while folded; “Details” by default.
+     :title-color        The title’s color; green by default.
+     :background-color   The fold’s color; #e5f5e5, a pale green, by default.
    
-        ,#+begin_details
-        Hello, world
-        ,#+end_details
+   ALONG EACH BACKEND
    
-    is rewritten to the result of the call
+     HTML       A &lt;details&gt; element, folded until clicked.
+     LaTeX      An indented box, titled, its contents in full, since paper has no clicks.
+     Markdown   The &lt;details&gt; element, which GitHub folds too.
    
-        (org--details-block ‘latex "Hello, world")</pre></template></abbr></i>.
+   SEE ALSO
+   
+     The :folded switch folds any block in a details, titled as we please; and [[toggle-details:][Unfold all]] is a
+     button unfolding every details block of the page.
+   
+   SETTING ARGUMENTS ONCE
+   
+     C-c C-v C-j within the block inserts an argument, or a switch, showing what each does and the shapes
+     its value takes.  To give one to many blocks at once, set it as a src block’s header arguments are
+     set; the nearer wins.  By way of example, to fold every details block:
+   
+       every file             (setq org-babel-default-header-args:details '((:folded . t)))
+       this file              #+property: header-args:details :folded t
+       a heading’s section    :header-args:details: :folded t   ;; in its drawer
+       one block              #+header: :folded t   ;; the line above it
+   
+     See ‘org-block-switches’ for the switches every block understands, such as :folded.</pre></template></abbr></i>.
    </p>
    
    <details class="code-details" style="padding: 1em; background-color: #e5f5e5; border-radius: 15px; color: hsl(157 75% 20%); font-size: 0.9em; box-shadow: 0.05em 0.1em 5px 0.01em #00000057;">
@@ -4076,43 +4101,56 @@ attention, and so a tooltip via [[doc:org--remark-block][remark]] suffices.
    #+begin_export html
    <p>
    It can be annoying to make readers jump to the bottom of the page to
-   read a footnote.  Instead, I prefer to write an <i>inline <abbr class="tooltip" tabindex="0">remark<template><pre>A remark, CONTENTS, on MARKER in the text: in HTML, a tooltip on MARKER, hovered on a desktop, tapped on a
-   phone; in LaTeX, MARKER followed by CONTENTS as a margin note, numbered by COUNTER, as footnotes are; in beamer, whose
-   slides have no margins, a footnote.  Sans MARKER, the note’s number alone in LaTeX, and “°” in HTML.
+   read a footnote.  Instead, I prefer to write an <i>inline <abbr class="tooltip" tabindex="0">remark<template><pre>A remark on MARKER: in HTML, a tooltip on it; in LaTeX, a margin note beside it; in beamer, a footnote.
    
-     It’s a                                   /Allah[[margin:][The God of Abraham]] does not burden a soul …/
-     ,#+begin_tooltip simple
+     Euclid proved there are infinitely many
+     ,#+begin_margin primes
+     Suppose there are finitely many; their product, plus one, has a prime factor none of them is.
+     ,#+end_margin
+     by contradiction.
+   
+   A fuller example: a note numbered by a counter of its own, in blue, twice the usual width; and a short note, as a
+   link.  ‘tooltip’ is an alias, for when we think in HTML rather than LaTeX.
+   
+     ,#+begin_tooltip simple :counter enumi :color blue :width 2\marginparwidth
      Squint, and Maybe ℕ is ℕ.
      ,#+end_tooltip
-     exercise.
    
-   The block is one-off, “inline footnotes”; Org’s own [fn::…] are such remarks too.  For a note used repeatedly, consider
-   declaring it with ‘documentation’ and citing it with ‘doc’.
+     /Allah[[margin:][The God of Abraham]] does not burden a soul beyond what it can bear./
    
-   WIDTH, COUNTER, and COLOR are LaTeX’s: the note is WIDTH wide, colored COLOR, its number in black.  Since verbatim
-   environments fail as arguments to \marginpar, CONTENTS is saved in a minipage within a LaTeX box, then unfolded in the
-   margin; hence, src blocks may appear within margin notes (•̀ᴗ•́)و  For LaTeX, a ‘#+resize:’ line has the rest of the
-   note resized, to 1.3 the margin’s width ---requiring \usepackage{adjustbox}.
+   ARGUMENTS
    
-   ‘tooltip’ is an alias, for when we think in HTML rather than LaTeX.
+     MARKER     The word remarked on.  Sans one, the note’s number alone in LaTeX, and “°” in HTML.
+     :counter   LaTeX’s counter numbering the note; footnote by default, so notes and footnotes share numbers.
+     :color     LaTeX’s color for the note; gray!80 by default, its number in black.
+     :width     LaTeX’s width for the note; the margin’s, \marginparwidth, by default.  Arithmetic, quoted with its
+                backslashes doubled, such as "\\paperwidth - \\textwidth", needs the calc package.
+   
+   IN LATEX
+   
+     A note may hold src blocks, since its contents are saved in a box, then unfolded in the margin; verbatim fails as
+     an argument to \marginpar (•̀ᴗ•́)و.  A ‘#+resize:’ line resizes the rest of the note, to 1.3 the margin’s width;
+     that needs \usepackage{adjustbox}.
+   
+   SEE ALSO
+   
+     Org’s own [fn::…] are such remarks too, hovering in HTML.  For a note cited many times, declare it once by a
+     documentation block, and cite it by doc:LABEL.
    
    An alias of ‘org--margin-block’.
    
-   Regarding the Lisp function:
-   + BACKEND refers to the current export backend.
-   + RAW-CONTENTS refers to the text as the user wrote it, sans its least indentation.
-     ⇒ Its body asks, by &amp;context, for CONTENTS: the ‘org parsed’ version of user text.
-     ⇒ CONTENTS and RAW-CONTENTS are identical for the description of a link; whence the LINK? of &amp;context is non-nil.
+   SETTING ARGUMENTS ONCE
    
-   For example, upon LaTeX export, the Org special block
+     C-c C-v C-j within the block inserts an argument, or a switch, showing what each does and the shapes
+     its value takes.  To give one to many blocks at once, set it as a src block’s header arguments are
+     set; the nearer wins.  By way of example, to fold every tooltip block:
    
-        ,#+begin_tooltip
-        Hello, world
-        ,#+end_tooltip
+       every file             (setq org-babel-default-header-args:tooltip '((:folded . t)))
+       this file              #+property: header-args:tooltip :folded t
+       a heading’s section    :header-args:tooltip: :folded t   ;; in its drawer
+       one block              #+header: :folded t   ;; the line above it
    
-    is rewritten to the result of the call
-   
-        (org--tooltip-block ‘latex "Hello, world")</pre></template></abbr></i>
+     See ‘org-block-switches’ for the switches every block understands, such as :folded.</pre></template></abbr></i>
    containing, say, references or additional explanation.
    </p>
    
@@ -4777,74 +4815,63 @@ from∘to m = {! try it! }
      #+begin_export html
      <p>
      Reduce the amount of whitespace noise in your articles by using the
-     <abbr class="tooltip" tabindex="0">parallel<template><pre>Place ideas side-by-side, possibly with a separator.
+     <abbr class="tooltip" tabindex="0">parallel<template><pre>Place ideas side by side, in columns, possibly with a bar between them.
      
-     There are COLS many columns, and they may be separated by solid
-     vertical rules if BAR is a non-nil (color) value.
+       ,#+begin_parallel
+       ,*Lisp:* code is data.
      
-     + COLS is either a number or a sequence of the shape: 10% 20% 30%.
-     + BAR is either ‘t’, ‘nil’, or a color such as ‘red’ or ‘blue’.
+       ,#+columnbreak:
+       ,*Haskell:* types are propositions.
+       ,#+end_parallel
      
-     ----------------------------------------------------------------------
+     A fuller example: three columns of set widths, a green bar between them, boxed by the :boxed switch.
      
-     “Soft Columns”: Writing “#+begin_parallel 𝓃 :bar t” will produce
-     𝒏-many parallel columns, possibly separated by solid rules, or a
-     “bar”. This style allows text to freely move between columns,
-     depending on the size of the browser, which may dynamically
-     shrink and grow.  BAR can either be ‘t’, ‘nil’, or
-     any (backend)-valid color specification; such as ‘red’ or
-     ‘green’.
+       ,#+begin_parallel 20% 60% 20% :bar green :boxed "Greetings"
+       Hello, to the left!
      
-     “Hard Columns”: Alternatively, for non-uniform column widths,
-     COLS may instead be a specification of the widths of the
-     columns. However, this extra flexibility comes at an additional
-     cost: The contents of the block must now contain 𝒏-1 lines
-     consisting of ‘#+columnbreak:’, when the specification determines
-     𝒏 columns, as shown in the following example.
+       ,#+columnbreak:
+       A super duper wide middle column!
      
-        ,#+begin_parallel 20% 60% 20% :bar green
-        Hello, to the left!
+       ,#+columnbreak:
+       Goodbye ---“God be with ye”--- to the right!
+       ,#+end_parallel
      
-        ,#+columnbreak:
-        A super duper wide middle margin!
+     ARGUMENTS
      
-        ,#+columnbreak:
-        Goodbye (“God-be-with-ye”) to the right!
-        ,#+end_parallel
+       COLS       How many columns, 2 by default; or their widths, such as 20% 60% 20%, in any HTML unit.
+       :bar       A rule between the columns: t for black, or a color, such as green; none by default.
      
-     The specification is 𝒏 measurements denoting widths; which may be
-     in any HTML recognisable units; e.g., “5em 20px 30%” is valid.
-     I personally advise only the use of percentage measurements.
+     SOFT AND HARD COLUMNS
      
-     A section tagged :parallel: sets each subheading as a column, its title in bold atop its text; COLS defaults to
-     how many there are, and its drawer’s :COLS: and :BAR: are the block’s arguments.  Its own text sits above them.
+       A count of columns makes soft ones: the text flows between them as the page narrows and widens, and LaTeX
+       breaks a column at each #+columnbreak:, which HTML ignores.  Widths make hard ones: each #+columnbreak: ends a
+       column, so n widths need n - 1 of them.  Percentages serve best.
      
-        ,* Lisp or Haskell? :parallel:          ≡   #+begin_parallel 2
-        ,** Lisp                                     *Lisp*
-        Code is data.                              Code is data.
-        ,** Haskell                                  #+columnbreak:
-        Types are propositions.                    *Haskell*
-                                                   Types are propositions.
-                                                   ,#+end_parallel
+     AS A SECTION
      
-     In the Soft Columns style above, any ‘#+columnbreak:’ are merely ignored.
-     With LaTeX export, the use of ‘#+columnbreak:’ is used to request a column break.
+       A section tagged :parallel: sets each subheading as a column, its title in bold atop its text; COLS defaults to
+       how many there are, and its drawer’s :COLS: and :BAR: are the block’s arguments.  Its own text sits above them.
      
-     Regarding the Lisp function:
-     + BACKEND refers to the current export backend.
-     + RAW-CONTENTS refers to the text as the user wrote it, sans its least indentation.
-       ⇒ Its body asks, by &amp;context, for CONTENTS: the ‘org parsed’ version of user text.
-       ⇒ CONTENTS and RAW-CONTENTS are identical for the description of a link; whence the LINK? of &amp;context is non-nil.
+         ,* Lisp or Haskell? :parallel:          ≡   #+begin_parallel 2
+         ,** Lisp                                     *Lisp*
+         Code is data.                              Code is data.
+         ,** Haskell                                  #+columnbreak:
+         Types are propositions.                    *Haskell*
+                                                    Types are propositions.
+                                                    ,#+end_parallel
      
-     For example, upon LaTeX export, the Org special block
+     SETTING ARGUMENTS ONCE
      
-          ,#+begin_parallel
-          Hello, world
-          ,#+end_parallel
+       C-c C-v C-j within the block inserts an argument, or a switch, showing what each does and the shapes
+       its value takes.  To give one to many blocks at once, set it as a src block’s header arguments are
+       set; the nearer wins.  By way of example, to fold every parallel block:
      
-      is rewritten to the result of the call
+         every file             (setq org-babel-default-header-args:parallel '((:folded . t)))
+         this file              #+property: header-args:parallel :folded t
+         a heading’s section    :header-args:parallel: :folded t   ;; in its drawer
+         one block              #+header: :folded t   ;; the line above it
      
-          (org--parallel-block ‘latex "Hello, world")</pre></template></abbr> block to place ideas
+       See ‘org-block-switches’ for the switches every block understands, such as :folded.</pre></template></abbr> block to place ideas
      side-by-side &mdash;with up to 𝓃-many columns.
      </p>
      
@@ -4885,74 +4912,63 @@ from∘to m = {! try it! }
      <p>
      In summary, articles can get lengthy when vertical whitespace is
      wasted on thin lines; instead, one could save space by using
-     <i><abbr class="tooltip" tabindex="0">parallel<template><pre>Place ideas side-by-side, possibly with a separator.
+     <i><abbr class="tooltip" tabindex="0">parallel<template><pre>Place ideas side by side, in columns, possibly with a bar between them.
      
-     There are COLS many columns, and they may be separated by solid
-     vertical rules if BAR is a non-nil (color) value.
+       ,#+begin_parallel
+       ,*Lisp:* code is data.
      
-     + COLS is either a number or a sequence of the shape: 10% 20% 30%.
-     + BAR is either ‘t’, ‘nil’, or a color such as ‘red’ or ‘blue’.
+       ,#+columnbreak:
+       ,*Haskell:* types are propositions.
+       ,#+end_parallel
      
-     ----------------------------------------------------------------------
+     A fuller example: three columns of set widths, a green bar between them, boxed by the :boxed switch.
      
-     “Soft Columns”: Writing “#+begin_parallel 𝓃 :bar t” will produce
-     𝒏-many parallel columns, possibly separated by solid rules, or a
-     “bar”. This style allows text to freely move between columns,
-     depending on the size of the browser, which may dynamically
-     shrink and grow.  BAR can either be ‘t’, ‘nil’, or
-     any (backend)-valid color specification; such as ‘red’ or
-     ‘green’.
+       ,#+begin_parallel 20% 60% 20% :bar green :boxed "Greetings"
+       Hello, to the left!
      
-     “Hard Columns”: Alternatively, for non-uniform column widths,
-     COLS may instead be a specification of the widths of the
-     columns. However, this extra flexibility comes at an additional
-     cost: The contents of the block must now contain 𝒏-1 lines
-     consisting of ‘#+columnbreak:’, when the specification determines
-     𝒏 columns, as shown in the following example.
+       ,#+columnbreak:
+       A super duper wide middle column!
      
-        ,#+begin_parallel 20% 60% 20% :bar green
-        Hello, to the left!
+       ,#+columnbreak:
+       Goodbye ---“God be with ye”--- to the right!
+       ,#+end_parallel
      
-        ,#+columnbreak:
-        A super duper wide middle margin!
+     ARGUMENTS
      
-        ,#+columnbreak:
-        Goodbye (“God-be-with-ye”) to the right!
-        ,#+end_parallel
+       COLS       How many columns, 2 by default; or their widths, such as 20% 60% 20%, in any HTML unit.
+       :bar       A rule between the columns: t for black, or a color, such as green; none by default.
      
-     The specification is 𝒏 measurements denoting widths; which may be
-     in any HTML recognisable units; e.g., “5em 20px 30%” is valid.
-     I personally advise only the use of percentage measurements.
+     SOFT AND HARD COLUMNS
      
-     A section tagged :parallel: sets each subheading as a column, its title in bold atop its text; COLS defaults to
-     how many there are, and its drawer’s :COLS: and :BAR: are the block’s arguments.  Its own text sits above them.
+       A count of columns makes soft ones: the text flows between them as the page narrows and widens, and LaTeX
+       breaks a column at each #+columnbreak:, which HTML ignores.  Widths make hard ones: each #+columnbreak: ends a
+       column, so n widths need n - 1 of them.  Percentages serve best.
      
-        ,* Lisp or Haskell? :parallel:          ≡   #+begin_parallel 2
-        ,** Lisp                                     *Lisp*
-        Code is data.                              Code is data.
-        ,** Haskell                                  #+columnbreak:
-        Types are propositions.                    *Haskell*
-                                                   Types are propositions.
-                                                   ,#+end_parallel
+     AS A SECTION
      
-     In the Soft Columns style above, any ‘#+columnbreak:’ are merely ignored.
-     With LaTeX export, the use of ‘#+columnbreak:’ is used to request a column break.
+       A section tagged :parallel: sets each subheading as a column, its title in bold atop its text; COLS defaults to
+       how many there are, and its drawer’s :COLS: and :BAR: are the block’s arguments.  Its own text sits above them.
      
-     Regarding the Lisp function:
-     + BACKEND refers to the current export backend.
-     + RAW-CONTENTS refers to the text as the user wrote it, sans its least indentation.
-       ⇒ Its body asks, by &amp;context, for CONTENTS: the ‘org parsed’ version of user text.
-       ⇒ CONTENTS and RAW-CONTENTS are identical for the description of a link; whence the LINK? of &amp;context is non-nil.
+         ,* Lisp or Haskell? :parallel:          ≡   #+begin_parallel 2
+         ,** Lisp                                     *Lisp*
+         Code is data.                              Code is data.
+         ,** Haskell                                  #+columnbreak:
+         Types are propositions.                    *Haskell*
+                                                    Types are propositions.
+                                                    ,#+end_parallel
      
-     For example, upon LaTeX export, the Org special block
+     SETTING ARGUMENTS ONCE
      
-          ,#+begin_parallel
-          Hello, world
-          ,#+end_parallel
+       C-c C-v C-j within the block inserts an argument, or a switch, showing what each does and the shapes
+       its value takes.  To give one to many blocks at once, set it as a src block’s header arguments are
+       set; the nearer wins.  By way of example, to fold every parallel block:
      
-      is rewritten to the result of the call
+         every file             (setq org-babel-default-header-args:parallel '((:folded . t)))
+         this file              #+property: header-args:parallel :folded t
+         a heading’s section    :header-args:parallel: :folded t   ;; in its drawer
+         one block              #+header: :folded t   ;; the line above it
      
-          (org--parallel-block ‘latex "Hello, world")</pre></template></abbr> columns of text</i>.
+       See ‘org-block-switches’ for the switches every block understands, such as :folded.</pre></template></abbr> columns of text</i>.
      </p>
      #+end_export
      #+begin_export latex

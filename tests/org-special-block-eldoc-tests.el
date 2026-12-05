@@ -27,11 +27,12 @@ body
 #+end_details"))
     (dolist (needle '("#+begin_details" "#+end_details"))
       (should (equal (org-test--eldoc-at text needle)
-                     (list (string-join (append (list "Enclose contents in a folded up box, for HTML."
+                     (list (string-join (append (list "Enclose contents in a folded up box, for HTML: a click on its title unfolds it."
                                                       (concat "\n" (org--hover-example 'org--details-block) "\n")
                                                       org--insert-arg-key-line
                                                       "C-c '    Edit the block in `org-mode'; C-c ' again writes it back."
                                                       "C-c C-v C-d  Split the block in two at point; around the region, in three.")
+                                                (org--block-argument-lines "details")
                                                 (org--block-switch-lines "details")
                                                 '("Docs · See the manual"))
                                         "\n")
@@ -47,7 +48,8 @@ x
 C-c C-c  Show the maths as an image atop the block; again, to remove it.  See `org--math-preview'.
 C-c '    Edit the block in `latex-mode'; C-c ' again writes it back.
 C-c C-v C-d  Split the block in two at point; around the region, in three.
-Switches, which every block understands:") doc))))
+Arguments, which C-c C-v C-j inserts, offering the shapes of each:
+  :numbered         Numbers the lines") doc))))
 
 (deftest "eldoc lists the switches every block understands, save those a block shadows by a keyword of its own"
   (should (member "  :folded TITLE     The result within a `details' titled TITLE; for :folded t, the block's NAME, capitalised."
@@ -140,7 +142,7 @@ C-c C-v C-j" doc))
 (deftest "eldoc on a link shows its block's signature, else its `org-deflink' docstring"
   ;; A color's example shows its link too.
   (should (equal (car (org-test--eldoc-at "Some red:hello text" "red:"))
-                 (format "Show text in red color.\n\n%s\n\nDocs · See the manual" (org--hover-example 'org--red-block))))
+                 (format "Show text in red.\n\n%s\n\nDocs · See the manual" (org--hover-example 'org--red-block))))
   (should (equal (plist-get (cdr (org-test--eldoc-at "Some red:hello text" "red:")) :thing) "#+begin_red"))
   (should (equal (plist-get (cdr (org-test--eldoc-at "See kbd:C-x here" "kbd:")) :thing) "kbd:"))
   ;; A link that does something when followed says so.
@@ -189,6 +191,7 @@ body
 
 (deftest "C-c C-v C-j offers a block's own keywords, with their defaults, then the switches it does not shadow" [eldoc insert-arg]
   (let ((specs (org--block-arg-specs "details")))
+    (should (equal (car specs) '(:title "Details" "What shows while folded" (("Hint" "a title of your own") ("Details" "the default")))))
     (should (equal (cadr (assq :title-color specs)) "green"))
     (should (assq :folded specs))
     (should (assq :copy specs))))
@@ -221,6 +224,13 @@ x
       (should (string-match-p "The result within a `box'" (cdr (assoc ":boxed" keys))))
       (should (equal value-prompt ":hints value (default between): "))
       (should (string-match-p "beside, as \\[⋯\\] until clicked" (cdr (assoc "(beside folded)" values)))))))
+
+(deftest "eldoc lists a block's own arguments, beside their gists; a graph's, those its header line takes" [eldoc insert-arg]
+  (should (member "  :hints between    How each hint shows: between, or beside, its step, or not at all; folded, or in a format of your own"
+                  (org--block-argument-lines "math")))
+  (should (--first (string-prefix-p "  :direction " it) (org--block-argument-lines "graph")))
+  (should (member "right" (nth 3 (assq :direction (org--block-arg-specs "graph")))))
+  (should-not (org--block-argument-lines "red")))
 
 (deftest "C-c C-v C-j in a src block offers a switch's shapes among Babel's header arguments" [eldoc insert-arg]
   (with-org-test-buffer (:text "#+begin_src emacs-lisp\n(+ 1 2)\n#+end_src" :at "(+")

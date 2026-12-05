@@ -240,6 +240,19 @@ Read when first needed, at export, so a missing file is asked for then ---not wh
            ;; As for a src block; see `org-special-block-split' and `org-special-block-insert-arg'.
            "C-c C-v C-d  Split the block in two at point; around the region, in three."))))
 
+(defun org--block-argument-lines (name)
+  "Returns a heading, then a line per argument of block NAME's own, its default, else its name, beside what it does;
+e.g., for math, \":hints between     How each hint shows: …\".  Nil for a block of none; see `org--block-own-arg-specs'."
+  (-when-let* ((specs (org--block-own-arg-specs name))
+               (heads (-map (-lambda ((key default))
+                              (if (member (format "%s" (or default "")) '("" "nil")) (symbol-name key)
+                                (format "%s %s" key default)))
+                            specs))
+               (width (apply #'max 17 (-map #'length heads))))
+    (cons "Arguments, which C-c C-v C-j inserts, offering the shapes of each:"
+          (--zip-with (string-trim-right (format "  %s %s" (s-pad-right width " " it) (or (nth 2 other) "")))
+                      heads specs))))
+
 (defun org--block-switch-lines (name)
   "Returns a heading, then a line per switch of `org-block-switches' that block NAME does not shadow by a keyword of
 its own, each beside the gist of what it does; e.g., \":folded TITLE      The result within a `details' titled …\"."
@@ -315,7 +328,8 @@ manual” buttons; see `org--hover-footer'."
                                  "\n"))))
       (cond ((get block 'org-defblock-args)
              (funcall callback (funcall hover block (funcall gist (get block 'variable-documentation))
-                                        (and delimiter? (append (org--block-keys name) (org--block-switch-lines name))))
+                                        (and delimiter? (append (org--block-keys name) (org--block-argument-lines name)
+                                                                (org--block-switch-lines name))))
                       :thing (org-block-signature name) :face 'font-lock-function-name-face))
             ((fboundp link)
              (funcall callback (funcall hover link (funcall gist (documentation link t))
