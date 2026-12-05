@@ -299,9 +299,10 @@ for many blocks, as a src block's header arguments are given; e.g., #+property: 
 
 (defun org--defblock-documentation (name)
   "NAME ↦ the docstring C-h f shows for `org--NAME-block': the user's, its examples exported, then `org--defblock-lisp-docs'.
-A closing “(fn ARGS)” line is the signature C-h f shows, but only while it closes the docstring; so it stays last."
+A closing “(fn ARGS)” line is the signature C-h f shows, but only while it closes the docstring; so it stays last.
+The docstring is read raw, since C-h f substitutes its escapes itself; done twice, they would be mangled."
   (let ((user-docs (org--replace-examples-in-string
-                    (or (documentation-property (intern (format "org--%s-block" name)) 'variable-documentation) "")
+                    (or (documentation-property (intern (format "org--%s-block" name)) 'variable-documentation t) "")
                     #'org--docstring-example))
         usage)
     (when (string-match "\n*\\((fn .*)\\)[ \t\n]*\\'" user-docs)

@@ -180,6 +180,13 @@ LAYOUT
   Lines with an & align at it, as in LaTeX's align; else, lines ending in \\\\ are gathered, each centered on a line
   of its own.  Only the block's own & and \\\\ count, not those within a {group} or a cases environment.
 
+  A line break may carry a space of any TeX length, which loosens, or tightens, the gap beneath its line:
+    a &= b \\\\\\=[1ex]     ;; a little looser
+      &= c \\\\\\=[-4pt]    ;; tighter than usual: a negative length pulls the next line up
+      &= d
+  There is no least length: 0pt, 0.5pt, and negative ones all serve; ex and em scale with the font, whereas pt
+  and px do not.  LaTeX honours a negative length; MathJax's support varies by version, so try it on the page.
+
   An Org table is a :matrix.  As in Org, a line beginning | is a table; so write \\lvert x \\rvert.
 
   A description list of “- VALUE :: CONDITION” lines is a cases environment; a CONDITION of mere words, such as
