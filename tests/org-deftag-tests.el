@@ -207,5 +207,17 @@
   :call (org-test--run-tag #'org--test-special-tag "* Heading :test-special:")
   :returns "[nil | nil]")
 
+(deftest "org-deftag gives a backend deriving from html, or latex, as o-backend html, or latex, as org-deflink does"
+  (org-export-define-derived-backend 'osbe-derived-html 'html)
+  (org-export-define-derived-backend 'osbe-derived-latex 'latex)
+  (org-deftag test-backend ()
+    "Replace the heading with the backend's name."
+    (insert (format "Exported to %s." o-backend)))
+  (unwind-protect
+      (progn
+        (should (s-contains-p "Exported to html." (org-export-string "* Heading :test-backend:" 'osbe-derived-html)))
+        (should (s-contains-p "Exported to latex." (org-export-string "* Heading :test-backend:" 'osbe-derived-latex))))
+    (remove-hook 'org-export-before-parsing-functions #'org--test-backend-tag)))
+
 (provide 'org-deftag-tests)
 ;;; org-deftag-tests.el ends here
