@@ -122,48 +122,107 @@ all that its lines imply; sans star, it is numbered."
 
 Then [[Fold]] cites the equation, as (Fold) in teal; [[Fold][these words]] link to it.
 
-+ red:ATOM colors an ATOM: a {group}; \\left(…\\right); a \\command{with}{arguments}, or a sizer with its
-  delimiter, \\big(; a word; else one character.  [[red:][a + b]] colors a + b.  So too for any color,
-  [[color:#ff0066][…]], highlight:, web links, and tooltip: and doc:, which hover in HTML; see `org-markup-links'.
-+ ATOM[fn::TIP], or ATOM[[tooltip:TIP]], is a tooltip, as [[tooltip:ATOM][TIP]] is, and as in prose: in HTML, TIP hovers over ATOM, by
-  tooltips.js; in LaTeX, TIP is a margin note, its number on ATOM.  ATOM[fn:NAME]'s TIP is its “[fn:NAME] TIP”
-  definition, elsewhere in the buffer; so one long tip may serve many atoms.
-+ A section link, [[*Heading][f]], [[#custom-id][f]], or [[id:ID][f]], links f to that section, as a graph's node does.
-+ *bold* /italic/ _underline_ +cancel+ =texttt= ~mathtt~, when the markers hug their text, as in Org's prose.
-+ An Org table is a MATRIX, pmatrix by default; as in Org, a line that begins | is a table, so write \\lvert x \\rvert.
-+ A description list, “- VALUE :: CONDITION” lines, is a cases environment; a CONDITION of mere words, such as
+A calculational proof, each step's hint in teal, beside it, folded until clicked:
+
+  #+begin_math :hints (beside \"{\\color{teal} %s}\" folded)
+  \\def\\odd#1{(2 #1 - 1)}
+    \\sum_{i=1}^{n+1} \\odd{i}
+  ={ Peel off the last term }
+    \\sum_{i=1}^{n} \\odd{i} + \\odd{(n + 1)}
+  ={ By induction, the first $n$ odd numbers sum to $n^2$ }
+    n^2 + 2n + 1
+  ={ Factor }
+    (n + 1)^2   teal:<<Odd Sum>>
+  #+end_math
+
+Two numbered lines, aligned at their &s: an Org table, as a bracketed matrix; and a description list, as cases.
+
+  #+begin_math :matrix bmatrix :numbered t
+  R_\\theta &=
+  | \\cos \\theta | -\\sin \\theta |
+  | \\sin \\theta | \\cos \\theta  |
+  \\\\
+  \\lvert x \\rvert &=
+  - x  :: x \\geq 0
+  - -x :: otherwise
+  #+end_math
+
+HEADER ARGUMENTS
+
+  :hints        How each hint shows ---one of
+                  between  between the expressions it relates, maroon, after a bracket opening it; the default;
+                  beside   at its step's end, plain, its column setting it apart;
+                  none     not at all.
+                Or a list: that LAYOUT, then a FORMAT, LaTeX whose %s is the hint, or folded, or both; e.g.,
+                (between folded).  Folded hints start as [⋯] in HTML, each shown by a click, as a puzzle;
+                LaTeX, sans clicks, shows them all.  For a whole file: #+property: header-args:math :hints beside
+  :numbered     t numbers each line; once numbers the lines as one equation, split at their &s.
+  :matrix       The environment of each Org table; pmatrix by default.
+  :environment  The environment, overruling the one the lines imply; e.g., multline* for one long equation, or
+                alignat*{2} for columns of a set width.  Sans star, it is numbered, and its #+name: labels it.
+
+COLORS, TOOLTIPS, AND MARKUP
+
+  red:ATOM colors an ATOM: a {group}; \\left(…\\right); a \\command{with}{arguments}; a sizer with its delimiter,
+  \\big(; a word; else one character.  [[red:][a + b]] colors a + b.  So too any color, [[color:#ff0066][…]],
+  highlight:, web links, and tooltip: and doc:, which hover in HTML; see `org-markup-links'.
+
+  ATOM[fn::TIP], or ATOM[[tooltip:TIP]], is a tooltip, as in prose: in HTML, TIP hovers over ATOM; in LaTeX, TIP is
+  a margin note, its number on ATOM.  ATOM[fn:NAME] takes its TIP from a “[fn:NAME] TIP” elsewhere in the buffer,
+  so one long tip may serve many atoms.
+
+  [[*Heading][f]], [[#custom-id][f]], and [[id:ID][f]] link f to that section, as a graph's node does.
+
+  *bold* /italic/ _underline_ +cancel+ =texttt= ~mathtt~ work when the markers hug their text, as in prose.
+
+LAYOUT
+
+  Lines with an & align at it, as in LaTeX's align; else, lines ending in \\\\ are gathered, each centered on a line
+  of its own.  Only the block's own & and \\\\ count, not those within a {group} or a cases environment.
+
+  An Org table is a :matrix.  As in Org, a line beginning | is a table; so write \\lvert x \\rvert.
+
+  A description list of “- VALUE :: CONDITION” lines is a cases environment; a CONDITION of mere words, such as
   otherwise, is prose.
-+ A line ending “COLOR:<<NAME>>”, Org's own target, is tagged NAME, in COLOR, which [[NAME]] cites, as Org cites
-  a target, and C-c C-o on it visits; sans COLOR, “<<NAME>>” is plain.  NAME may hold maths, as \\meet, ⊑, or a
-  subscript, as <<Base Case_1>>.  A hint's \\[ … \\] may be tagged too: “\\[ 0 + n = n teal:<<Base Case>> \\]”.
-  NUMBERED numbers the rest.  A block's “#+name: NAME” labels its last line, so [[NAME]] cites it too; it is
-  tagged NAME when unnumbered.
-+ Lines with an & are aligned at it, as in LaTeX's align; else, lines that end in \\\\ are gathered, each centred on
-  a line of its own.  Only the block's own & and \\\\ count, not those in a {group} or a \\begin{cases}…\\end{cases}.
-+ “X ={ HINT } Y” states why the step holds, as in a calculational proof; so too for any relation, ≤{ … }, \\equiv{ … },
-  … The { hugs the relation, and a space or newline follows it, so x ={a} is no hint; in Emacs, a hint shows as a
-  comment does, so we see which {…} is one.  A step runs from its hint to the next, wherever the newlines fall, sans
-  our writing \\\\.  A hint may span lines, and shows on those lines, a blank one a gap; within it, \\[ … \\] is a nested
-  calculation.  TAB on a hint folds it, as a click does in HTML; M-q within it fills it alone, as prose, whereas M-q
-  elsewhere in the block leaves the maths be.
-+ HINTS sets each hint between the expressions it relates, maroon, after a bracket that opens it, lest it be mistaken
-  for maths; beside, at its step's end, plain, as its column sets it apart; none, hidden from the export; or as a list,
-  LAYOUT then FORMAT, LaTeX whose %s is the hint, or folded, or both ---e.g., (beside \"{\\color{teal} %s}\" folded).
-  Folded hints start as [⋯] in HTML, so a reader clicks to see each, as a puzzle; LaTeX, sans clicks, shows them.
-  To set hints beside throughout a file: #+property: header-args:math :hints beside.
-+ ENVIRONMENT overrules the environment the lines imply, for a layout we infer not: e.g., multline* for one long
-  equation, or alignat*{2} for columns of a set width.  Sans star, it is numbered; its #+name: labels it.
-+ NUMBERED is t, to number each line; or once, to number the lines as one equation, split at their &s; its one tag,
-  else its #+name:, labels it.
-+ Inline maths, $red:x$ or \\(red:x\\), reads our links and Org's markup too.
-+ Unicode, such as ∀ x ∈ ℕ, typesets in HTML, but in LaTeX only with #+latex_compiler: lualatex and
-  #+latex_header: \\usepackage{unicode-math}; else, its symbols are dropped, silently.
-+ A line “# …” is a comment.  A line that begins \\def, \\let, \\newcommand, \\renewcommand, or \\DeclareMathOperator
-  begins a definition, through the line that closes its braces: declared, but not shown.  In LaTeX, it goes to the
+
+HINTS: WHY EACH STEP HOLDS
+
+  “X ={ HINT } Y” states why the step holds, as in a calculational proof; so too any relation, ≤{ … }, \\equiv{ … }.
+  The { hugs the relation, and a space or newline follows it; so x ={a} is no hint.  A step runs from its hint to
+  the next, wherever the newlines fall, sans our writing \\\\.  A hint may span lines, shown on those lines, a blank
+  one a gap; within it, \\[ … \\] is a nested calculation.
+
+  In Emacs, a hint looks as a comment does, so we see which {…} is one; TAB on it folds it, as a click does in HTML;
+  and M-q within it fills it alone, as prose, whereas M-q elsewhere in the block leaves the maths be.
+
+TAGS AND CITATIONS
+
+  A line ending “COLOR:<<NAME>>”, Org's own target, is tagged NAME, in COLOR; sans COLOR, plain.  [[NAME]] cites it,
+  as Org cites a target, and C-c C-o on it visits.  NAME may hold maths, as \\meet or ⊑, or a subscript, as
+  <<Base Case_1>>.  A hint's \\[ … \\] may be tagged too: “\\[ 0 + n = n teal:<<Base Case>> \\]”.
+
+  A block's “#+name: NAME” labels its last line, so [[NAME]] cites it too; that line is tagged NAME when unnumbered.
+
+COMMENTS AND DEFINITIONS
+
+  A line “# …” is a comment.  A line beginning \\def, \\let, \\newcommand, \\renewcommand, or \\DeclareMathOperator
+  begins a definition, through the line closing its braces: declared, but not shown.  In LaTeX, it goes to the
   preamble; in HTML, MathJax reads it hidden, and then knows it page-wide.
-+ In Markdown, the block is a fenced math block, its definitions within, since GitHub forgets them between blocks.
-+ In Emacs, C-c C-c shows the maths as an image atop the block, until C-c C-c again, or an edit; C-c ' edits the
-  block in `latex-mode', its hints, tags, and colors shown as in the Org buffer.  C-c C-x C-l, which shows Org's own maths as images, shows math blocks too."
+
+ALONG EACH BACKEND
+
+  HTML       MathJax typesets it, Unicode such as ∀ x ∈ ℕ included.
+  LaTeX      Unicode needs #+latex_compiler: lualatex and #+latex_header: \\usepackage{unicode-math};
+             else, its symbols are dropped, silently.
+  Markdown   A fenced math block, its definitions within, since GitHub forgets them between blocks.
+
+  Inline maths, $red:x$ or \\(red:x\\), reads our links and Org's markup too.
+
+IN EMACS
+
+  C-c C-c shows the maths as an image atop the block, until C-c C-c again, or an edit.  C-c C-x C-l, which shows
+  Org's own maths as images, shows math blocks too.  C-c ' edits the block in `latex-mode', its hints, tags, and
+  colors shown as in the Org buffer."
   (pcase-let ((`(,layout ,format ,folded) (org--math-hints-switch hints)))
     (let ((org--math-tips nil) (org--math-hint-format format) (org--math-hint-folded folded))
       (pcase-let ((`(,definitions . ,shown)
