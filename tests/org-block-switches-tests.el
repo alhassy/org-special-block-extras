@@ -798,3 +798,29 @@ Hi
     (unwind-protect
         (should (string-match-p "Peek inside" (org-export-string (format "#+include: \"%s\"" file))))
       (delete-file file))))
+
+;;; Backends deriving from html or latex, as a blog's does
+
+(require 'ox-html)
+(require 'ox-latex)
+(org-export-define-derived-backend 'osbe-derived-html 'html)
+(org-export-define-derived-backend 'osbe-derived-latex 'latex)
+
+(defconst org-test--switched-blocks
+  '("#+begin_src haskell :boxed \"Hello world\" :centered t\nmain = putStrLn \"hi\"\n#+end_src"
+    "#+begin_src C :filename main.c :highlight \"2\" :folded t\nint x;\nint y;\n#+end_src"
+    "#+begin_src haskell :tab t\nf = 1\n#+end_src\n#+begin_src python :tab t\nf = 1\n#+end_src"
+    "#+begin_box Lemma :permalink t :backend html :within center\nOnly on the web.\n#+end_box"
+    "#+begin_red :backend latex :boxed t\nOnly in print.\n#+end_red"
+    "#+begin_quote :when (eq backend 'html) :copy t\nWeb only.\n#+end_quote"
+    "* Aside\n:PROPERTIES:\n:centered: t\n:folded: t\n:END:\nSome text")
+  "Blocks and a section whose switches each tell html from latex apart; see the test of derived backends below.")
+
+(deftest "switches render along a backend deriving from html, or latex, as along html, or latex" [switches]
+  (let ((org-defblock-evaluate-switches t))
+    (dolist (input org-test--switched-blocks)
+      (should (equal (org-test--sanitise-ids (org-export-string input 'html))
+                     (org-test--sanitise-ids (org-export-string input 'osbe-derived-html))))
+      (should (equal (org-test--sanitise-ids (org-export-string input 'latex))
+                     (org-test--sanitise-ids (org-export-string input 'osbe-derived-latex)))))))
+

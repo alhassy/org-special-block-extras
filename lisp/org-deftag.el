@@ -33,6 +33,7 @@
 (require 'cl-lib)
 (require 'dash)
 (require 'org)
+(require 'org-deflink)
 
 (defun org--deftag-parse-args (args)
   "The `cl-defun'-style ARGS ↦ ((NAME DEFAULT POSITIONAL?) …).
@@ -92,7 +93,7 @@ by properties, then defaults.  See `org--deftag-parse-args'.
 
 BODY runs with point at the start of the heading's line, which has been
 erased along with any property drawer beneath it; BODY may anaphorically mention
-- O-BACKEND:    the export backend, such as `html' or `latex';
+- O-BACKEND:    the export backend, such as `html' or `latex', or the one it derives from;
 - O-HEADING:    the heading's text, sans the :NAME…: tag;
 - O-TAG-ARGS:   the tag's underscore-separated items after NAME, e.g. (\"pink\");
 - O-PROPERTIES: the section's properties as a plist, e.g. (:color \"pink\"); and
@@ -108,7 +109,8 @@ special blocks are rewritten; a tag may thereby produce special blocks."
     `(progn
        (defun ,func-name (o-backend)
          ,docstring
-         (let ((case-fold-search t))
+         ;; A backend deriving from html or latex, such as a blog's, is html or latex to the body, as to a link's.
+         (let ((o-backend (org--base-backend o-backend)) (case-fold-search t))
            ;; We visit only the heading lines that carry this tag, rather than walk every heading as
            ;; `org-map-entries' would; each section's rewrite leaves point at the next heading, whence we search on.
            (save-excursion

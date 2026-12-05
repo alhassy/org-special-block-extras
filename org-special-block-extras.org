@@ -6872,7 +6872,7 @@ Mind the gap.
 
   The body runs at export time, with point where the heading used to be ---it has been
   erased, along with its property drawer, so we reinsert ~o-heading~ if we want it. The body may mention
-  + ~o-backend~ ---the export backend, such as =html= or =latex=;
+  + ~o-backend~ ---the export backend, such as =html= or =latex=, or the one it derives from, as a blog's does;
   + ~o-heading~ ---the heading's text, sans the tag;
   + ~o-properties~ ---all of the section's properties, as a plist such as =(:color "blue")=; and
   + ~o-drawer~ ---the erased property drawer, as text, should we want it back.
