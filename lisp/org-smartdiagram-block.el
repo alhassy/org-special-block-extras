@@ -297,10 +297,51 @@ of dashes, then LATEX."
 connected-constellation, or sequence; a :option follows, as in flow:horizontal.  The #+graph: rows are
 \\smartdiagramset's; C-M-i in its table lists them.  For a picture whose arcs we choose, see #+begin_graph."
                             &context backend raw-contents)
-  "Typeset an Org list as LaTeX's smartdiagram of TYPE, such as constellation; TITLE above it.
-The list reads as a #+begin_graph's does, see `org--smartdiagram'; the result is a #+begin_image latex block, see
-`org--image-block': LaTeX typesets it in place, its packages joining the preamble; any other backend shows its
-image.  FILE, RESOLUTION, and AS-IMAGE are the image block's."
+  "Typeset an Org list as LaTeX's smartdiagram of TYPE, such as flow or constellation; TITLE above it.
+
+  #+begin_smartdiagram From text to value :type flow:horizontal
+  + Read
+  + Expand
+  + Evaluate
+  #+end_smartdiagram
+
+A fuller example: a constellation ---one item, the planet, its children the satellites--- its planet dark, by a
+#+graph: row in smartdiagram's own words, and its text white, by a row beneath the item; prose after a line of
+five dashes sits beneath it.
+
+  #+begin_smartdiagram One syntax :type constellation :resolution 300
+  #+graph:
+  | planet color | black!75 |
+  + Org
+    | fontcolor | white |
+    + HTML
+    + LaTeX
+    + Markdown
+
+  -----
+  Each export reads the same Org.
+  #+end_smartdiagram
+
+ARGUMENTS
+
+  TITLE         Above the diagram.
+  :type         circular, flow, descriptive, priority-descriptive, bubble, constellation,
+                connected-constellation, or sequence; an option follows a colon, as flow:horizontal.  See
+                `org-smartdiagram-types'.
+  :file         The image's exact name, as an image block's; see `org--image-block'.
+  :resolution   The PNG's pixels per inch.
+  :as-image     t: an image even along LaTeX.
+
+THE LIST
+
+  It reads as a #+begin_graph's does; see `org--smartdiagram'.  #+graph: rows are \\smartdiagramset's, C-M-i in
+  the table listing them; an item's color, fontcolor, and fontsize rows style it alone.
+
+ALONG EACH BACKEND
+
+  LaTeX typesets it in place, its packages joining the preamble; any other backend shows its image, as an
+  image block of latex does.  C-c C-c shows it atop the block.  For a picture whose arcs we choose, see
+  #+begin_graph."
   (let ((latex (org--smartdiagram (org--graph-expand-macros raw-contents) title type)))
     (if (and (org-export-derived-backend-p backend 'latex) (not as-image))
         (progn (cl-pushnew org-smartdiagram-latex-head org--latex-head-used :test #'equal)
@@ -308,6 +349,15 @@ image.  FILE, RESOLUTION, and AS-IMAGE are the image block's."
       (org-parse (org--image-block backend (org--smartdiagram-image-source latex) "latex"
                                    :file file :resolution resolution :as-image as-image
                                    :alt (if (s-blank-str-p title) "A smartdiagram" title))))))
+
+;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.
+(eval `(org-defblock-attribute smartdiagram :arguments
+         ((:title "Above the diagram" ("\"One syntax\"" "a title of your own"))
+          (:type "What the diagram draws" ,@(--map (list (car it) (cdr it)) org-smartdiagram-types))
+          (:file "The image's exact name" ("diagram.png" "a name of your own"))
+          (:resolution "The PNG's pixels per inch" ("300" "sharp"))
+          (:as-image "An image even along LaTeX" ("t"))))
+      t)
 
 (org-defblock-attribute smartdiagram :example "
 #+begin_smartdiagram From text to value :type flow:horizontal

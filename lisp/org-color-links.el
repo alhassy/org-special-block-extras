@@ -44,7 +44,32 @@ In LaTeX, a COLOR beyond xcolor's own `org--named-colors', such as #ff0066 or na
 (dolist (color org--named-colors)
   (eval `(org-defblock ,color (&allow-other-keys :link [:face '(:foreground ,(symbol-name color))]
                                  :latex-head ("xcolor") :manual "#Colours-links" &context backend contents)
-           ,(format "Show text in %s color." color)
+           ,(format "Show text in %1$s.
+
+  #+begin_%1$s
+  Lo, a %1$s paragraph.
+  #+end_%1$s
+
+A fuller example: a %1$s paragraph, *markup* and all, boxed and centered by the :boxed and :centered switches;
+then %1$s words within prose, by the link.
+
+  #+begin_%1$s :boxed \"Heads up\" :centered t
+  Mind the *gap*.
+  #+end_%1$s
+
+  Only the %1$s:key words are %1$s, as are [[%1$s:][these few words]].
+
+AS A LINK
+
+  %1$s:word colors a word; [[%1$s:][a phrase]], a phrase.  In Emacs, it shows in %1$s too, its “%1$s:” hidden
+  until point is in the link.
+
+ALONG EACH BACKEND
+
+  HTML       A styled span.
+  LaTeX      \\color{%1$s}, by xcolor, whose package is loaded for us.
+
+  Each of `org--named-colors' is a block, and a link, alike; for any other color, see `org--color-block'." color)
            (org--color-text backend ',color contents)))
   (eval `(org-defblock-attribute ,color :example ,(format "
 # A block colors its every paragraph, *markup* and all.
@@ -69,8 +94,36 @@ As with Org's hidden brackets, `org-toggle-link-display' shows it all."
 (org-defblock color
               (&optional (color "black") &allow-other-keys :latex-head ("xcolor") :manual "#Colours-links"
                :link [:face (list :foreground (or (org-string-nw-p label) "black"))] &context backend contents)
-              "Format text according to a given COLOR, which is black by default."
+              "Show text in COLOR: any color HTML and LaTeX know by name, or a hex #RRGGBB; black by default.
+
+  #+begin_color navy
+  A paragraph in navy.
+  #+end_color
+
+A fuller example: a hot pink paragraph, folded away by the :folded switch; then a phrase in navy, by the link.
+
+  #+begin_color #ff0066 :folded \"A pink secret\"
+  Pink is the navy blue of India.
+  #+end_color
+
+  Some words are [[color:navy][in navy]].
+
+AS A LINK
+
+  [[color:COLOR][a phrase]] shows the phrase in COLOR, in Emacs too.
+
+ALONG EACH BACKEND
+
+  HTML       A styled span.
+  LaTeX      \\color, by xcolor; a COLOR beyond its own names, such as #ff0066 or navy, is defined first.
+
+  For the commonest colors, a block of their own name is terser: #+begin_red, red:word; see `org--named-colors'."
               (org--color-text backend color contents))
+
+;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.
+(org-defblock-attribute color :arguments
+  ((:color "Any color HTML and LaTeX know by name, or a hex code"
+           ("navy") ("teal") ("\"#ff0066\"" "any hex code, quoted") ("black" "the default"))))
 
 (org-defblock-attribute color :example "
 # COLOR is any color HTML and LaTeX know by name, or a hex #RRGGBB.
@@ -86,12 +139,30 @@ A paragraph in hot pink.
               (&optional (color "yellow") &allow-other-keys :latex-head ("xcolor") :manual "#Highlights"
                :link [:face (list :background (or (org-string-nw-p label) "yellow"))]
                &context backend raw-contents contents link?)
-              "Highlight text with a background of COLOR, which is yellow by default; as a link, it is so highlighted in Emacs too.
+              "Highlight text with a background of COLOR, yellow by default.
+
+  #+begin_highlight
+  A paragraph we should not miss.
+  #+end_highlight
+
+A fuller example: a pale green highlight, shown only in HTML, by the :backend switch; then a phrase in pink, by
+the link.
+
+  #+begin_highlight #e5f5e5 :backend html
+  Read this before the exam.
+  #+end_highlight
 
   [[highlight:pink][Read this twice.]]
 
-For LaTeX, a hex COLOR such as #e5f5e5 needs no quotes; a block's text is a full-width paragraph box.
-In Markdown, the text is <mark>ed, paragraph by paragraph, which GitHub shows yellow whatever COLOR is."
+AS A LINK
+
+  [[highlight:COLOR][a phrase]] highlights the phrase, in Emacs too; sans COLOR, in yellow.
+
+ALONG EACH BACKEND
+
+  HTML       A colored div; as a link, a span.
+  LaTeX      A full-width paragraph box, by xcolor; a hex COLOR, such as #e5f5e5, needs no quotes.
+  Markdown   Each paragraph <mark>ed, which GitHub shows yellow, whatever COLOR is."
               (pcase (if (org-export-markdown-p) 'md backend)
                 ('md (if link?
                          (format "<mark>%s</mark>" contents)
@@ -106,6 +177,10 @@ In Markdown, the text is <mark>ed, paragraph by paragraph, which GitHub shows ye
                                "<span style=\"background-color:%s;\">%s</span>"
                              "<div style=\"background-color:%s;\">%s</div>")
                            color contents))))
+
+;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.
+(org-defblock-attribute highlight :arguments
+  ((:color "The background's color" ("yellow" "the default") ("pink") ("\"#e5f5e5\"" "a pale green; any hex code"))))
 
 (org-defblock-attribute highlight :example "
 # Sans COLOR, the background is yellow; here, a pale green.

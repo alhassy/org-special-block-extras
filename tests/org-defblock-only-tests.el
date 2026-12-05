@@ -27,23 +27,8 @@
 (deftest "`org-defblock-only' attaches a docstring to the generated function"
   (using (org-defblock-only speak nil "Speaking block!" nil)
     (should (equal (documentation 'org--speak-block)
-                   "Speaking block!
-
-Regarding the Lisp function:
-+ BACKEND refers to the current export backend.
-+ RAW-CONTENTS refers to the text as the user wrote it, sans its least indentation.
-  ⇒ Its body asks, by &context, for CONTENTS: the ‘org parsed’ version of user text.
-  ⇒ CONTENTS and RAW-CONTENTS are identical for the description of a link; whence the LINK? of &context is non-nil.
-
-For example, upon LaTeX export, the Org special block
-
-     #+begin_speak
-     Hello, world
-     #+end_speak
-
- is rewritten to the result of the call
-
-     (org--speak-block ‘latex \"Hello, world\")"))))
+                   (concat "Speaking block!
+" (substitute-command-keys (org--defblock-lisp-docs "speak")))))))
 
 
 (deftest "`org-defblock-only' defines a handler function and evaluates it correctly"

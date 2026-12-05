@@ -31,11 +31,37 @@
               (&optional (title "Solution")
                &key (reprimand "Did you actually try? Maybe see the ‘hints’ above!") (really "Solution, for real")
                &allow-other-keys :manual "#Boxed-Text" &context raw-contents)
-              "Show the answers to a problem, but with a reprimand in case no attempt was made."
+              "Show the answer to a problem, folded beneath a reprimand, in case no attempt was made.
+
+  #+begin_solution
+  $2 + 2 = 4$, by counting on our fingers.
+  #+end_solution
+
+A fuller example: the folds reworded, kinder; shown only when solutions are not excluded, by the :tags switch,
+so “#+exclude_tags: solution” makes a students' edition sans answers.
+
+  #+begin_solution Answer :reprimand \"Have you tried a small case first?\" :really \"Yes; show me\" :tags solution
+  By induction on n.
+  #+end_solution
+
+ARGUMENTS
+
+  TITLE        The outer fold's title; “Solution” by default.
+  :reprimand   The box within it, asking whether we really tried.
+  :really      The inner fold's title, atop the answer; “Solution, for real” by default.
+
+  In HTML, the answer is thus a fold, within a box, within a fold; elsewhere, those nest unfolded."
               (org-thread-blockcall raw-contents
                                     (details really :title-color "red")
                                     (box reprimand :background-color "blue")
                                     (details title)))
+
+;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.
+(org-defblock-attribute solution :arguments
+  ((:title "The outer fold's title" ("Solution" "the default") ("Answer"))
+   (:reprimand "The box within it, asking whether we really tried"
+               ("\"Have you tried a small case first?\"" "a nudge of your own"))
+   (:really "The inner fold's title, atop the answer" ("\"Solution, for real\"" "the default") ("\"Yes; show me\""))))
 
 (org-defblock-attribute solution :example "
 # The answer hides, folded, beneath a reprimand asking whether the reader really tried.

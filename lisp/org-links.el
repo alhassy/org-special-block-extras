@@ -638,29 +638,18 @@ Entries of the buffer, or of `org-docs-libraries', are Org; see `org-docs-get'."
                :tag nil :manual "#Glossaries" &context raw-contents)
               "A glossary entry: CONTENTS defines NAME, cited as doc:LABEL; a heading tagged :documentation: is one too.
 
-The entries live in ‘org--docs’.
+  #+begin_documentation Monoid :label monoid
+  A set with an associative operation that has a unit; e.g., (ℕ, +, 0).
+  #+end_documentation
 
-A documentation entry may have its LABEL, its primary identifier,
-be:
-1. Omitted
-2. Given as a single symbol
-3. Given as a many aliases '(lbl₀ lbl₁ … lblₙ)
+  Every doc:monoid is a category with one object.
 
-The third case is for when there is no canonical label to refer to
-an entry, or it is convenient to use multiple labels for the same
-entry.
+A fuller example: an entry of two labels, shown in a blue box where it is defined, rather than hidden; and an
+entry as a section, whose labels its drawer lists.
 
-In all of the above cases, two additional labels are included:
-The entry name with spaces replaced by underscores, and again but
-all lower case.
-
-Documentation blocks are not shown upon export;
-unless SHOW is non-nil, in which case they are shown
-using the ‘box’ block, with the provided COLOR passed to it.
-
-Alternatively, a heading tagged :documentation: is an entry, which
-exports as an ordinary section: its title is the NAME, its :DOC_KEYS:
-property holds the labels, and its own text is the entry.
+  #+begin_documentation Natural transformation :label (nat natural-transformation) :show t :color blue
+  A family of arrows between two functors, commuting with each arrow they map.
+  #+end_documentation
 
   * Category Theory                                  :documentation:
     :PROPERTIES:
@@ -668,12 +657,34 @@ property holds the labels, and its own text is the entry.
     :END:
     A theory of typed composition; e.g., typed monoids.
 
-Entries are read afresh before each export, so they may be cited before
-they are defined; see `org--docs-prepare'."
+ARGUMENTS
+
+  NAME       The term defined; required.
+  :label     What doc:LABEL cites: one symbol, or a list of aliases, (lbl₀ lbl₁ …).  Whatever it is, NAME with
+             underscores for spaces, and that in lower case, cite the entry too; e.g., doc:natural_transformation.
+  :show      Shows the entry where it is defined, in a box; else it exports to nothing.
+  :color     The box's color, under :show; green by default.
+
+CITING
+
+  doc:LABEL shows NAME; in HTML, the definition hovers over it.  Entries are read afresh before each export, so
+  they may be cited before they are defined; see `org--docs-prepare'.  They live in `org--docs'.
+
+AS A SECTION
+
+  A heading tagged :documentation: is an entry that exports as an ordinary section: its title is the NAME, its
+  :DOC_KEYS: property holds the labels, and its own text is the entry."
               (dolist (entry (org--docs-entries name label (substring-no-properties raw-contents)))
                 (add-to-list 'org--docs entry))
               ;; Should the special block show something upon export?
               (if show (org--blockcall box name :background-color color raw-contents) ""))
+
+;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.
+(org-defblock-attribute documentation :arguments
+  ((:name "The term defined; required" ("Monoid" "a term of your own"))
+   (:label "What doc:LABEL cites" ("monoid" "one label") ("(nat natural-transformation)" "many aliases"))
+   (:show "Shows the entry where it is defined, in a box; else nothing" ("t"))
+   (:color "The box's color, under :show" ("green" "the default") ("blue") ("pink"))))
 
 (org-defblock-attribute documentation :example "
 # Define a term once; doc:LABEL cites it anywhere, its definition hovering over it in HTML.

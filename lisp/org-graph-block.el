@@ -428,75 +428,101 @@ within its own box rather than the page.  A click on a node's link, or tooltip, 
 
 (org-defblock graph (&optional title &key file &allow-other-keys :edit-indirect-mode org-graph-edit-mode
                     :manual "#Graphs" :tag [:subsections contents] &context backend raw-contents args anchor)
-  "Render an Org list + tables as a Graphviz dot graph.
-
-TITLE is the graph's label.
-The header's other keys are graph attributes, such as :bgcolor white; :node.KEY and :edge.KEY set node and edge defaults;
-:direction right makes arcs flow rightwards ---else up, left, or down, the default---; #+edge: :undirected: makes
-arcs arrowless, an undirected graph; :wrap N fills labels to N characters a line; :unflatten N staggers
-wide rows of leaves over N ranks; and an unknown tag gets a made-up template, unless :unknown-tags error makes it
-an error.  Pass :file foo.png on the
-#+begin_graph line to fix the output filename; else a #+name: foo line above the block makes it foo.png, and the graph
-a figure that [[foo]] reaches and #+caption: captions; otherwise the name is graph-HASH.png, HASH being that of the
-dot source, so re-exporting an unchanged graph rewrites one file rather than adding another.
-
-For HTML export: embeds an inline <svg> element, whose nodes' and arcs' tooltips hover as prose's do, by tooltips.js;
-it fits the page's width, a click toggling its full size.
-For Markdown, it writes the image file and links it, as for a named graph.
-For LaTeX, dot writes a PDF beside the .tex, which \\includegraphics shows, shrunk only to fit the line's width;
-for other backends, or sans dot, it emits a #+begin_src dot block.  In HTML, a node's [[*Section]] link leads to that section.
-
-For a fixed picture of the list ---a planet amid its satellites, a flow, a bubble--- LaTeX's smartdiagram typesets it
-instead, by #+begin_smartdiagram TITLE :type TYPE; see `org--smartdiagram-block'.
-
-Within the block body:
-
-  #+graph: table  ↦ global graph[ ] attributes
-  #+node:  table  ↦ default node[ ] attributes
-  #+edge:  table  ↦ default edge[ ] attributes
-  Under an item, #+graph:, #+node:, and #+edge: reach its whole subtree, as Org's inherited properties do.
-  :NAME: … :END:  ↦ a drawer of any name, folding such directives away
-  - :T: :: MEANING  ↦ at the top, a legend entry: a sample of template T, captioned MEANING
-
-A #+name: table outside any graph is a template every graph in the buffer may use; the graph's own wins.
-A section tagged :graph: is a graph of its text and subsections, its :PROPERTIES: drawer serving as the header line:
-each subheading is an item, its title the item's text, its drawer's :KEY: v the item's | key | v | rows, its body
-paragraphs notes, its ORDERED property 1. 2. children, and a TODO keyword its checkbox; a list in its body is more
-children.  C-c C-c in the section's body renders it; see `org--graph-read-heading' and `org-graph--section-cc'.
-
-Each list item declares a node.  Nesting encodes edges (parent → child); ordered children, 1. 2. 3., share a rank
-in the order written.  An item's text may hold a <<target>>, its id; [[TARGET]] or [[TARGET][LABEL]] links, extra arcs;
-and *bold*, /italic/, _underline_, +strike+, =code=, or ~pre~, a braced x^{2} or H_{2}O, or a @@dot:…@@ snippet,
-which make its label an HTML-like one; an entity, \\alpha, is its character.  A <<<radio target>>> is a node, every
-item mentioning it having an arc to it.  Other Org syntax in a block, such as a headline or #+begin_quote, is an error.
-A description tag, `+ L :T: :: CHILD', labels the arc into CHILD, its tags styling it; so does a link's description,
-[[TARGET][L :T:]]; trailing `:T:' tags splice #+name: templates; trailing `:@X:' tags align: `:@start:' sets the node
-on the first rank, rank=min; `:@end:', on the last, rank=max; any other, on one rank with every node sharing it;
-an inline footnote, [fn::NOTE], is the node's tooltip, as is a note: a paragraph past the item's first, or a
-#+begin_note block ---with `#+begin_note :edge', the arc's---, shown beneath the label instead under :notes inline;
-a web, file, or [[*Section]] link, its URL; an [[file:IMAGE.png]], its image;
-a checkbox, [X], [-], or [ ], applies the template checked, partial, or unchecked, when one exists; and a `\\\\'
-breaks the label's line ---in a table value or record cell, too.
-Org's {{{macros}}} expand, by the buffer's #+macro: lines.
-A two-column inline table on a list item supplies node attributes.
-
-  | key        | val    |  ↦ a Graphviz attribute of the node; values are quoted for you.
-  | :edge.KEY  | val    |  ↦ attribute of the arc from the parent; a parallel arc is a second child item.
-  | :edge[T].KEY | val  |  ↦ attribute of this item's arc to T, from a [[T]] link; \"rec::port\" reaches a record's port.
-  A child item that is a lone [[T]] link is a reference to T: an arc to it, styled by the child's :edge.KEY rows.
-  | shape | cluster |      ↦ make this node an inline subgraph cluster_ID { … }, its children its members; as does the
-                            :container: tag; a :container_TITLE: tag puts a node in the box TITLE.
-  | any | other | table | ↦ a record: the node's <TABLE> label, as laid out; a cell's <<p>> is port p, its [[T]] an
-                            arc from there; ^ or an empty cell spans, a <l>/<c>/<r> row aligns, and hlines rule.  A
-                            table is a record unless each row is two cells, its key an attribute or :edge.ATTR.
-
-Example:
+  "Render an Org list, and tables, as a Graphviz graph: each item a node, nesting an arc from parent to child.
 
   #+begin_graph :direction right
   + A
     + calls :: B
       + returns :: C
-  #+end_graph"
+  #+end_graph
+
+A fuller example: boxes by default, by a #+node: table; a styled node, by a table beneath its item; ordered
+children sharing a rank; a labelled arc back to a <<target>>; and a footnote as a node's tooltip.  Named, it is a
+figure, how-org-exports.png, which [[how-org-exports]] reaches.
+
+  #+name: how-org-exports
+  #+begin_graph How Org exports :direction right :wrap 20
+  #+node:
+  | shape | box |
+  + <<buffer>> Org buffer
+    + parsed into :: Syntax tree
+      | style     | filled    |
+      | fillcolor | lightblue |
+      1. HTML
+      2. LaTeX[fn::A footnote is the node's tooltip, in HTML.]
+  + Babel
+    + inserts results into :: [[buffer]]
+      | :edge.style | dotted |
+  #+end_graph
+
+THE HEADER LINE
+
+  TITLE is the graph's label.  The header's other keys are graph attributes, such as :bgcolor white; :node.KEY and
+  :edge.KEY set every node's and arc's default, such as :node.shape box.  Of our own:
+    :direction     Which way arcs flow: down, the default, up, left, or right.
+    :wrap N        Fills labels to N characters a line.
+    :unflatten N   Staggers wide rows of leaves over N ranks.
+    :notes inline  Shows notes beneath labels, rather than as tooltips.
+    :theme NAME    Wears that theme of `org-graph-themes'; nil, Graphviz's look.
+    :unknown-tags error   Makes a tag naming no template an error; else it gets a made-up one.
+    :file F        The image's name; else a #+name: N makes it N.png, and the graph a figure that [[N]] reaches and
+                   #+caption: captions; else graph-HASH.png, HASH the dot source's, so an unchanged graph rewrites
+                   one file.
+
+ITEMS: NODES AND ARCS
+
+  Each list item declares a node.  Nesting draws arcs, parent → child; ordered children, 1. 2. 3., share a rank, in
+  the order written.  An item's text may hold:
+  + a <<target>>, its id; [[TARGET]] or [[TARGET][LABEL]] links, extra arcs; a child that is a lone [[T]] link is
+    a reference to T: an arc to it, styled by the child's :edge.KEY rows.  A <<<radio target>>> is a node, every
+    item mentioning it having an arc to it.
+  + “+ L :T: :: CHILD”, labelling the arc into CHILD, its tags styling it; as does a link's description,
+    [[TARGET][L :T:]].
+  + trailing :T: tags, splicing #+name: templates; :@start: and :@end: set it on the first or last rank; any other
+    :@X: on one rank with every node sharing it.
+  + *bold*, /italic/, _underline_, +strike+, =code=, ~pre~, x^{2}, H_{2}O, or a @@dot:…@@ snippet, making its label
+    HTML-like; an entity, \\alpha, is its character; a \\\\ breaks the label's line.
+  + a tooltip: an inline [fn::NOTE], or a note ---a paragraph past the item's first, or a #+begin_note block, with
+    :edge the arc's.  A web, file, or [[*Section]] link is its URL; [[file:IMAGE.png]] its image.
+  + a checkbox, [X], [-], or [ ], applying the template checked, partial, or unchecked, when one exists.
+  Org's {{{macros}}} expand, by the buffer's #+macro: lines.  Other Org syntax, such as a headline or a quote
+  block, is an error.
+
+TABLES: ATTRIBUTES AND RECORDS
+
+  Beneath an item, a two-column table styles it:
+    | key            | val |   A Graphviz attribute of the node; values are quoted for us.
+    | :edge.KEY      | val |   An attribute of the arc from the parent; a parallel arc is a second child item.
+    | :edge[T].KEY   | val |   An attribute of this item's arc to T, from a [[T]] link; \"rec::port\" reaches a port.
+    | shape | cluster |        Makes the node a cluster, its children its members; as does the :container: tag,
+                               and :container_TITLE: puts a node in the box TITLE.
+  Any other table is a record: the node's <TABLE> label, as laid out; a cell's <<p>> is port p, its [[T]] an arc
+  from there; ^ or an empty cell spans, a <l>/<c>/<r> row aligns, and hlines rule.
+
+DIRECTIVES AND TEMPLATES
+
+  #+graph:, #+node:, and #+edge: tables set the graph's, every node's, and every arc's attributes; beneath an item,
+  its whole subtree's, as Org's inherited properties do.  #+edge: :undirected: makes arcs arrowless.  A drawer,
+  :NAME: … :END:, folds such directives away.  At the top, “- :T: :: MEANING” is a legend entry: a sample of
+  template T, captioned MEANING.  A #+name: table outside any graph is a template every graph in the buffer may
+  use; the graph's own wins.
+
+AS A SECTION
+
+  A section tagged :graph: is a graph of its text and subsections, its drawer serving as the header line: each
+  subheading is an item, its title the item's text, its drawer's :KEY: v its | key | v | rows, its paragraphs
+  notes, its ORDERED property 1. 2. children, and a TODO keyword its checkbox; a list in its body is more
+  children.  C-c C-c in the section's body renders it; see `org-graph--section-cc'.
+
+ALONG EACH BACKEND
+
+  HTML       An inline <svg>, fitting the page's width, a click toggling its full size; its tooltips hover as
+             prose's do, and a node's [[*Section]] link leads there.
+  LaTeX      A PDF, by dot, beside the .tex, shrunk only when wider than the line.
+  Markdown   The image file, linked, as a named graph is everywhere.
+  Elsewhere, or sans dot, a #+begin_src dot block.
+
+  For a fixed picture of a list ---a planet amid satellites, a flow, bubbles--- see `org--smartdiagram-block'."
   (let* ((raw     (org--graph-expand-macros raw-contents))
          ;; HTML inlines a graph's <svg>, for its tooltips; a named graph, or Markdown's, is an image file instead.
          (inline-svg (and (eq backend 'html) (not anchor) (not (org-export-markdown-p))))
@@ -535,6 +561,16 @@ Example:
   "then its value; C-u RET on a row asks for a new row, by completing-read ---a color, by a picker.  On the\n"
   "#+begin_graph line, C-M-i completes :KEYs alike; and eldoc explains the key at point.\n"
   "For a fixed picture of a list ---a planet amid satellites, a flow, bubbles--- see #+begin_smartdiagram."))
+
+;; What C-c C-v C-j offers of each argument, from what C-M-i offers on the #+begin_graph line; see
+;; `org-special-block-insert-arg' and `org-graph--header-key-docs'.
+(eval `(org-defblock-attribute graph :arguments
+         ,(append '((:title "The graph's label" ("\"How Org exports\"" "a title of your own")))
+                  (--keep (-let [(key . doc) it]
+                            (unless (s-ends-with-p "." key)
+                              (cons (intern key) (cons doc (cdr (assoc key org-graph--header-key-values))))))
+                          org-graph--header-key-docs)))
+      t)
 
 (org-defblock-attribute graph :example "
 #+begin_graph How Org exports :direction right

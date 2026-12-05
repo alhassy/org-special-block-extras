@@ -63,10 +63,35 @@ HTML prefixes TITLE with ICON; LaTeX, whose fonts rarely have emoji, does not, a
   (let ((default-title (capitalize (symbol-name name))))
     (eval `(org-defblock ,name (&optional (title ,default-title) :link nil :tag nil :latex-head ("xcolor" "tcolorbox")
                                          :manual "#Callouts" &context backend raw-contents contents)
-             ,(format "%s\nA callout, titled TITLE, with a %s rule down its left; see `org-callouts'." purpose color)
+             ,(format "%1$s
+
+  #+begin_%2$s
+  %1$s
+  #+end_%2$s
+
+A fuller example: a callout titled as we please, folded away until clicked, by the :folded switch.
+
+  #+begin_%2$s Before we begin :folded \"Read me first\"
+  It holds any Org: *markup*, lists, even src blocks.
+  #+end_%2$s
+
+ARGUMENTS
+
+  TITLE      Atop the callout, in %3$s; “%4$s” by default.
+
+ALONG EACH BACKEND
+
+  HTML       A %3$s rule down its left, beneath its title, prefixed by %5$s.
+  LaTeX      A tcolorbox ruled alike; sans %5$s, since LaTeX's fonts rarely have emoji.
+  Markdown   GitHub's own alert, “> [!%6$s]”; titled only when TITLE is not “%4$s”.
+
+  There are five callouts, after GitHub's alerts: note, tip, important, warning, and caution; see `org-callouts'." purpose name color default-title icon (upcase (symbol-name name)))
              (if (org-export-markdown-p)
                  (org-parse (org--markdown-alert ,(symbol-name name) (unless (equal title ,default-title) title) raw-contents))
                (org--callout backend ,color ,icon (org-inline title) contents)))
+          t)
+    (eval `(org-defblock-attribute ,name :arguments
+             ((:title "Atop the callout" (,default-title "the default") ("\"Before we begin\"" "a title of your own"))))
           t)
     (eval `(org-defblock-attribute ,name :example ,(format "
 # The title is optional; sans one, it is “%2$s”.

@@ -284,22 +284,18 @@ export: a colon starts a link only when a word follows it at once."
             (indent (org-export-string example (or backend 'html))))))
 
 (defun org--defblock-lisp-docs (name)
-  "NAME ↦ how the Lisp function `org--NAME-block' reads its arguments, for its docstring."
-  (concat
-   "\nRegarding the Lisp function:"
-   "\n+ BACKEND refers to the current export backend."
-   "\n+ RAW-CONTENTS refers to the text as the user wrote it, sans its least indentation."
-   "\n  ⇒ Its body asks, by &context, for CONTENTS: the ‘org parsed’ version of user text."
-   "\n  ⇒ CONTENTS and RAW-CONTENTS are identical for the description of a link; whence the LINK? of &context is non-nil."
-   "\n\nFor example, upon LaTeX export, the Org special block"
-   "\n"
-   (format "\n     #+begin_%s" name)
-   "\n     Hello, world"
-   (format "\n     #+end_%s" name)
-   "\n"
-   "\n is rewritten to the result of the call"
-   "\n"
-   (format "\n     (org--%s-block `latex \"Hello, world\")" name)))
+  "Returns the section that closes the docstring of every NAME block: how to give it an argument, or a switch, once
+for many blocks, as a src block's header arguments are given; e.g., #+property: header-args:NAME :folded t."
+  (let ((rows `(("every file" ,(format "(setq org-babel-default-header-args:%s \\='((:folded . t)))" name))
+                ("this file" ,(format "#+property: header-args:%s :folded t" name))
+                ("a heading's section" ,(format ":header-args:%s: :folded t   ;; in its drawer" name))
+                ("one block" "#+header: :folded t   ;; the line above it"))))
+    (concat "\nSETTING ARGUMENTS ONCE\n\n"
+            "  C-c C-v C-j within the block inserts an argument, or a switch, showing what each does and the shapes\n"
+            "  its value takes.  To give one to many blocks at once, set it as a src block's header arguments are\n"
+            (format "  set; the nearer wins.  By way of example, to fold every %s block:\n\n" name)
+            (mapconcat (-lambda ((where how)) (format "    %-22s %s" where how)) rows "\n")
+            "\n\n  See `org-block-switches' for the switches every block understands, such as :folded.")))
 
 (defun org--defblock-documentation (name)
   "NAME ↦ the docstring C-h f shows for `org--NAME-block': the user's, its examples exported, then `org--defblock-lisp-docs'.
@@ -761,11 +757,36 @@ no longer LaTeX-exports to “HELLO, WORLD” but instead exports to
                :latex-head ("xcolor") :manual "#tooltip" :link [:face '(:foreground "red" :weight bold)]
                &context backend contents)
                                         ; :please-preserve-new-lines
-              "Top level (HTML & LaTeX) editorial remarks; in Emacs they're angry red."
+              "An editor's remark, in bold red ---angry red in Emacs too--- for HTML and LaTeX alike.
+
+  #+begin_rremark
+  Cite the source of this claim.
+  #+end_rremark
+
+A fuller example: a remark signed by its editor, in maroon, shown only in HTML, by the :backend switch.
+
+  #+begin_rremark Jasim :color maroon :signoff \" ---Aim for success!\" :backend html
+  Cite the source of this claim.
+  #+end_rremark
+
+ARGUMENTS
+
+  EDITOR     Who remarks; “Editor Remark” by default.
+  :color     The remark's color; red by default.
+  :signoff   A closing word, after the remark.
+
+  Our own defaults, `org-babel-default-header-args:rremark', name the editor and the signoff; as do yours, by
+  setting it.  For a remark that proposes a replacement, see `org--remark-block'."
               (format (if (equal backend 'html)
                           "<strong style=\"color: %s;\">⟦%s: %s%s⟧</strong>"
                         "{\\color{%s}\\bfseries %s:  %s%s}")
                       color editor contents signoff))
+
+;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.
+(org-defblock-attribute rremark :arguments
+  ((:editor "Who remarks" ("Jasim" "a name of your own"))
+   (:color "The remark's color" ("red" "the default") ("maroon") ("blue"))
+   (:signoff "A closing word, after the remark" ("\" ---Aim for success!\"" "a signature of your own"))))
 
 (org-defblock-attribute rremark :example "
 # Bold red, in HTML and LaTeX alike; org-babel-default-header-args:rremark sets its defaults.

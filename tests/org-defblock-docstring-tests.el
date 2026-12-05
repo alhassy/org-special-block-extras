@@ -118,8 +118,7 @@ Have you noticed how blessed we are?
            (format "🗣️ %s\n👀 %s\n🗯️ %s 👋" pleasantry to raw-contents))
 
     (should (equal (documentation #'org--emoji-greet-block)
-
-                   "Greet someone, with a flair of emojis.
+                   (concat "Greet someone, with a flair of emojis.
 
 For example,
 
@@ -135,22 +134,7 @@ LaTeX-exports to
     👀 The love of my life
     🗯️ Have you noticed how blessed we are? 👋
 
-
-Regarding the Lisp function:
-+ BACKEND refers to the current export backend.
-+ RAW-CONTENTS refers to the text as the user wrote it, sans its least indentation.
-  ⇒ Its body asks, by &context, for CONTENTS: the ‘org parsed’ version of user text.
-  ⇒ CONTENTS and RAW-CONTENTS are identical for the description of a link; whence the LINK? of &context is non-nil.
-
-For example, upon LaTeX export, the Org special block
-
-     #+begin_emoji-greet
-     Hello, world
-     #+end_emoji-greet
-
- is rewritten to the result of the call
-
-     (org--emoji-greet-block ‘latex \"Hello, world\")"))))
+" (substitute-command-keys (org--defblock-lisp-docs "emoji-greet")))))))
 
 (deftest "a block's doc: link shows its docstring, in Emacs and as an HTML tooltip; issue #54" [docs]
   (using (org-defblock admonition (&optional type &key title &context contents)
@@ -169,20 +153,5 @@ For example, upon LaTeX export, the Org special block
            contents)
     (should (equal (help-split-fundoc (documentation 'org--admonition-block t) 'org--admonition-block)
                    (cons "(org--admonition-block TYPE [:title TITLE])"
-                         "Enclose text in a box denoting an admonition.
-
-Regarding the Lisp function:
-+ BACKEND refers to the current export backend.
-+ RAW-CONTENTS refers to the text as the user wrote it, sans its least indentation.
-  ⇒ Its body asks, by &context, for CONTENTS: the ‘org parsed’ version of user text.
-  ⇒ CONTENTS and RAW-CONTENTS are identical for the description of a link; whence the LINK? of &context is non-nil.
-
-For example, upon LaTeX export, the Org special block
-
-     #+begin_admonition
-     Hello, world
-     #+end_admonition
-
- is rewritten to the result of the call
-
-     (org--admonition-block `latex \"Hello, world\")")))))
+                         (concat "Enclose text in a box denoting an admonition.
+" (org--defblock-lisp-docs "admonition")))))))

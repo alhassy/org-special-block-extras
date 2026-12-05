@@ -52,39 +52,25 @@
           (t conclusion))))
 
 (org-defblock tree (&allow-other-keys :html-head (mathjax) :manual "#Aligned-equations" &context backend raw-contents)
-              "Write a proof tree using Org-lists.
-
-To get
-
-         premises₀  …   premisesₙ
-       ────────────────────────────[ reason ]
-               conclusion
-
-You type
-
-       #+begin_tree
-       + reason :: conclusion
-         - premises₀
-         - premises₁
-         ⋮
-         - premisesₙ
-       #+end_tree
-
-Where each premisesᵢ may, recursively, also have named reasons
-and (indented) child premises of its own.
-
-If there are multiple trees, they are shown one after the other.
-
-The text in this block is maths, as a math block's is; so our links,
-such as red:x and [[tooltip:x][a tip]], and Org's *markup* are LaTeX's;
-see `org--math-markup'.
-
-A proof tree, derivation, is then just a deeply nested
-itemisation.  For instance, assuming P = Q(X), X = Y, Q(Y) = R,
-the following proves P = R.
+              "Write a proof tree as an Org list: each item a step, “REASON :: CONCLUSION”, its sub-items its premises.
 
   #+begin_tree
-  + Trans :: P = R
+  + Modus Ponens :: q
+    - Assumption :: p
+    - Assumption :: p ⇒ q
+  #+end_tree
+
+That typesets as
+
+         p       p ⇒ q
+       ──────────────────[ Modus Ponens ]
+               q
+
+A fuller example: assuming P = Q(X), X = Y, and Q(Y) = R, a proof that P = R, each premise a tree in turn; its
+conclusion colored by our links, and the whole folded away by the :folded switch.
+
+  #+begin_tree :folded \"The proof\"
+  + Trans :: red:P = R
     - P = Q(X)
       + ✓
     - Trans :: Q(X) = R
@@ -99,7 +85,20 @@ the following proves P = R.
           - ✓
   #+end_tree
 
-In Markdown, each tree is a $$…$$ display, since GitHub's maths knows no \\[…\\]."
+THE LIST
+
+  An item “REASON :: CONCLUSION” is a step, REASON beside its rule; an item sans “::” is a conclusion sans
+  reason, such as a premise taken as given.  Each item's sub-items are its premises, trees in their own right.
+  Several top-level items are several trees, one after the other.
+
+MATHS
+
+  The text is maths, as a math block's is: our links, such as red:x and [[tooltip:x][a tip]], and Org's *markup*
+  are LaTeX's; see `org--math-markup'.
+
+ALONG EACH BACKEND
+
+  HTML and LaTeX each typeset a tree as a display, \\[…\\]; Markdown, as $$…$$, since GitHub's maths knows no \\[…\\]."
               (let ((md? (org-export-markdown-p)) (org--math-tips nil))
                 (concat (mapconcat (lambda (it) (format (if md? "$$%s$$" "\\[%s\\]")
                                                         (org--math-markup (org--list-to-math it) backend)))

@@ -32,25 +32,41 @@
               (&optional (editor "Editor Remark") &key (color "black") (signoff "") strong &allow-other-keys
                :latex-head ("xcolor") :manual "#tooltip" :link [:face '(:foreground "red" :weight bold)]
                &context backend raw-contents contents link?)
-              "Format CONTENTS as a first-class editor comment according to BACKEND.
+              "An editor's remark to the author, set apart from the text: a comment, or a proposed replacement.
 
-The CONTENTS string has an optional switch: If it contains a line
-with having only ‘#+replacewith:’, then the text preceding this
-clause should be replaced by the text after it; i.e., this is
-what the EDITOR (the person editing) intends and so we format the
-replacement instruction (to the author) as such.
+  #+begin_remark Reviewer
+  Cite the source of this claim.
+  #+end_remark
 
-In Emacs, as links, editor remarks are shown with a bold red; but
-the exported COLOR of a remark is black by default and it is not
-STRONG ---i.e., bold---. There is an optional SIGNOFF message
-that is appended to the remark.
+A fuller example: a proposed replacement, in bold blue, signed off; text after a #+replacewith: line is proposed
+in place of the text before it.
 
-Remarks are hidden from the export when `org-hide-editor-comments' is
-non-nil.  For just one file, write “#+bind: org-hide-editor-comments t”
-in it; that needs `org-export-allow-bind-keywords' set to t, which we
-leave to you, since #+bind lets a document set any variable.
+  #+begin_remark Reviewer :color blue :strong t :signoff \"--- Jasim\"
+  The proof is by induction on n.
+  #+replacewith:
+  The proof is by structural induction on the list.
+  #+end_remark
 
-In Markdown, a remark block is GitHub's “> [!NOTE]” alert, titled EDITOR; as a link, it stays HTML."
+ARGUMENTS
+
+  EDITOR     Who remarks, atop the remark; “Editor Remark” by default.
+  :color     The remark's color, when exported; black by default.  In Emacs, as a link, it is bold red.
+  :strong    Sets the whole remark in bold.
+  :signoff   A closing word, after the remark.
+
+HIDING EVERY REMARK
+
+  `org-hide-editor-comments', set to t, hides every remark from the export: a final draft, sans its review.  For
+  just one file, write “#+bind: org-hide-editor-comments t” in it; that needs `org-export-allow-bind-keywords' set
+  to t, which we leave to you, since #+bind lets a document set any variable.
+
+ALONG EACH BACKEND
+
+  HTML       A paragraph in COLOR, between boxed “[EDITOR:” and “]”.
+  LaTeX      Likewise, by xcolor and \\fbox.
+  Markdown   GitHub's “> [!NOTE]” alert, titled EDITOR; as a link, HTML still.
+
+  For a terser remark, always bold and red, see `org--rremark-block'."
               (cond
                (org-hide-editor-comments "")
                ((and (org-export-markdown-p) (not link?))
@@ -96,6 +112,13 @@ In Markdown, a remark block is GitHub's “> [!NOTE]” alert, titled EDITOR; as
                                  ('latex (format "{\\color{%%s}%s %%s %%s %%s %%s}" (if strong "\\bfseries" "")))
                                  (_ (format "<%s style=\"color: %%s;\">%%s %%s %%s %%s</%s>" (if strong "strong" "p") (if strong "strong" "p"))))
                                color edcomm-begin contents′ signoff edcomm-end)))))
+
+;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.
+(org-defblock-attribute remark :arguments
+  ((:editor "Who remarks, atop the remark" ("Reviewer" "a name of your own") ("\"Editor Remark\"" "the default"))
+   (:color "The remark's color, when exported" ("black" "the default") ("blue") ("red"))
+   (:strong "Sets the whole remark in bold" ("t"))
+   (:signoff "A closing word, after the remark" ("\"--- Jasim\"" "a signature of your own"))))
 
 (org-defblock-attribute remark :example "
 # An editor's note to the author; text after #+replacewith: is proposed in place of the text before it.

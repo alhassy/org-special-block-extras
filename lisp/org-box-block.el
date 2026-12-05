@@ -56,29 +56,39 @@ has each SPEC of the shape “[inset] x_offset y_offset [blur [spread]] color”
                   &context backend raw-contents contents)
               "Enclose text in a box, possibly with a TITLE.
 
-By default, the box's BACKGROUND-COLOR is green for HTML and red for LaTeX;
-for LaTeX, there are also FRAME-COLOR and TITLE-BACKGROUND-COLOR.
+  #+begin_box Lemma
+  Every group of prime order is cyclic.
+  #+end_box
 
-SHADOW is an alternate style of boxing: It shows the contents in a centred
-box with a shadow color being the given non-nil value of SHADOW.
-If SHADOW is a hexadecimal color, it should be a string enclosed in double quotes.
-More accurately, the following are all valid uses:
+A fuller example: a pink box with shadows, centered on the page, folded away until clicked, by the :folded switch.
 
-    #+begin_box title :shadow t
-    #+begin_box title :shadow inset
+  #+begin_box Mind the invariant :background-color pink :shadow (cyan \"inset pink\") :folded \"Peek\"
+  It holds before and after every iteration.
+  #+end_box
 
-    #+begin_box title :shadow \"pink\"
-    #+begin_box title :shadow pink
+ARGUMENTS
 
-    #+begin_box title :shadow (cyan pink orange yellow)
-    #+begin_box title :shadow (cyan \"inset pink\" orange)
-    #+begin_box title :shadow (:left cyan :right pink :deep-right orange :deep-left yellow)
+  TITLE                   Atop the box, in bold; none by default.
+  :background-color       The box's color: green by default in HTML, a pale red in LaTeX.  In HTML, a named
+                          color is softened to a pastel, by `org-subtle-colors'; a hex code is left be.
+  :shadow                 Another look: a box half the page wide, centered, with colored shadows; see below.
+  :frame-color            LaTeX's only: the frame, red!75!black by default.
+  :title-background-color LaTeX's only: the title's band, yellow!50!red by default.
 
-Notice that prefixing colors with ‘inset’ causes the color to be within the box,
-rather than spread, with blur, around the box. The use of ‘inset’ swaps left and right.
+SHADOWS
 
-The HTML export uses a padded div, whereas the LaTeX export
-requires the tcolorbox package; Markdown, sans colors, gets a quote opening with TITLE in bold."
+  :shadow t                     Yellow, red, and cyan shadows spread about the box.
+  :shadow inset                 Those, within the box.
+  :shadow pink                  One shadow, behind it; a hex code is quoted, \"#ff0066\".
+  :shadow (cyan pink orange)    Up to four: left, right, deep right, deep left; or a plist of those keys,
+                                (:left cyan :right pink :deep-right orange :deep-left yellow).
+  :shadow (cyan \"inset pink\")   A color prefixed with “inset” falls within the box, its side swapped.
+
+ALONG EACH BACKEND
+
+  HTML       A padded, rounded div.
+  LaTeX      A tcolorbox, whose package is loaded for us.
+  Markdown   A quote, opening with TITLE in bold, sans colors."
               (pcase (if (org-export-markdown-p) 'md backend)
                 ('md (org-parse (format "#+begin_quote\n%s%s\n#+end_quote"
                                         (if (org-string-nw-p (format "%s" title)) (format "*%s*\n\n" title) "")
@@ -100,6 +110,20 @@ requires the tcolorbox package; Markdown, sans colors, gets a quote opening with
                                              "font-size: 0.9em"
                                              (org--box-shadow shadow)))
                            (org-inline title) contents))))
+
+;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.
+(org-defblock-attribute box :arguments
+  ((:title "Atop the box, in bold" ("Lemma" "a title of your own"))
+   (:background-color "The box's color; in HTML, a named one is softened to a pastel"
+                      ("pink") ("yellow") ("blue") ("gray") ("\"#e5f5e5\"" "any hex code, quoted"))
+   (:shadow "Another look: a centered box with colored shadows"
+            ("t" "yellow, red, and cyan, spread about it")
+            ("inset" "those, within the box")
+            ("pink" "one shadow, behind it")
+            ("(cyan pink orange yellow)" "left, right, deep right, deep left")
+            ("(cyan \"inset pink\")" "an inset color falls within the box"))
+   (:frame-color "LaTeX's frame" ("red!75!black" "the default") ("blue!50!black"))
+   (:title-background-color "LaTeX's title band" ("yellow!50!red" "the default") ("cyan!20"))))
 
 (org-defblock-attribute box :example "
 # TITLE is optional; :background-color tints the box.

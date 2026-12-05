@@ -57,25 +57,41 @@ as an argument of \\marginpar."
                :link [:display 'full
                       :face '(:foreground "grey" :weight bold :underline "orange" :overline "orange")]
                &context backend raw-contents contents link?)
-              "A remark, CONTENTS, on MARKER in the text: in HTML, a tooltip on MARKER, hovered on a desktop, tapped on a
-phone; in LaTeX, MARKER followed by CONTENTS as a margin note, numbered by COUNTER, as footnotes are; in beamer, whose
-slides have no margins, a footnote.  Sans MARKER, the note's number alone in LaTeX, and “°” in HTML.
+              "A remark on MARKER: in HTML, a tooltip on it; in LaTeX, a margin note beside it; in beamer, a footnote.
 
-  It's a                                   /Allah[[margin:][The God of Abraham]] does not burden a soul …/
-  #+begin_tooltip simple
+  Euclid proved there are infinitely many
+  #+begin_margin primes
+  Suppose there are finitely many; their product, plus one, has a prime factor none of them is.
+  #+end_margin
+  by contradiction.
+
+A fuller example: a note numbered by a counter of its own, in blue, twice the usual width; and a short note, as a
+link.  `tooltip' is an alias, for when we think in HTML rather than LaTeX.
+
+  #+begin_tooltip simple :counter enumi :color blue :width 2\\marginparwidth
   Squint, and Maybe ℕ is ℕ.
   #+end_tooltip
-  exercise.
 
-The block is one-off, “inline footnotes”; Org's own [fn::…] are such remarks too.  For a note used repeatedly, consider
-declaring it with ‘documentation’ and citing it with ‘doc’.
+  /Allah[[margin:][The God of Abraham]] does not burden a soul beyond what it can bear./
 
-WIDTH, COUNTER, and COLOR are LaTeX's: the note is WIDTH wide, colored COLOR, its number in black.  Since verbatim
-environments fail as arguments to \\marginpar, CONTENTS is saved in a minipage within a LaTeX box, then unfolded in the
-margin; hence, src blocks may appear within margin notes (•̀ᴗ•́)و  For LaTeX, a ‘#+resize:’ line has the rest of the
-note resized, to 1.3 the margin's width ---requiring \\usepackage{adjustbox}.
+ARGUMENTS
 
-`tooltip' is an alias, for when we think in HTML rather than LaTeX."
+  MARKER     The word remarked on.  Sans one, the note's number alone in LaTeX, and “°” in HTML.
+  :counter   LaTeX's counter numbering the note; footnote by default, so notes and footnotes share numbers.
+  :color     LaTeX's color for the note; gray!80 by default, its number in black.
+  :width     LaTeX's width for the note; the margin's, \\marginparwidth, by default.  Arithmetic, quoted with its
+             backslashes doubled, such as \"\\\\paperwidth - \\\\textwidth\", needs the calc package.
+
+IN LATEX
+
+  A note may hold src blocks, since its contents are saved in a box, then unfolded in the margin; verbatim fails as
+  an argument to \\marginpar (•̀ᴗ•́)و.  A ‘#+resize:’ line resizes the rest of the note, to 1.3 the margin's width;
+  that needs \\usepackage{adjustbox}.
+
+SEE ALSO
+
+  Org's own [fn::…] are such remarks too, hovering in HTML.  For a note cited many times, declare it once by a
+  documentation block, and cite it by doc:LABEL."
               (let ((marker (org-inline (org-string-nw-p marker))))
                 (pcase backend
                   ((guard (org-export-beamer-p)) (format "%s\\footnote{%s}" (or marker "") (s-trim contents)))
@@ -94,6 +110,15 @@ note resized, to 1.3 the margin's width ---requiring \\usepackage{adjustbox}.
                                            (format "\\refstepcounter{%s}" counter))))
                   ;; HTML has no margin per se, so the note is a tooltip on its marker.
                   (_ (concat (org--html-tooltip raw-contents (or marker "°")) "&emsp13;")))))
+
+;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.
+(org-defblock-attribute margin :arguments
+  ((:marker "The word remarked on; sans one, a number in LaTeX, “°” in HTML" ("primes" "a word of your own"))
+   (:counter "LaTeX's counter numbering the note" ("footnote" "the default: notes and footnotes share numbers")
+             ("enumi" "a counter of its own"))
+   (:color "LaTeX's color for the note" ("gray!80" "the default") ("blue") ("red!60!black"))
+   (:width "LaTeX's width for the note" ("\\marginparwidth" "the margin's; the default")
+           ("2\\marginparwidth" "twice that") ("\"\\\\paperwidth - \\\\textwidth\"" "arithmetic needs the calc package"))))
 
 (org-defblock-attribute margin :example "
 # In HTML, MARKER shows CONTENTS as a tooltip; in LaTeX, MARKER is followed by a margin note.

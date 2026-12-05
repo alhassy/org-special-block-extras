@@ -26,13 +26,29 @@
 ;;;;;; spoiler
 (org-defblock spoiler (&optional (color "grey") &key (left "((") (right "))") &allow-other-keys :manual "#Boxed-Text"
                       &context backend raw-contents contents)
-              "Hide text enclosed in double parens ((like this)) as if it were spoilers.
-   LEFT and RIGHT may be other kinds of delimiters.
-   The main argument, COLOR, indicates which color to use.
+              "Hide each ((phrase)) as a spoiler: in HTML, until hovered; in LaTeX, a blank, its answer in a footnote.
 
-For LaTeX, this becomes “fill in the blanks”, with the answers
-in the footnotes; for Markdown, whose renderers strip <style>, numbered
-blanks with the answers folded away beneath them."
+  #+begin_spoiler
+  The capital of Canada is ((Ottawa)); of Australia, ((Canberra)).
+  #+end_spoiler
+
+A fuller example: phrases hidden in pink, delimited by {{ and }} instead, boxed by the :boxed switch.
+
+  #+begin_spoiler pink :left \"{{\" :right \"}}\" :boxed \"Quiz\"
+  The largest planet is {{Jupiter}}.
+  #+end_spoiler
+
+ARGUMENTS
+
+  COLOR      The hiding color, in HTML; grey by default.
+  :left      What opens a spoiler; (( by default.
+  :right     What closes it; )) by default.
+
+ALONG EACH BACKEND
+
+  HTML       Each phrase in COLOR on COLOR, shown on hovering.
+  LaTeX      “Fill in the blanks”: each phrase a blank of its width, its answer in a footnote.
+  Markdown   Numbered blanks, the answers folded away beneath them, since renderers strip <style>."
               (cond
                ((org-export-markdown-p)
                 (let* ((answers nil)
@@ -62,13 +78,19 @@ blanks with the answers folded away beneath them."
                     (format "@@html:<span class=\"%s\"> \\1 </span>@@" class)
                     contents))))))
 
+;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.
+(org-defblock-attribute spoiler :arguments
+  ((:color "The hiding color, in HTML" ("grey" "the default") ("pink") ("black"))
+   (:left "What opens a spoiler" ("\"((\"" "the default") ("\"{{\""))
+   (:right "What closes it" ("\"))\"" "the default") ("\"}}\""))))
+
 (org-defblock-attribute spoiler :example "
 # In HTML, ((text)) is hidden until hovered; in LaTeX, a blank, its answer in a footnote.
 #+begin_spoiler
 The capital of Canada is ((Ottawa)); of Australia, ((Canberra)).
 #+end_spoiler
 
-# :left and :right change the delimiters, :left \"[[\" :right \"]]\"; COLOR is the hiding color.")
+# :left and :right change the delimiters, :left \"{{\" :right \"}}\"; COLOR is the hiding color.")
 
 (provide 'org-spoiler-block)
 ;;; org-spoiler-block.el ends here
