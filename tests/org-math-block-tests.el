@@ -1263,3 +1263,16 @@ x = y   <<First>> <<Second>>
 See [[Second]].")))
     (should (equal 1 (s-count-matches "\\\\tag{" html)))
     (should (string-search "\\eqref{First}" html))))
+
+(deftest "a hint's line ending in a line break's space, \\\\[2ex], sets the space beneath its row; a blank line beside a nested calculation is a gap" [math hints]
+  ;; We write the line breaks between a hint's rows, so its spaces are ours to place.
+  (should (equal (org--math-hint "so … \\\\[2ex]\n\\[ a ={ b } c \\] \\\\[5ex]\nthen" t)
+                 (concat "\\begin{array}{@{}l@{}} \\text{so …} \\\\[2ex] "
+                         "\\begin{aligned}[t] & a \\\\ = & \\quad {\\color[RGB]{128,0,0} \\left[ \\text{b} \\right.} \\\\ & c \\end{aligned} \\\\[5ex] "
+                         "\\text{then} \\end{array}")))
+  ;; A line of only the space widens the line break above it; at either end, it separates nothing.
+  (should (equal (org--math-hint "one\n\\\\[1ex]\ntwo\n\\\\[3ex]" t)
+                 "\\begin{array}{@{}l@{}} \\text{one} \\\\[1ex] \\text{two} \\end{array}"))
+  ;; A blank line is a gap, beside a nested calculation too.
+  (should (equal (org--math-hint "why\n\n\\[ a = c \\]\n\nso")
+                 "\\begin{array}[t]{@{}l@{}} \\text{why} \\\\  \\\\ \\begin{aligned}[t] a = c \\end{aligned} \\\\  \\\\ \\text{so} \\end{array}")))

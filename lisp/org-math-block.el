@@ -197,7 +197,13 @@ HINTS: WHY EACH STEP HOLDS
   “X ={ HINT } Y” states why the step holds, as in a calculational proof; so too any relation, ≤{ … }, \\equiv{ … }.
   The { hugs the relation, and a space or newline follows it; so x ={a} is no hint.  A step runs from its hint to
   the next, wherever the newlines fall, sans our writing \\\\.  A hint may span lines, shown on those lines, a blank
-  one a gap; within it, \\[ … \\] is a nested calculation.
+  one a gap; within it, \\=\\[ … \\] is a nested calculation.  We write the line breaks between a hint's lines, so a
+  line ending in a line break's space, \\\\\\=[2ex], or a line of only that, sets the space beneath it:
+
+    ={ $l$ and $r$ are neighbours, so … \\\\\\=[2ex]
+      \\=\\[ l ≤ k < r ={ we know $r = l + 1$ } l ≤ k < l + 1 \\] \\\\\\=[5ex]
+      this little calculation simplifies the range constraint
+    }
 
   In Emacs, a hint looks as a comment does, so we see which {…} is one; TAB on it folds it, as a click does in HTML;
   and M-q within it fills it alone, as prose, whereas M-q elsewhere in the block leaves the maths be.
@@ -206,7 +212,7 @@ TAGS AND CITATIONS
 
   A line ending “COLOR:<<NAME>>”, Org's own target, is tagged NAME, in COLOR; sans COLOR, plain.  [[NAME]] cites it,
   as Org cites a target, and C-c C-o on it visits.  NAME may hold maths, as \\meet or ⊑, or a subscript, as
-  <<Base Case_1>>.  A hint's \\[ … \\] may be tagged too: “\\[ 0 + n = n teal:<<Base Case>> \\]”.
+  <<Base Case_1>>.  A hint's \\=\\[ … \\] may be tagged too: “\\=\\[ 0 + n = n teal:<<Base Case>> \\]”.
 
   A block's “#+name: NAME” labels its last line, so [[NAME]] cites it too; that line is tagged NAME when unnumbered.
 

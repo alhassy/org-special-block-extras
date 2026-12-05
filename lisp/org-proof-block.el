@@ -98,7 +98,7 @@ MATHS
 
 ALONG EACH BACKEND
 
-  HTML and LaTeX each typeset a tree as a display, \\[…\\]; Markdown, as $$…$$, since GitHub's maths knows no \\[…\\]."
+  HTML and LaTeX each typeset a tree as a display, \\=\\[…\\]; Markdown, as $$…$$, since GitHub's maths knows no \\=\\[…\\]."
               (let ((md? (org-export-markdown-p)) (org--math-tips nil))
                 (concat (mapconcat (lambda (it) (format (if md? "$$%s$$" "\\[%s\\]")
                                                         (org--math-markup (org--list-to-math it) backend)))
