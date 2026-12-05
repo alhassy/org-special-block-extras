@@ -42,6 +42,8 @@
 (org-defswitch :filename (file &key render contents backend)
   "The result, beneath FILE, its file name; for a src block's :filename t, the file it tangles to.
 In HTML, a tab atop the block; in LaTeX, a small typewriter line; in Markdown, a line of code."
+  :values (("t" "a src block's: the file it tangles to")
+           ("main.c" "a name of your own"))
   :depth -40
   (let ((name (org--export-inline (format "~%s~" file) backend))
         (block (funcall render contents)))
@@ -75,6 +77,8 @@ They are weaker than the language's own, `org-babel-default-header-args:LANG'; s
 (org-defswitch :copy (_ &key render contents backend)
   "The result, with a button, in HTML, that copies its text ---a src block's code, sans line numbers.
 Other backends, Markdown included, have no buttons, so they get the block as ever."
+  :values (("t" "a copy button, in HTML")
+           ("nil" "none, though src blocks have one by default"))
   :depth -30
   (if (or (not (eq backend 'html)) (org-export-markdown-p)) (funcall render contents)
     (format (concat "#+begin_export html\n<div class=\"osbe-copy\" style=\"position: relative;\">\n"
@@ -170,6 +174,8 @@ each is shown titled.")
   "The result as one tab, TITLE, of the tabset that adjacent :tab blocks make; for a src block's :tab t, its language.
   #+begin_src haskell :tab t  …  #+begin_src python :tab t  ⇒  one tabset, Haskell and Python
 In HTML, a tabset, by `org--tab-script'; elsewhere, Markdown included, each block beneath its TITLE in bold."
+  :values (("t" "a src block's: titled by its language")
+           ("Haskell" "a title of your own"))
   :depth -65
   (let ((block (funcall render contents))
         (title (format "%s" title)))
@@ -197,6 +203,8 @@ In HTML, a tabset, by `org--tab-script'; elsewhere, Markdown included, each bloc
   "The result with LINES highlighted, in HTML: \"2,4-6\", numbers as shown, or as counted from 1 sans -n; or (loop),
 coderef labels, the lines marked (ref:loop).  Org's own -n numbers and (ref:) labels work as ever.
 Only src and example blocks have lines; see `org--highlight-src-block'."
+  :values (("\"2,4-6\"" "lines 2, and 4 through 6")
+           ("(loop)" "the line marked (ref:loop)"))
   :depth 40
   (format "#+attr_osbe: :highlight %s\n%s" (prin1-to-string lines) (funcall render contents)))
 
@@ -246,6 +254,8 @@ file LOG.  The export is as ever; C-c C-c within the block, save a src block, sh
   #+begin_box Lemma :log t           ;; Its HTML, upon an HTML export, appended to *Org Block Log*
   #+begin_graph :log graph.tex       ;; Its LaTeX, upon a LaTeX export, in graph.tex
 Outermost of all switches, it logs what the others make of the block too; see `org--block-log-cc'."
+  :values (("t" "in the buffer *Org Block Log*")
+           ("block.html" "in that file"))
   :depth -95
   (let ((result (funcall render contents)))
     (unless org--log-inhibited

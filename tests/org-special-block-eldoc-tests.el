@@ -29,9 +29,9 @@ body
       (should (equal (org-test--eldoc-at text needle)
                      (list (string-join (append (list "Enclose contents in a folded up box, for HTML."
                                                       (concat "\n" (org--hover-example 'org--details-block) "\n")
+                                                      org--insert-arg-key-line
                                                       "C-c '    Edit the block in `org-mode'; C-c ' again writes it back."
-                                                      "C-c C-v C-d  Split the block in two at point; around the region, in three."
-                                                      "C-c C-v C-j  Insert an argument, or a switch, completing its name, on the #+begin_ line.")
+                                                      "C-c C-v C-d  Split the block in two at point; around the region, in three.")
                                                 (org--block-switch-lines "details")
                                                 '("Docs · See the manual"))
                                         "\n")
@@ -43,12 +43,11 @@ body
 #+begin_math
 x
 #+end_math" "#+begin_math"))))
-    (should (s-contains-p "
+    (should (s-contains-p (concat "\n" org--insert-arg-key-line "
 C-c C-c  Show the maths as an image atop the block; again, to remove it.  See `org--math-preview'.
 C-c '    Edit the block in `latex-mode'; C-c ' again writes it back.
 C-c C-v C-d  Split the block in two at point; around the region, in three.
-C-c C-v C-j  Insert an argument, or a switch, completing its name, on the #+begin_ line.
-Switches, which every block understands:" doc))))
+Switches, which every block understands:") doc))))
 
 (deftest "eldoc lists the switches every block understands, save those a block shadows by a keyword of its own"
   (should (member "  :folded TITLE     The result within a `details' titled TITLE; for :folded t, the block's NAME, capitalised."
@@ -65,11 +64,11 @@ Switches, which every block understands:" doc))))
 #+begin_shy
 hi
 #+end_shy" "#+begin_shy"))))
-      (should (equal doc (string-join (append '("Be shy."
+      (should (equal doc (string-join (append (list "Be shy."
                                                 "Some prose too long for one line."
+                                                org--insert-arg-key-line
                                                 "C-c '    Edit the block in `org-mode'; C-c ' again writes it back."
-                                                      "C-c C-v C-d  Split the block in two at point; around the region, in three."
-                                                      "C-c C-v C-j  Insert an argument, or a switch, completing its name, on the #+begin_ line.")
+                                                      "C-c C-v C-d  Split the block in two at point; around the region, in three.")
                                               (org--block-switch-lines "shy")
                                               '("Docs · See the manual"))
                                       "\n")))
@@ -119,7 +118,7 @@ hi
 Hush, *now*; see [[https://example.com][there]].
 #+end_shy
 
-C-c '" doc))
+C-c C-v C-j" doc))
       (should (eq (funcall face-at "# Bold") 'font-lock-comment-face))
       (should (memq 'bold (ensure-list (funcall face-at "*now*"))))
       ;; Org hides a link's brackets; an example, which teaches the syntax, shows them.
@@ -189,7 +188,46 @@ body
   (should (string-match-p "^#\\+begin_details Hint :title-color red :folded$" (buffer-string))))
 
 (deftest "C-c C-v C-j offers a block's own keywords, with their defaults, then the switches it does not shadow" [eldoc insert-arg]
-  (let ((candidates (org--block-arg-candidates "details")))
-    (should (equal (assq :title-color candidates) '(:title-color . "green")))
-    (should (assq :folded candidates))
-    (should (assq :copy candidates))))
+  (let ((specs (org--block-arg-specs "details")))
+    (should (equal (cadr (assq :title-color specs)) "green"))
+    (should (assq :folded specs))
+    (should (assq :copy specs))))
+
+(deftest "C-c C-v C-j tells what each argument and switch does, and the shapes its value takes" [eldoc insert-arg]
+  (let ((specs (org--block-arg-specs "math")))
+    (should (equal (nth 1 (assq :hints specs)) 'between))
+    (should (string-prefix-p "How each hint shows" (nth 2 (assq :hints specs))))
+    (should (member '("(between folded)" "between, as [⋯] until clicked, in HTML") (nth 3 (assq :hints specs))))
+    (should (string-prefix-p "The result within a `details'" (nth 2 (assq :folded specs))))
+    (should (member '("\"Peek inside\"" "a title of your own") (nth 3 (assq :folded specs))))))
+
+(org-deftest "C-c C-v C-j completes a key, then a value, each beside its gist; the shape picked lands on the #+begin_ line" [eldoc insert-arg]
+  :text "
+#+begin_math
+x
+#+end_math"
+  :at "x"
+  (let (seen)
+    (let ((completing-read-function
+               (lambda (prompt collection &rest _)
+                 (push (cons prompt (--map (cons it (funcall (plist-get completion-extra-properties :annotation-function) it))
+                                           collection))
+                       seen)
+                 (if (string-prefix-p "Argument" prompt) "hints" "(beside folded)"))))
+      (org-babel-insert-header-arg))
+    (should (string-match-p "^#\\+begin_math :hints (beside folded)$" (buffer-string)))
+    (pcase-let ((`((,value-prompt . ,values) (,_ . ,keys)) seen))
+      (should (string-match-p "How each hint shows.*Default: between" (cdr (assoc ":hints" keys))))
+      (should (string-match-p "The result within a `box'" (cdr (assoc ":boxed" keys))))
+      (should (equal value-prompt ":hints value (default between): "))
+      (should (string-match-p "beside, as \\[⋯\\] until clicked" (cdr (assoc "(beside folded)" values)))))))
+
+(deftest "C-c C-v C-j in a src block offers a switch's shapes among Babel's header arguments" [eldoc insert-arg]
+  (with-org-test-buffer (:text "#+begin_src emacs-lisp\n(+ 1 2)\n#+end_src" :at "(+")
+    (let (offered)
+      (let ((completing-read-function
+                 (lambda (prompt collection &rest _)
+                   (if (string-prefix-p "Header" prompt) "boxed" (setq offered collection) "\"Exercise\""))))
+        (org-babel-insert-header-arg))
+      (should (member "\"Exercise\"" offered))
+      (should (string-match-p "^#\\+begin_src emacs-lisp :boxed \"Exercise\" *$" (buffer-string))))))

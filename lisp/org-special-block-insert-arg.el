@@ -18,10 +18,11 @@
 ;; In a src block, C-c C-v C-j (`org-babel-insert-header-arg') completes a header argument, then its
 ;; value, and appends both to the #+begin_src line.  We teach it special blocks too:
 ;;
-;;   #+begin_details Hint          C-c C-v C-j  title-color ⏎ red ⏎      #+begin_details Hint :title-color red
+;;   #+begin_math          C-c C-v C-j  hints ⏎ (beside folded) ⏎      #+begin_math :hints (beside folded)
 ;;
 ;; It offers the block's own keywords, as `org-defblock' declares them, and the switches every block
-;; understands, such as :folded; in a src block, those switches join Babel's own header arguments.
+;; understands, such as :folded, each beside what it does; then the shapes its value takes, each beside
+;; what it means.  In a src block, those switches, and their shapes, join Babel's own header arguments.
 
 ;;; Code:
 
@@ -31,26 +32,62 @@
 (require 'org-special-block-at-point)
 (require 'org-block-switches)
 
-(defun org--block-arg-candidates (name)
-  "Returns (KEY . DEFAULT) for each argument a NAME block takes: its `org-defblock' keywords, then the switches it
-does not shadow; e.g., for details, ((:title-color . \"green\") … (:folded . nil) …)."
-  (let ((own (--map (cons (intern (format ":%s" (car it))) (cadr it))
-                    (plist-get (get (intern-soft (format "org--%s-block" name)) 'org-defblock-args) :keys))))
-    (append own (cl-loop for (key) in org-block-switches unless (assq key own) collect (list key)))))
+(defun org--block-arg-specs (name)
+  "Returns (KEY DEFAULT GIST VALUES) for each argument a NAME block takes: its `org-defblock' keywords, then the
+switches it does not shadow.  GIST says what KEY does, and VALUES are the shapes of value on offer, each a STRING or
+(STRING GIST); a keyword's come from the block's `:arguments', a switch's from its docstring and `:values'.
+By way of example, for math, (:hints between \"How each hint shows: …\" ((\"between\" \"between the …\") …))."
+  (let* ((handler (intern-soft (format "org--%s-block" name)))
+         (declared (get handler 'org-arguments))
+         (own (--map (let* ((key (intern (format ":%s" (car it))))
+                            (spec (assq key declared)))
+                       ;; A default is a form, as `cl-defun' has it; a quoted symbol, such as 'between, is the symbol.
+                       (list key (pcase (cadr it) (`(quote ,x) x) (x x)) (cadr spec) (cddr spec)))
+                     (plist-get (get handler 'org-defblock-args) :keys))))
+    (append own (cl-loop for (key _ . switch) in org-block-switches
+                         unless (assq key own)
+                         collect (list key nil (car (split-string (or (documentation switch t) "") "\n"))
+                                       (alist-get key org--block-switch-values))))))
+
+(defun org--completing-read-annotated (prompt candidates &optional default)
+  "Returns the string read, at PROMPT, completing among CANDIDATES, each a STRING or (STRING GIST), its GIST beside it;
+DEFAULT, when the input is empty.  Any other input is taken as is, so a shape may be edited before it is entered."
+  (let* ((candidates (--map (if (consp it) it (list it)) candidates))
+         (width (1+ (apply #'max 0 (--map (length (car it)) candidates))))
+         (completion-extra-properties
+          (list :annotation-function
+                (lambda (it) (-when-let (gist (cadr (assoc it candidates)))
+                               (concat (make-string (max 1 (- width (length it))) ?\s)
+                                       (propertize gist 'face 'completions-annotations)))))))
+    (completing-read prompt (mapcar #'car candidates) nil nil nil nil default)))
 
 (defun org-special-block-insert-arg (&optional key value)
-  "Append KEY VALUE to the #+begin_ line of the special block at point, completing KEY among the block's arguments.
-  #+begin_details Hint   ⟶   #+begin_details Hint :title-color red
-VALUE is read with the declared default, if any, on offer; an empty VALUE, as for a switch such as :folded, is t."
+  "Append KEY VALUE to the #+begin_ line of the special block at point: KEY completed among the block's arguments and
+switches, each beside what it does; then VALUE among the shapes it takes, each beside what it means.
+  #+begin_math   C-c C-v C-j hints ⏎ (beside folded) ⏎   #+begin_math :hints (beside folded)
+A shape may be edited before it is entered, or another value typed; an empty one is the declared default, if any,
+else nothing, as for a switch such as :folded, which is then t.  See `org--block-arg-specs'."
   (interactive)
   (let* ((block (or (org-special-block-at-point) (user-error "Not in a special block")))
          (name (downcase (org-element-property :type block)))
-         (candidates (org--block-arg-candidates name))
-         (key (or key (intern (completing-read (format "Argument of %s: " name)
-                                               (--map (symbol-name (car it)) candidates) nil nil ":"))))
-         (default (cdr (assq key candidates)))
-         (value (or value (read-string (format "%s value%s: " key (if default (format " (default %s)" default) ""))
-                                       nil nil (and default (format "%s" default))))))
+         (specs (org--block-arg-specs name))
+         (key (or key (intern (org--completing-read-annotated
+                               (format "Argument of %s: " name)
+                               (-map (-lambda ((key default gist))
+                                       (list (symbol-name key)
+                                             (string-join (-non-nil (list gist (and default (format "Default: %s" default))))
+                                                          "  ")))
+                                     specs)))))
+         (key (if (string-prefix-p ":" (symbol-name key)) key (intern (format ":%s" key))))
+         (spec (cdr (assq key specs)))
+         (default (and (car spec) (format "%s" (car spec))))
+         (value (or value
+                    (org--completing-read-annotated
+                     (format "%s value%s: " key (if default (format " (default %s)" default) ""))
+                     (append (and default (not (assoc default (--map (ensure-list it) (nth 2 spec))))
+                                  (list (list default "the default")))
+                             (nth 2 spec))
+                     default))))
     (save-excursion
       (goto-char (org-element-property :post-affiliated block))
       (end-of-line)
@@ -68,7 +105,12 @@ VALUE is read with the declared default, if any, on offer; an empty VALUE, as fo
   "Calls INSERT, `org-babel-insert-header-arg', on ARGS, with our switches among the header arguments it completes."
   (let ((org-babel-common-header-args-w-values
          (append org-babel-common-header-args-w-values
-                 (--map (cons (intern (substring (symbol-name (car it)) 1)) :any) org-block-switches))))
+                 ;; Babel completes a value among symbols; ours are strings, whose shapes it then offers.
+                 (--map (cons (intern (substring (symbol-name (car it)) 1))
+                              (-if-let (values (alist-get (car it) org--block-switch-values))
+                                  (list (--map (intern (car (ensure-list it))) values))
+                                :any))
+                        org-block-switches))))
     (apply insert args)))
 
 (advice-add 'org-babel-insert-header-arg :before-until #'org--special-block-insert-arg)

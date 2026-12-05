@@ -395,6 +395,10 @@ KWDS may also carry options, which are not arguments:
 + `:example STRING' is Org text that eldoc shows, fontified as Org shows it, beneath the `:hover' prose: a
   representative use of the block, its #-comments explaining each feature.  A long one reads best set apart, by
   `org-defblock-attribute', after the block's definition.  See `org--hover-example'.
++ `:arguments ((KEY GIST VALUE …) …)' says, of each keyword KEY, what it does, GIST, and the shapes of its value
+  that C-c C-v C-j offers, each a string as written on the #+begin_ line, or (STRING GIST); e.g., unquoted,
+      :arguments ((:numbered \"Numbers the lines\" (\"t\" \"each line\") (\"once\" \"as one equation\")))
+  See `org-special-block-insert-arg'.
 
 Any option may be set afresh, after the fact, by `org-defblock-attribute'; e.g., to point a block of ours at our
 own notes, (org-defblock-attribute graph :manual \"https://example.com/my-graph-notes\").
@@ -527,6 +531,8 @@ Three example uses:
        (put ',handler 'org-hover ,(plist-get options :hover))
        (put ',handler 'org-manual ,(plist-get options :manual))
        (put ',handler 'org-example ,(plist-get options :example))
+       ;; ⇨ What C-c C-v C-j says of each keyword, and the shapes of value it offers.
+       (put ',handler 'org-arguments ',(plist-get options :arguments))
        ;; ⇨ The link type support, unless declined via `:link nil'
        ,@(when link (list (org--defblock-link-form name docstring link)))
        ;; ⇨ Auto-generate C-c ' handler when :edit-indirect-mode is specified.

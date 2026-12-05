@@ -269,6 +269,32 @@ IN EMACS
 # teal:<<Geometric>> tags its line, in teal; [[Geometric]] cites it, as Org cites any target.
 By [[Geometric]], $\\Sn = {1 - r^n \\over 1 - r}$ whenever $red:r ≠ 1$.")
 
+;; What C-c C-v C-j offers of each keyword; see `org-special-block-insert-arg'.
+(org-defblock-attribute math :arguments
+  ((:hints "How each hint shows: between, or beside, its step, or not at all; folded, or in a format of your own"
+           ("between" "between the expressions it relates, maroon; the default")
+           ("beside" "at its step's end, plain")
+           ("none" "not at all")
+           ("(between folded)" "between, as [⋯] until clicked, in HTML")
+           ("(beside folded)" "beside, as [⋯] until clicked, in HTML")
+           ("(beside \"{\\color{teal} %s}\")" "beside, in teal; LaTeX whose %s is the hint")
+           ("(beside \"{\\color{teal} %s}\" folded)" "beside, in teal, folded"))
+   (:numbered "Numbers the lines"
+              ("t" "each line")
+              ("once" "the lines as one equation, split at their &s"))
+   (:matrix "The environment of each Org table"
+            ("pmatrix" "( … ); the default")
+            ("bmatrix" "[ … ]")
+            ("Bmatrix" "{ … }")
+            ("vmatrix" "| … |, a determinant")
+            ("Vmatrix" "‖ … ‖, a norm")
+            ("matrix" "sans delimiters"))
+   (:environment "The environment, overruling the one the lines imply; sans star, numbered"
+                 ("multline*" "one long equation, broken over lines")
+                 ("alignat*{2}" "columns of a set width")
+                 ("gather*" "each line centered, none aligned")
+                 ("equation" "one numbered equation"))))
+
 ;;;; In Emacs ---cdlatex reads a math block as maths
 
 (defvar texmathp-why)

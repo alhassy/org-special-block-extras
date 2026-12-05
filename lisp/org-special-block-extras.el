@@ -217,23 +217,28 @@ Read when first needed, at export, so a missing file is asked for then ---not wh
               (mapconcat (-lambda ((key default)) (format " :%s%s" key (if default (format " %S" default) "")))
                          keys "")))))
 
+(defconst org--insert-arg-key-line
+  "C-c C-v C-j  Insert an argument, or a switch: pick it beside what it does, then its value among the shapes it takes."
+  "The line of eldoc's keys on `org-special-block-insert-arg', first, as the key that teaches the rest.")
+
 (defun org--block-keys (name)
   "NAME ↦ the keys that act on a NAME block, each beside the gist of what it does, as `org-def-action' and
-`org-defblock''s :edit-indirect-mode declare; e.g., for math,
-  (\"C-c C-c  Show the maths as an image atop the block; again, to remove it.  See …\"
+`org-defblock''s :edit-indirect-mode declare; C-c C-v C-j first, see `org--insert-arg-key-line'.  E.g., for math,
+  (\"C-c C-v C-j  Insert an argument, or a switch: …\"
+   \"C-c C-c  Show the maths as an image atop the block; again, to remove it.  See …\"
    \"C-c '    Edit the block in `latex-mode'; C-c ' again writes it back.\")"
   ;; Raw, lest C-c ' read as C-c ’.
   (let ((gist (lambda (f) (car (split-string (or (documentation f t) "") "\n")))))
     (-non-nil
-     (list (-some--> (intern-soft (format "org--%s-action" name))
+     (list org--insert-arg-key-line
+           (-some--> (intern-soft (format "org--%s-action" name))
              (and (fboundp it) (concat "C-c C-c  " (funcall gist it))))
            (concat "C-c '    " (-if-let (edit (alist-get name org--block-edit-special-handlers nil nil #'equal))
                                    (funcall gist edit)
                                  ;; Every special block is so edited, by `org-special-block-edit'.
                                  "Edit the block in `org-mode'; C-c ' again writes it back."))
            ;; As for a src block; see `org-special-block-split' and `org-special-block-insert-arg'.
-           "C-c C-v C-d  Split the block in two at point; around the region, in three."
-           "C-c C-v C-j  Insert an argument, or a switch, completing its name, on the #+begin_ line."))))
+           "C-c C-v C-d  Split the block in two at point; around the region, in three."))))
 
 (defun org--block-switch-lines (name)
   "Returns a heading, then a line per switch of `org-block-switches' that block NAME does not shadow by a keyword of
