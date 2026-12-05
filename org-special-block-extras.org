@@ -6002,6 +6002,7 @@ function draw() {
   | =:let NAME=      | Likewise, for the first two columns of each row of the table =#+name: NAME=, else for the variable =NAME= |
   | =:ignore t=      | The contents, as plain Org; i.e., the block's own behaviour is bypassed      |
   | =:boxed TITLE=   | The result, within a [[doc:org--box-block][box]] titled =TITLE=; =t= for untitled               |
+  | =:centered t=    | The result, centered horizontally; e.g., =:boxed "Hello world" :centered t= centers the box |
   | =:folded TITLE=  | The result, folded within [[doc:org--details-block][details]] titled =TITLE=; =t= for the block's name |
   | =:verbatim t=    | The block as written, sans its switches, shown as Org source                  |
   | =:demo t=        | That source, then what it exports to; and a test that it still does; see [[#demos][Demos]] |
@@ -6111,7 +6112,7 @@ Recall that p -> q.
   + =:noexport t=, a =:when= whose form is nil, a =:backend= we export along none of, or
     =:tags= that =#+exclude_tags:= names, axes the whole subtree, heading included.
   + =:let= substitutes throughout the subtree, its blocks included.
-  + =:folded=, =:boxed=, =:within=, =:copy=, and =:tab= wrap the contents, which then may not
+  + =:folded=, =:boxed=, =:centered=, =:within=, =:copy=, and =:tab= wrap the contents, which then may not
     have subsections, as no block can hold a heading; =:folded t= is titled by the heading, and
     adjacent sections' =:tab= make one tabset.
   + =:filename= sits atop the contents; =:permalink= puts its 🔗 beside the heading; and =:log=

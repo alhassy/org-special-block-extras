@@ -59,6 +59,7 @@ any other #+begin_𝒳 block, too; see `org--rewrite-any-block-switches'.
   #+begin_box Answer :tags solution                           ;; Not when #+exclude_tags: solution
   #+begin_quote :within ((details \"Hint\") center)             ;; Within any blocks, outermost first
   #+begin_box Lemma :permalink t :backend html                ;; A 🔗 to #Lemma; only in HTML
+  #+begin_src haskell :boxed \"Hello world\" :centered t        ;; A box, centered horizontally
   #+begin_src C :filename main.c :highlight \"2-3\" :tab t       ;; See `org-display-switches'")
 
 (eval-and-compile ;; `org-defswitch' and `org-defblock' call this as they expand.
@@ -348,6 +349,19 @@ For :permalink t, ID is the block's #+name:, else its title; see `org--permalink
   :depth -50
   (org--box-block backend (funcall render contents) (if (eq title t) "" (format "%s" title))))
 
+(org-defswitch :centered (_ &key render contents backend)
+  "The result, centered horizontally: in HTML, shrunk to its width, as a box's or a src block's, and centered; in
+LaTeX, within a center environment; Markdown cannot center, so there it is as ever.
+Outside :folded and :boxed, so a folded box is centered whole; yet within :tab, whose tabset gathers adjacent tabs."
+  :depth -62
+  (let ((block (funcall render contents)))
+    (cond ((org-export-markdown-p) block)
+          ((eq backend 'html)
+           (format (concat "#+begin_export html\n<div class=\"osbe-centered\" style=\"display: flex; justify-content: center;\">\n"
+                           "#+end_export\n%s\n#+begin_export html\n</div>\n#+end_export")
+                   block))
+          (t (format "#+begin_center\n%s\n#+end_center" block)))))
+
 (org-defswitch :let (bindings &key render contents backend)
   "Each whole-word VAR, or operator such as ->, becomes its VALUE: (VAR VALUE …), VAR=VALUE …, or a #+name: table.
 By way of example, :let (N 3 -> \"⇒\") and :let N=3 SUM=(* N N) bind Lisp values, each seeing those before it.
@@ -561,7 +575,7 @@ after, for the blocks of #+INCLUDE: files."
 
 ;;;; Switches on sections: org--rewrite-heading-switches
 
-(defconst org--wrapping-switches '(:folded :boxed :within :tab :copy)
+(defconst org--wrapping-switches '(:folded :boxed :centered :within :tab :copy)
   "The switches that wrap a section's contents in a block; so the section may not have subsections.")
 
 ;; A section and a block are two ways to say the same thing; so a heading's property drawer takes every switch.

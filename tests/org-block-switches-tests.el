@@ -1,4 +1,4 @@
-;;; org-block-switches-tests.el --- Switches every block understands: :noexport, :when, :let, :ignore, :boxed, :folded, :C-c_C-c  -*- lexical-binding: t; -*-
+;;; org-block-switches-tests.el --- Switches every block understands: :noexport, :when, :let, :ignore, :boxed, :centered, :folded, :C-c_C-c  -*- lexical-binding: t; -*-
 
 (unless (fboundp 'define-org-export-test)
   (load-file (expand-file-name "~/org-special-block-extras/tests/org-test-utils.el")))
@@ -320,6 +320,35 @@ Less is more.
 </code></pre>
 </div>
 </div>
+")
+
+(define-org-export-test "a src block marked :boxed TITLE and :centered t is a box, centered whole, in HTML" [switches any-block]
+  :input "
+          #+begin_src emacs-lisp :boxed \"Hello world\" :centered t :exports code :copy nil
+          (+ 1 2)
+          #+end_src"
+  :equals "<div class=\"osbe-centered\" style=\"display: flex; justify-content: center;\">
+<div style=\"padding: 1em;background-color: #CCFFCC;border-radius: 15px;font-size: 0.9em;\">
+<h3>Hello world</h3>
+<div class=\"org-src-container\">
+<pre class=\"src src-emacs-lisp\"><code>(+ 1 2)
+</code></pre>
+</div>
+</div>
+</div>
+")
+
+(define-org-export-test "a block marked :centered t is within a center environment in LaTeX" [switches any-block]
+  :input "
+          #+begin_aside :centered t
+          Mind the gap.
+          #+end_aside"
+  :to latex
+  :equals "\\begin{center}
+\\begin{aside}
+Mind the gap.
+\\end{aside}
+\\end{center}
 ")
 
 (define-org-export-test "a special block no org-defblock declares exports to nothing when its :when form is nil" [switches any-block]
