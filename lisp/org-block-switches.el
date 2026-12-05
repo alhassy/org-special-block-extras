@@ -100,17 +100,27 @@ See “Keyword Parameters” in Practical Common Lisp, https://gigamonkeys.com/b
 BODY may open with :depth N, an integer as `add-hook' takes, to place KEY among the other switches: a smaller N
 wraps a larger one, so that :noexport (-90) hides even a :folded (-60) box (-50).  N is 0 by default; i.e.,
 within :let (-20), so that BODY sees its substitutions, yet without :verbatim (50) and :ignore (60).
+BODY may open with :values (VALUE …) too, the shapes of VALUE that C-c C-v C-j offers, each a string as written
+on the #+begin_ line, or (STRING GIST); e.g., :values (\"t\" (\"\\\"Peek\\\"\" \"a title of your own\")).
 The switch fires only when VALUE is non-nil; e.g., :folded nil leaves a block be."
   (declare (indent defun) (doc-string 3))
   (org--injected-vars key
                       (-take-while (lambda (it) (not (memq it '(&allow-other-keys &aux)))) (cdr (memq '&key arglist)))
                       '(:render :contents :backend :name :header :source :anchor))
-  (let ((depth (if (eq (car body) :depth) (prog1 (cadr body) (setq body (cddr body))) 0)))
-    `(org--add-switch ,key ,depth
-                      (cl-function (lambda (,@arglist ,@(unless (memq '&key arglist) '(&key))
-                                                      ,@(unless (memq '&allow-other-keys arglist) '(&allow-other-keys)))
-                                     ,docstring
-                                     ,@body)))))
+  (let ((depth 0) values)
+    (while (memq (car body) '(:depth :values))
+      (pcase (pop body)
+        (:depth (setq depth (pop body)))
+        (:values (setq values (pop body)))))
+    `(progn (setf (alist-get ,key org--block-switch-values) ',values)
+            (org--add-switch ,key ,depth
+                             (cl-function (lambda (,@arglist ,@(unless (memq '&key arglist) '(&key))
+                                                             ,@(unless (memq '&allow-other-keys arglist) '(&allow-other-keys)))
+                                            ,docstring
+                                            ,@body))))))
+
+(defvar org--block-switch-values nil
+  "The (KEY . VALUES) of each switch: the shapes of its value that C-c C-v C-j offers; see `org-defswitch'.")
 
 (defun org--add-switch (key depth function)
   "(KEY, DEPTH, FUNCTION) ↦ `org-block-switches' with KEY now meaning FUNCTION, at DEPTH; see `org-defswitch'."
@@ -254,11 +264,15 @@ Each switch of `org-block-switches' that SWITCHES gives a non-nil value wraps RE
 
 (org-defswitch :noexport (_)
   "Nothing at all."
+  :values ("t")
   :depth -90
   "")
 
 (org-defswitch :when (form &key render contents backend)
   "The block when FORM, which may mention `backend', is non-nil; else nothing."
+  :values (("(eq backend 'html)" "only in HTML")
+           ("(eq backend 'latex)" "only in LaTeX")
+           ("(not (org-export-markdown-p))" "anywhere but Markdown"))
   :depth -80
   (if (org--block-eval form backend) (funcall render contents) ""))
 
@@ -266,6 +280,10 @@ Each switch of `org-block-switches' that SWITCHES gives a non-nil value wraps RE
   "The block when we export along one of BACKENDS, a symbol or list of them, or a backend deriving from one; else nothing.
   :backend html, :backend (latex beamer), :backend md  ;; md: Markdown, which derives from html, is html too
 Sugar for the commonest :when, which needs no Lisp, so no question before it runs; see `org-defblock-evaluate-switches'."
+  :values (("html" "only in HTML, Markdown included")
+           ("latex" "only in LaTeX, Beamer included")
+           ("md" "only in Markdown")
+           ("(html latex)" "in either"))
   :depth -80
   (if (org--along-backends-p backends backend) (funcall render contents) ""))
 
@@ -289,6 +307,8 @@ As with Org, a section tagged with one of them is not exported; nor, by :tags, i
   "The block, unless one of its TAGS is excluded from this export, as #+exclude_tags: excludes a section so tagged.
   #+exclude_tags: solution  …  #+begin_src haskell :tags solution  ⇒  the solution is not exported
 TAGS is a symbol, a string of words, or a list of them; see `org--tags-of' and `org--export-exclude-tags'."
+  :values (("solution" "dropped when #+exclude_tags: solution")
+           ("\"solution draft\"" "dropped when either is excluded"))
   :depth -85
   (if (-intersection (org--tags-of tags) (org--export-exclude-tags)) "" (funcall render contents)))
 
@@ -318,6 +338,10 @@ TAGS is a symbol, a string of words, or a list of them; see `org--tags-of' and `
   :within (box \"Aside\" :shadow t), :within center, :within (margin \"see\")
 Not :wrap, which is Babel's, wrapping a src block's results rather than the block.
 Any block will do: one of ours, or of `org-defblock', by its handler; else Org's own, such as quote; see `org--wrap-in'."
+  :values (("center" "Org's own center block")
+           ("(details \"Hint\")" "folded, titled Hint")
+           ("(box \"Aside\" :shadow t)" "a box, with a shadow")
+           ("((details \"Hint\") (box \"Lemma\"))" "a box, folded; outermost first"))
   :depth -70
   (-reduce-r-from (lambda (spec result) (org--wrap-in spec backend result))
                   (funcall render contents)
@@ -335,17 +359,23 @@ Any block will do: one of ours, or of `org-defblock', by its handler; else Org's
 (org-defswitch :permalink (id &key render contents header anchor)
   "The result, after a permalink, <<ID>>: in HTML, a 🔗 whose URL ends in #ID; [[ID]] links to it, as ever.
 For :permalink t, ID is the block's #+name:, else its title; see `org--permalink-id' and Org's dedicated targets."
+  :values (("t" "named by the block's #+name:, else its title")
+           ("my-anchor" "named my-anchor"))
   :depth -75
   (format "<<%s>>\n%s" (org--permalink-id id anchor header) (funcall render contents)))
 
 (org-defswitch :folded (title &key render contents backend name)
   "The result within a `details' titled TITLE; for :folded t, the block's NAME, capitalised."
+  :values (("t" "titled by the block's name")
+           ("\"Peek inside\"" "a title of your own"))
   :depth -60
   (org--details-block backend (funcall render contents)
                      (if (eq title t) (capitalize (format "%s" name)) (format "%s" title))))
 
 (org-defswitch :boxed (title &key render contents backend)
   "The result within a `box' titled TITLE; for :boxed t, untitled.  Within :folded, a folded box."
+  :values (("t" "untitled")
+           ("\"Exercise\"" "a title of your own"))
   :depth -50
   (org--box-block backend (funcall render contents) (if (eq title t) "" (format "%s" title))))
 
@@ -353,6 +383,7 @@ For :permalink t, ID is the block's #+name:, else its title; see `org--permalink
   "The result, centered horizontally: in HTML, shrunk to its width, as a box's or a src block's, and centered; in
 LaTeX, within a center environment; Markdown cannot center, so there it is as ever.
 Outside :folded and :boxed, so a folded box is centered whole; yet within :tab, whose tabset gathers adjacent tabs."
+  :values ("t")
   :depth -62
   (let ((block (funcall render contents)))
     (cond ((org-export-markdown-p) block)
@@ -367,24 +398,35 @@ Outside :folded and :boxed, so a folded box is centered whole; yet within :tab, 
 By way of example, :let (N 3 -> \"⇒\") and :let N=3 SUM=(* N N) bind Lisp values, each seeing those before it.
 :let NAME takes the first two columns of each row of the table #+name: NAME, sans any header above its rule, as
 strings; else the variable NAME's (VAR VALUE …).  See `org--block-let'."
+  :values (("(N 3 -> \"⇒\")" "each N becomes 3, each -> becomes ⇒")
+           ("N=3 SUM=(* N N)" "Babel's spelling; each sees those before it")
+           ("my-table" "the rows of the table #+name: my-table"))
   :depth -20
   (funcall render (org--block-let bindings contents backend)))
 
 (org-defswitch :verbatim (_ &key contents source)
   "The block as written, its #+begin_ line's header sans switches, shown as Org source, not rendered.
 Outer switches apply to this showing; e.g., :verbatim t :folded t folds away the block's source."
+  :values ("t")
   :depth 50
   (format "#+begin_src org\n%s\n#+end_src" (org-escape-code-in-string (funcall source (string-trim-right contents)))))
 
 (org-defswitch :ignore (_ &key contents)
   "The contents as plain Org, bypassing the block's own behaviour."
+  :values ("t")
   :depth 60
   contents)
 
 ;; Both act elsewhere, so upon export they leave the block be.
-(org-defswitch :demo (_ &key render contents) "The block's source, then what it exports to; see `org-demo'." :depth 90 (funcall render contents))
+(org-defswitch :demo (_ &key render contents)
+  "The block's source, then what it exports to; see `org-demo'."
+  :values ("t")
+  :depth 90
+  (funcall render contents))
 (org-defswitch :C-c_C-c (_action &key render contents)
   "What C-c C-c on the block runs, in Emacs: ACTION, a form or a command; export ignores it.  See `org--block-cc-switch'."
+  :values (("(message \"Hi\")" "a form, evaluated")
+           ("my-command" "a function; called interactively, if a command"))
   :depth 90
   (funcall render contents))
 
