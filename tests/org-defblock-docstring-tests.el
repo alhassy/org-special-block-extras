@@ -155,3 +155,7 @@ LaTeX-exports to
                    (cons "(org--admonition-block TYPE [:title TITLE])"
                          (concat "Enclose text in a box denoting an admonition.
 " (org--defblock-lisp-docs "admonition")))))))
+
+(deftest "C-h f substitutes a block docstring's escapes once, not twice, so a line break's [1ex] is not M-x 1ex" [docs]
+  (using (org-defblock spaced (&context contents) "A gap, as in a &= b \\\\\\=[1ex]." contents)
+    (should (s-contains-p "a &= b \\\\[1ex]." (documentation 'org--spaced-block)))))
