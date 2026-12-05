@@ -76,31 +76,61 @@ ends; e.g., “x ={ by IH } y” ↦ ((2 3 12)).  The { must hug REL, and a spac
 
 (defun org--math-hint (text &optional between)
   "(TEXT, BETWEEN) ↦ the LaTeX of a hint: its lines, top-aligned with its step, a blank one a gap; and each
-\\[ CALCULATION \\] within, a nested calculation, whose hints are read alike, so they may nest too, set BETWEEN its
+\\=\\[ CALCULATION \\] within, a nested calculation, whose hints are read alike, so they may nest too, set BETWEEN its
 expressions as the block's are; see `org--math-hints'; its tags, “COLOR:<<NAME>>”, are anchored in place, as an
 aligned has no \\tag; see `org--math-tags'.  A hint of one line is a \\text{…}.
-E.g., “Why:⏎\\[ x ={ h } y \\]” ↦ a column of \\text{Why:} atop the aligned x &\\quad = \\quad y && \\text{h}."
+E.g., “Why:⏎\\=\\[ x ={ h } y \\]” ↦ a column of \\text{Why:} atop the aligned x &\\quad = \\quad y && \\text{h}.
+A line ending in a line break's space, \\\\\\=[2ex], or a line of only that, sets the space beneath its row, since
+we write the line breaks between rows; see `org--math-hint-rows'."
   (let ((pos 0) rows)
-    ;; A line that is an environment already, as an Org table's matrix is, stays maths; the rest is prose.
-    (cl-flet ((lines (string) (--map (cond ((equal it "") "") ((string-prefix-p "\\begin{" it) it) (t (format "\\text{%s}" it)))
-                                     (split-string (string-trim string) "[ \t]*\n[ \t]*"))))
-      ;; Each \[ with the \] that closes it, as nested calculations may nest; a \\[ is a line break, not one.
-      (while (string-match "\\(?:\\`\\|[^\\]\\)\\(\\\\\\[\\)" text pos)
-        (let ((open (match-beginning 1)) (close (match-end 1)) (depth 1))
-          (while (and (< 0 depth) (string-match "\\\\[][]" text close))
-            (setq close (match-end 0))
-            (cl-incf depth (if (eq (aref text (1- close)) ?\[) 1 -1)))
-          (unless (string-blank-p (substring text pos open)) (setq rows (append rows (lines (substring text pos open)))))
-          (setq rows (append rows (list (format "\\begin{aligned}[t] %s \\end{aligned}"
-                                                (string-trim (replace-regexp-in-string
-                                                              "[ \t]*\n[ \t]*" " "
-                                                              (org--math-tags (org--math-hints (substring text (+ open 2) (- close 2)) between t) t)))))))
-          (setq pos close)))
-      (unless (string-blank-p (substring text pos)) (setq rows (append rows (lines (substring text pos))))))
+    ;; Each \[ with the \] that closes it, as nested calculations may nest; a \\[ is a line break, not one.
+    (while (string-match "\\(?:\\`\\|[^\\]\\)\\(\\\\\\[\\)" text pos)
+      (let ((open (match-beginning 1)) (close (match-end 1)) (depth 1))
+        (while (and (< 0 depth) (string-match "\\\\[][]" text close))
+          (setq close (match-end 0))
+          (cl-incf depth (if (eq (aref text (1- close)) ?\[) 1 -1)))
+        (setq rows (append rows (org--math-hint-rows (substring text pos open))
+                           (list (format "\\begin{aligned}[t] %s \\end{aligned}"
+                                         (string-trim (replace-regexp-in-string
+                                                       "[ \t]*\n[ \t]*" " "
+                                                       (org--math-tags (org--math-hints (substring text (+ open 2) (- close 2)) between t) t))))))
+              pos close)))
+    (setq rows (append rows (org--math-hint-rows (substring text pos))))
+    ;; Gaps and spaces at either end separate nothing.
+    (while (and rows (or (equal (car rows) "") (consp (car rows)))) (pop rows))
+    (setq rows (reverse rows))
+    (while (and rows (or (equal (car rows) "") (consp (car rows)))) (pop rows))
+    (setq rows (reverse rows))
     ;; Beside its step, a hint's first line is level with the step's; between steps, its row is its own, so it is centred,
     ;; whence a \\left[ about it, which grows alike above and below, fits it.
-    (if (cdr rows) (format "\\begin{array}%s{@{}l@{}} %s \\end{array}" (if between "" "[t]") (string-join rows " \\\\ "))
+    (if (cdr rows)
+        (format "\\begin{array}%s{@{}l@{}} %s \\end{array}" (if between "" "[t]")
+                ;; Each row but the last closes with \\\\; a space marker widens the one before it, to \\\\[2ex].
+                (let (out)
+                  (dolist (row rows)
+                    (if (consp row) (setcar out (concat (car out) (cdr row)))
+                      (push (concat row " \\\\") out)))
+                  (string-join (reverse (cons (string-remove-suffix " \\\\" (car out)) (cdr out))) " ")))
       (car rows))))
+
+(defun org--math-hint-rows (string)
+  "Returns the rows of a hint's prose STRING: each line a \\text{…}, or an environment, as an Org table's matrix is,
+as is; a blank line, \"\", a gap; and a line's closing \\\\\\=[DIM], or a line of only that, (space . \"[DIM]\"), the
+space beneath the row before.  A blank line at either end is a gap too, beside a nested calculation.
+  \"so \\\\\\=[2ex]⏎⏎then\"  ↦  (\"\\\\text{so}\" (space . \"[2ex]\") \"\" \"\\\\text{then}\")"
+  (let ((gap-before (string-match-p "\\`[ \t]*\n[ \t]*\n" string))
+        (gap-after (string-match-p "\n[ \t]*\n[ \t]*\\'" string))
+        (row (lambda (line) (if (string-prefix-p "\\begin{" line) line (format "\\text{%s}" line)))))
+    (if (string-blank-p string) (and (or gap-before gap-after) (list ""))
+      (append (and gap-before (list ""))
+              (--mapcat (cond ((equal it "") (list ""))
+                              ((string-match "\\`\\(.*?\\)[ \t]*\\\\\\\\\\(\\[[^]]*\\]\\)\\'" it)
+                               (let ((before (match-string 1 it)) (space (match-string 2 it)))
+                                 (append (and (org-string-nw-p before) (list (funcall row before)))
+                                         (list (cons 'space space)))))
+                              (t (list (funcall row it))))
+                        (split-string (string-trim string) "[ \t]*\n[ \t]*"))
+              (and gap-after (list ""))))))
 
 (defconst org--math-hint-html-head
   "<template id=\"osbe-tip-hint\"><p>Click to hide this hint, or to show it again; shift-click, every hint of this proof.
