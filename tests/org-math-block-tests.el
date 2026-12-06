@@ -205,7 +205,7 @@ M &=
           #+end_math
           By [[Implication]], p -> p."
   :equals "\\begin{align*}
-\\boldsymbol{p} \\Rightarrow q &\\equiv {\\color{red}\\neg} p \\lor q   \\tag{$\\color{blue}{\\text{Implication}}$} \\label{Implication}
+\\boldsymbol{p} \\;\\Rightarrow\\; q &\\equiv {\\color{red}\\neg} p \\;\\lor\\; q   \\tag{$\\color{blue}{\\text{Implication}}$} \\label{Implication}
 \\end{align*}
 By \\eqref{Implication}, p -> p.
 ")
@@ -600,9 +600,9 @@ p \\land q ={ Golden Rule } p = q = p \\lor q
           ={ by me and my ideas } p \\land q" nil :hints 'beside)
   :returns "#+begin_export latex
 \\begin{align*}
-p \\land q &\\quad = \\quad p = q = p \\lor q && \\text{Golden Rule} \\\\
-&\\quad = \\quad q \\land p && \\text{by symmetry} \\\\
-&\\quad = \\quad p \\land q && \\text{by me and my ideas}
+p \\;\\land\\; q &\\quad = \\quad p = q = p \\;\\lor\\; q && \\text{Golden Rule} \\\\
+&\\quad = \\quad q \\;\\land\\; p && \\text{by symmetry} \\\\
+&\\quad = \\quad p \\;\\land\\; q && \\text{by me and my ideas}
 \\end{align*}
 #+end_export")
 
@@ -631,7 +631,7 @@ p = q   blue:<<Step>>
   :returns "#+latex_header: \\def\\N{\\mathbb{N}}
 #+begin_export latex
 \\begin{align*}
-p \\land q
+p \\;\\land\\; q
 &\\quad = \\quad
 p = q && \\text{Golden Rule}   \\tag{$\\color{blue}{\\text{Step}}$} \\label{Step} \\\\
 &\\quad = \\quad q = p && \\text{by symmetry} \\\\ &\\quad = \\quad q = p && \\text{by reflexivity}
@@ -1292,3 +1292,47 @@ See [[Second]].")))
       (should (equal (hint-at "we know") '(t nil)))
       (should (equal (hint-at "l = k") '(nil t)))
       (should (equal (hint-at "after") '(t nil))))))
+
+;;; Padded operators
+
+(deftest "in maths, ∧ ∨ ⇒ ≡ written with a space either side are padded by a \\; either side; written tight, not"
+  (should (equal (org--math-markup "k < r ∧ r ≤ m ∨ p ⇒ q ≡ s" 'latex)
+                 "k < r \\;∧\\; r ≤ m \\;∨\\; p \\;⇒\\; q \\;≡\\; s"))
+  (should (equal (org--math-markup "a∧b ∨c" 'latex) "a∧b ∨c")))
+
+(deftest "in maths, \\land \\lor \\Rightarrow \\equiv are padded by default, as their characters are"
+  (should (equal (org--math-markup "a \\land b \\lor c \\Rightarrow d \\equiv e" 'latex)
+                 "a \\;\\land\\; b \\;\\lor\\; c \\;\\Rightarrow\\; d \\;\\equiv\\; e")))
+
+(deftest "in maths, our own spacing about an operator overrides the padding: \\, \\: \\! keep theirs"
+  (should (equal (org--math-markup "a \\,∧\\, b" 'latex) "a \\,∧\\, b"))
+  (should (equal (org--math-markup "a \\, ∧ \\, b \\: ∨ \\: c \\! ⇒ \\! d" 'latex)
+                 "a \\, ∧ \\, b \\: ∨ \\: c \\! ⇒ \\! d")))
+
+(deftest "in maths, an operator set apart already is left be: by \\;, \\quad, \\\\, an &, or a line's edge"
+  (should (equal (org--math-markup "a \\;∧\\; b" 'latex) "a \\;∧\\; b"))
+  (should (equal (org--math-markup "a \\; ∧ \\; b" 'latex) "a \\; ∧ \\; b"))
+  (should (equal (org--math-markup "a \\quad ⇒ \\quad b" 'latex) "a \\quad ⇒ \\quad b"))
+  (should (equal (org--math-markup "a \\\\ ⇒ & b" 'latex) "a \\\\ ⇒ & b"))
+  (should (equal (org--math-markup "a\n∧ b ∧\nc" 'latex) "a\n∧ b ∧\nc")))
+
+(deftest "in maths, an operator in a hint's prose, or in a sub- or superscript, is not padded; in a hint's $…$, it is"
+  (should (equal (org--math-markup "\\text{as a ∧ b, and $c ∧ d$}" 'latex) "\\text{as a ∧ b, and $c \\;∧\\; d$}"))
+  (should (equal (org--math-markup "x_{a ∧ b} + y^{c ∨ d}" 'latex) "x_{a ∧ b} + y^{c ∨ d}")))
+
+(deftest "in maths, `org-math-padded-operators' says which operators are padded; with nil, none"
+  (let ((org-math-padded-operators '("⊓" "\\land")))
+    (should (equal (org--math-markup "a ⊓ b ∧ c \\land d" 'latex) "a \\;⊓\\; b ∧ c \\;\\land\\; d")))
+  (let ((org-math-padded-operators nil))
+    (should (equal (org--math-markup "a ∧ b" 'latex) "a ∧ b"))))
+
+(deftest "in a calculation, a step's relation keeps its \\quads, whereas the operators in its expressions are padded"
+  (dolist (hints '(between beside))
+    (let ((math (cdr (org--math-render "p ∧ q ⇒{ weaken } p" 'latex nil "pmatrix" nil hints))))
+      (should (string-match-p (regexp-quote "p \\;∧\\; q") math))
+      (should-not (string-match-p (regexp-quote "\\;⇒\\;") math)))))
+
+(deftest "operators are padded alike in $…$, \\(…\\), \\[…\\], and #+begin_math, along HTML and LaTeX"
+  (dolist (backend '(html latex))
+    (dolist (src '("$k < r ∧ r ≤ m$" "\\(k < r ∧ r ≤ m\\)" "\\[k < r ∧ r ≤ m\\]" "#+begin_math\nk < r ∧ r ≤ m\n#+end_math"))
+      (should (string-match-p (regexp-quote "r \\;∧\\; r") (org-export-string-as src backend t))))))

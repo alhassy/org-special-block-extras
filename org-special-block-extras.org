@@ -5206,8 +5206,8 @@ R_{teal:\theta} =
   </p>
   
   \begin{align*}
-  p \Rightarrow q &amp;\equiv \neg p \lor q          \tag{$\color{blue}{\text{Implication}}$} \label{Implication} \\
-  p \land q &amp;\equiv p \equiv q \equiv p \lor q  \tag{$\color{orange}{\text{Golden Rule}}$} \label{Golden Rule}
+  p \;\Rightarrow\; q &amp;\equiv \neg p \;\lor\; q          \tag{$\color{blue}{\text{Implication}}$} \label{Implication} \\
+  p \;\land\; q &amp;\equiv p \;\equiv\; q \;\equiv\; p \;\lor\; q  \tag{$\color{orange}{\text{Golden Rule}}$} \label{Golden Rule}
   \end{align*}
   
   <p>
@@ -5219,8 +5219,8 @@ R_{teal:\theta} =
   which a link, \texttt{[[Golden Rule]]}, cites. Shorthands, such as \texttt{->} below, come from the \texttt{:let} switch every block has.
   
   \begin{align*}
-  p \Rightarrow q &\equiv \neg p \lor q          \tag{$\color{blue}{\text{Implication}}$} \label{Implication} \\
-  p \land q &\equiv p \equiv q \equiv p \lor q  \tag{$\color{orange}{\text{Golden Rule}}$} \label{Golden Rule}
+  p \;\Rightarrow\; q &\equiv \neg p \;\lor\; q          \tag{$\color{blue}{\text{Implication}}$} \label{Implication} \\
+  p \;\land\; q &\equiv p \;\equiv\; q \;\equiv\; p \;\lor\; q  \tag{$\color{orange}{\text{Golden Rule}}$} \label{Golden Rule}
   \end{align*}
   
   By \eqref{Golden Rule}, conjunction is defined by equivalence and disjunction.
