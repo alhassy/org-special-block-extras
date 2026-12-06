@@ -113,6 +113,44 @@ we write the line breaks between rows; see `org--math-hint-rows'."
                   (string-join (reverse (cons (string-remove-suffix " \\\\" (car out)) (cdr out))) " ")))
       (car rows))))
 
+(defconst org--math-hint-item-re
+  "\\`\\([ \t]*\\)\\([-+*]\\|[0-9]+[.)]\\)[ \t]+\\(?:\\[\\([ X-]\\)\\][ \t]+\\)?\\(.*\\)\\'"
+  "An Org list item's line: group 1 its indentation, 2 its bullet, 3 its checkbox's mark, if any, and 4 its text.")
+
+(defun org--math-hint-lines (string)
+  "Returns the lines of a hint's prose STRING, each (PREFIX . TEXT): TEXT the line's own words, sans indentation, and
+PREFIX the maths before it, so an Org list reads as one.  An item's bullet, -, +, or an indented *, is a •, and a
+number, 1. or 1), stays; each level of nesting is a \\quad further in; a checkbox, [ ], [X], or [-], is ☐, ☑, or ◩;
+a description, “TERM :: WORDS”, is *TERM*: WORDS; and a line within an item, indented past its bullet, hangs below
+the item's words.  Any other line has no PREFIX.  E.g., “- a⏎  b⏎  - c” gives (\"\\\\bullet\\\\ \" . \"a\"),
+(\"\\\\phantom{\\\\bullet\\\\ }\" . \"b\"), and (\"\\\\quad\\\\bullet\\\\ \" . \"c\")."
+  (let (items)                          ; The open items, innermost first: each (INDENTATION . BULLET).
+    (mapcar
+     (lambda (line)
+       (let ((indent (- (length line) (length (string-trim-left line))))
+             (words (string-trim line)))
+         (cond
+          ((and (string-match org--math-hint-item-re line)
+                (not (and (equal (match-string 2 line) "*") (zerop indent))))
+           (let* ((bullet (match-string 2 line))
+                  (box (match-string 3 line))
+                  (words (match-string 4 line))
+                  (shown (if (string-match-p "[0-9]" bullet) (format "\\text{%s}\\ " bullet) "\\bullet\\ ")))
+             (while (and items (> (caar items) indent)) (pop items))
+             (if (and items (= (caar items) indent)) (setcar items (cons indent shown)) (push (cons indent shown) items))
+             (when (string-match "\\`\\(.*?\\)[ \t]+::\\(?:[ \t]+\\(.*\\)\\)?\\'" words)
+               (setq words (format "*%s*: %s" (match-string 1 words) (or (match-string 2 words) ""))))
+             (cons (concat (apply #'concat (make-list (1- (length items)) "\\quad")) shown)
+                   (concat (pcase box (" " "☐ ") ("X" "☑ ") ("-" "◩ ") (_ "")) words))))
+          ;; Within the innermost item that this line is indented past, it hangs below that item's words.
+          ((and items (not (string-empty-p words))
+                (progn (while (and items (>= (caar items) indent)) (pop items)) items))
+           (cons (concat (apply #'concat (make-list (1- (length items)) "\\quad")) (format "\\phantom{%s}" (cdar items)))
+                 words))
+          (t (setq items nil) (cons "" words)))))
+     ;; Blank lines at either end go; the first line's indentation stays, as nesting is read by it.
+     (split-string (string-trim string "\\(?:[ \t]*\n\\)+" "[ \t\n]+") "\n"))))
+
 (defun org--math-hint-rows (string)
   "Returns the rows of a hint's prose STRING: each line a \\text{…}, or an environment, as an Org table's matrix is,
 as is; a blank line, \"\", a gap; and a line's closing \\\\\\=[DIM], or a line of only that, (space . \"[DIM]\"), the
@@ -120,16 +158,18 @@ space beneath the row before.  A blank line at either end is a gap too, beside a
   \"so \\\\\\=[2ex]⏎⏎then\"  ↦  (\"\\\\text{so}\" (space . \"[2ex]\") \"\" \"\\\\text{then}\")"
   (let ((gap-before (string-match-p "\\`[ \t]*\n[ \t]*\n" string))
         (gap-after (string-match-p "\n[ \t]*\n[ \t]*\\'" string))
-        (row (lambda (line) (if (string-prefix-p "\\begin{" line) line (format "\\text{%s}" line)))))
+        (row (lambda (prefix line) (if (string-prefix-p "\\begin{" line) line (format "%s\\text{%s}" prefix line)))))
     (if (string-blank-p string) (and (or gap-before gap-after) (list ""))
       (append (and gap-before (list ""))
-              (--mapcat (cond ((equal it "") (list ""))
-                              ((string-match "\\`\\(.*?\\)[ \t]*\\\\\\\\\\(\\[[^]]*\\]\\)\\'" it)
-                               (let ((before (match-string 1 it)) (space (match-string 2 it)))
-                                 (append (and (org-string-nw-p before) (list (funcall row before)))
-                                         (list (cons 'space space)))))
-                              (t (list (funcall row it))))
-                        (split-string (string-trim string) "[ \t]*\n[ \t]*"))
+              ;; Each line, its list's bullet or hanging indent before it; see `org--math-hint-lines'.
+              (--mapcat (-let [(prefix . it) it]
+                          (cond ((equal it "") (list ""))
+                                ((string-match "\\`\\(.*?\\)[ \t]*\\\\\\\\\\(\\[[^]]*\\]\\)\\'" it)
+                                 (let ((before (match-string 1 it)) (space (match-string 2 it)))
+                                   (append (and (org-string-nw-p before) (list (funcall row prefix before)))
+                                           (list (cons 'space space)))))
+                                (t (list (funcall row prefix it)))))
+                        (org--math-hint-lines string))
               (and gap-after (list ""))))))
 
 (defconst org--math-hint-html-head

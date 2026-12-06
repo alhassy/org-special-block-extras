@@ -35,6 +35,7 @@
 (require 'org-math-markup)
 
 (declare-function org--display-as "org-block-fontify")
+(declare-function org--math-hint-prose-spans "org-math-hints")
 
 ;;;; Comments, matrices, and cases
 
@@ -67,21 +68,26 @@ e.g., “| a | b |⏎| c | d |” ↦ “\\begin{pmatrix} a & b \\\\ c & d \\end
   "MATH ↦ MATH whose each run of description items is a cases environment, on one line: each item's term a value, its
 description that value's condition, as prose when it is only words, such as “otherwise”; e.g.,
 “- 1 :: n = 0⏎- n · (n-1)! :: otherwise” ↦ “\\begin{cases} 1 & n = 0 \\\\ n · (n-1)! & \\text{otherwise} \\end{cases}”.
-As an Org table is a matrix; a line that begins “- x” sans “ :: ” stays maths."
+As an Org table is a matrix; a line that begins “- x” sans “ :: ” stays maths.  A description list in a hint's prose
+is the hint's own, a list of terms; see `org--math-hint-lines'."
   (with-temp-buffer
     (insert math)
-    (goto-char (point-min))
-    (while (re-search-forward (concat "^\\(?:" org--math-case-re "\\(?:\n\\|\\'\\)\\)+") nil t)
-      (let* ((start (match-beginning 0))
-             (cases (--map (progn (string-match (concat "\\`" org--math-case-re "\\'") it)
-                                  (let ((condition (or (match-string 2 it) "")))
-                                    (format "%s & %s" (match-string 1 it)
-                                            (if (string-match-p "\\`[a-zA-Z ,]*[a-zA-Z]\\{2,\\}[a-zA-Z ,]*\\'" condition)
-                                                (format "\\text{%s}" condition)
-                                              condition))))
-                           (split-string (match-string 0) "\n" t))))
-        (delete-region start (point))
-        (insert (format "\\begin{cases} %s \\end{cases}\n" (string-join cases " \\\\ ")))))
+    ;; The hints' prose, as markers, which stay put as the cases before them are rewritten.
+    (let ((prose (--map (cons (copy-marker (1+ (car it))) (copy-marker (1+ (cadr it))))
+                        (org--math-hint-prose-spans math))))
+      (goto-char (point-min))
+      (while (re-search-forward (concat "^\\(?:" org--math-case-re "\\(?:\n\\|\\'\\)\\)+") nil t)
+        (let ((start (match-beginning 0)))
+          (unless (--any? (and (<= (car it) start) (< start (cdr it))) prose)
+            (let ((cases (--map (progn (string-match (concat "\\`" org--math-case-re "\\'") it)
+                                       (let ((condition (or (match-string 2 it) "")))
+                                         (format "%s & %s" (match-string 1 it)
+                                                 (if (string-match-p "\\`[a-zA-Z ,]*[a-zA-Z]\\{2,\\}[a-zA-Z ,]*\\'" condition)
+                                                     (format "\\text{%s}" condition)
+                                                   condition))))
+                                (split-string (match-string 0) "\n" t))))
+              (delete-region start (point))
+              (insert (format "\\begin{cases} %s \\end{cases}\n" (string-join cases " \\\\ "))))))))
     (buffer-string)))
 
 ;;;; Tags ---a line's colored name, and the label citations reach

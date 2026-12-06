@@ -5145,6 +5145,11 @@ n! =
     for one long equation, broken over lines; =alignat*{2}= for columns of a set width. Sans star, it
     is numbered, and its =#+name:= labels it.
   + Inline maths, =$red:x$= or =\(red:x\)=, reads our links and Org's markup just as the block does.
+  + In HTML, MathJax's error /“internal buffer size exceeded; is there a recursive macro call?”/ need not
+    mean recursion: MathJax holds a formula's text in a buffer of 5 × 1024 characters, by default, and gives
+    up when expanding a macro ---say, one our =\def= declares--- would outgrow it. A long calculation suffices.
+    So a page whose longest maths needs more gets twice that, by itself; =org-math-mathjax-max-buffer= fixes
+    the size instead. A macro that truly calls itself, such as =\def\x{\x}=, fails alike, whatever the size.
   + In Emacs, the block looks as a =#+begin_src latex= block does, with each =red:ATOM= in red, as
     the maths reads it; =C-c C-c= shows the maths as an image atop the block, until =C-c C-c= again,
     or an edit; and =C-c '= edits it in =latex-mode=, its hints, tags, and colors shown as in the Org buffer. Org's own =C-c C-x C-l=, and
