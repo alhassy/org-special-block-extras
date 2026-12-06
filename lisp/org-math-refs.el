@@ -36,6 +36,7 @@
 (require 'org-math-structure)
 
 (declare-function org-html-head-require "org-block-export")
+(declare-function org--export-inline "org-defblock")
 
 ;;;; Following a citation ---C-c C-o visits the tagged line
 
@@ -54,6 +55,23 @@ its own target, and a block's “#+name: NAME”.  A function of `org-execute-fi
         t))))
 
 ;;;; Exporting citations ---[[NAME]] as \eqref, before Org parses
+
+(defvar org--math-ref-names-around nil
+  "While a demo renders its source as a document of its own, the names of `org--math-ref-names' that the page around
+it gives, so a demo's [[NAME]] cites a tag of a math block beside it; see `org-demo--export'.")
+
+(defvar org--math-ref-names-page nil
+  "The names of `org--math-ref-names' that the page being exported gives, read ere any of its blocks is rewritten, as
+a demo's is; a demo rendering within it cites them by `org--math-ref-names-around'.")
+
+(defvar org--math-ref-in-demo nil
+  "Non-nil while a demo renders its source as a document of its own, within a page's export; see `org-demo--export'.")
+
+(defun org--math-ref-names-record (_backend)
+  "Records the names the page about to export gives, as `org--math-ref-names-page', ere its demos are rewritten,
+`org--rewrite-demos' running later, before processing as before parsing; a demo's own export, within the page's,
+leaves them be."
+  (unless org--math-ref-in-demo (setq org--math-ref-names-page (org--math-ref-names))))
 
 (defun org--math-ref-names ()
   "↦ each name a math block of the buffer gives its maths to cite, as (NAME NESTED . PRIMARY): its tags,
@@ -96,19 +114,21 @@ In Markdown, (NAME), as GitHub resolves no \\eqref in prose.  A NESTED tag has n
                           (latex? (format (if nested "\\hyperlink{%s}{%s}" "\\hyperref[%s]{%s}") label desc))
                           (t (format "\\href{#%s}{%s}" anchor desc))))
           (md? (or desc (format "(%s)" name)))
-          (latex? (cond (nested (format "@@latex:\\hyperlink{%s}{@@%s@@latex:}@@" label desc))
-                        (desc (format "@@latex:\\hyperref[%s]{@@%s@@latex:}@@" label desc))
+          ;; DESC's own markup, such as _splits_, is exported within the link, as Org reads no emphasis hugging an @@.
+          (latex? (cond (nested (format "@@latex:\\hyperlink{%s}{%s}@@" label (org--export-inline desc backend)))
+                        (desc (format "@@latex:\\hyperref[%s]{%s}@@" label (org--export-inline desc backend)))
                         (t (format "@@latex:\\eqref{%s}@@" label))))
           ((org-export-derived-backend-p backend 'html)
            (org-html-head-require 'mathjax)
-           (if desc (format "@@html:<a href=\"#%s\">@@%s@@html:</a>@@" anchor desc) (format "@@html:\\eqref{%s}@@" label)))
+           (if desc (format "@@html:<a href=\"#%s\">%s</a>@@" anchor (org--export-inline desc backend))
+             (format "@@html:\\eqref{%s}@@" label)))
           (t (or desc (format "(%s)" name))))))
 
 (defun org--math-cite (backend)
   "Before BACKEND's export parses the buffer, make each [[NAME]] or [[NAME][DESC]] whose NAME a math block gives a
 citation of it, `org--math-ref'; while the blocks' tags are still to be read, ere they are rewritten.  A link in
 verbatim text, such as a src block's or =this=, is left be; so is one to anything else, for Org to resolve, or report."
-  (-when-let (names (org--math-ref-names))
+  (-when-let (names (append (org--math-ref-names) org--math-ref-names-around))
     (save-excursion
       (goto-char (point-min))
       (while (re-search-forward org-link-bracket-re nil t)

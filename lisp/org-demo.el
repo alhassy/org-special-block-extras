@@ -124,18 +124,30 @@ last subsection's text ---before its snapshot, if any, which C-c C-c leaves just
         (setq end (+ body (match-beginning 0))))
       (list (copy-marker begin) (copy-marker end t) 0 (org-get-heading t t t t) nil switches 'section (copy-marker body)))))
 
+(defvar org--math-ref-names-around)
+(defvar org--math-ref-names-page)
+(defvar org--math-ref-in-demo)
+(declare-function org--math-ref-names "org-math-refs")
+
 (defvar org-demo--heads nil
   "What the blocks of the last `org-demo--export' need atop the document: (LATEX-HEADS HTML-HEADS).")
 
 (defun org-demo--export (source backend)
   "(SOURCE, BACKEND) ↦ Org SOURCE's body-only BACKEND export, as a document of its own, the same on every machine:
 headings sans table of contents or numbers, src blocks sans htmlize's colors, `gensym' and Org's ids numbered.
-What its blocks need atop the document is left in `org-demo--heads'."
+What its blocks need atop the document is left in `org-demo--heads'.  A [[NAME]] citing a tag of a math block on the
+page around it resolves, as the page's own would; see `org--math-ref-names-around'."
   (let ((seed 0)
         (org-html-htmlize-output-type nil)
         (org-html-prefer-user-labels t)
         (org-export-with-toc nil)
         (org-export-with-section-numbers nil)
+        ;; A citation, [[NAME]], of a tag in a math block beside the demo, on the page around it, resolves still.
+        ;; Mid-export, the page's, read ere its demos were rewritten; else, as by C-c C-c, the buffer's own.
+        (org--math-ref-names-around (cond (org-export-current-backend org--math-ref-names-page)
+                                          ((and (fboundp 'org--math-ref-names) (derived-mode-p 'org-mode))
+                                           (org--math-ref-names))))
+        (org--math-ref-in-demo t)
         ;; Last of all, as the blocks have rendered by then.
         (org-export-before-parsing-functions
          (append org-export-before-parsing-functions

@@ -1298,6 +1298,22 @@ a + b
   (should (memq 'font-lock-keyword-face (ensure-list (get-text-property (1- (point)) 'face)))))
 
 (provide 'org-math-block-tests)
+;;; Citations with words, and definitions page-wide
+
+(deftest "a citation's words keep their own markup, within the link; issue: [[N][_w_]] showed w as a subscript" [math]
+  (let ((html (org-export-string "By [[splits][_splits_]].\n\n#+begin_math\na = b   teal:<<splits>>\n#+end_math")))
+    (should (string-search "<a href=\"#mjx-eqn%3Asplits\"><span class=\"underline\">splits</span></a>" html))))
+
+(deftest "a math block's \\def opens the page, so formulas above it know it; issue: $x \\Z y$ above it erred" [math]
+  (let* ((page (with-temp-buffer
+                 (insert "Above: $x \\Zed y$.\n\n#+begin_math\n\\def\\Zed{\\quad Z \\quad}\nx \\Zed y\n#+end_math\n")
+                 (org-mode)
+                 (org-export-as 'html)))
+         (body (string-search "<body" page)))
+    (should (< body (string-search "\\def\\Zed" page) (string-search "Above:" page)))
+    ;; Moved, not copied.
+    (should (= 1 (s-count-matches (regexp-quote "\\def\\Zed") page)))))
+
 ;;; org-math-block-tests.el ends here
 
 ;;; Several tags on one line: aliases of its first

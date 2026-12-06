@@ -430,6 +430,26 @@ MathJax's default; else OUTPUT itself.  By way of example, a page whose longest 
             (let ((at (match-end 0))) (concat (substring output 0 at) (format " maxBuffer: %d," size) (substring output at)))
           (concat (substring output 0 config) (format " tex: { maxBuffer: %d }," size) (substring output config)))))))
 
+(defun org--math-hoist-definitions (output backend _info)
+  "Returns HTML OUTPUT whose math blocks' hidden definitions, each “<p style=\"display:none\">\\[…\\]</p>”, open its
+body, in their order; else OUTPUT itself.  MathJax reads a page top to bottom, so a \\def declared by a math block
+is then known to every formula, even one above it, such as an inline $x \\𝓩 y$ in a paragraph or tile before it.
+A body-only export, such as a demo's, has no <body>, so is left be; its page's export hoists them."
+  (if (not (org-export-derived-backend-p backend 'html)) output
+    (let ((hidden "<p style=\"display:none\">\\\\\\[\\(?:.\\|\n\\)*?\\\\\\]</p>\n?")
+          (body (string-match "<body[^>]*>\n?" output)))
+      (if (not body) output
+        (let* ((at (match-end 0))
+               (definitions (let (found (start at))
+                              (while (string-match hidden output start)
+                                (push (match-string 0 output) found)
+                                (setq start (match-end 0)))
+                              (nreverse found))))
+          (if (not definitions) output
+            (concat (substring output 0 at)
+                    (mapconcat (lambda (d) (string-trim-right d "\n")) definitions "\n") "\n"
+                    (replace-regexp-in-string hidden "" (substring output at) t t))))))))
+
 (defun org--math-inline-html-head ()
   "Returns the <style> that pads inline maths by `org-math-inline-padding' either side, as MathJax renders it."
   (format "<style>\n  /* Inline maths stands apart from its prose; see org-math-inline-padding. */

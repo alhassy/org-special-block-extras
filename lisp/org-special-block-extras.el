@@ -394,6 +394,8 @@ HTML exports carry our tooltips' CSS and JS, inlined; see `org-special-block-add
         (add-hook 'org-export-before-parsing-functions #'org--rewrite-special-blocks-by-handlers)
         ;; [[NAME]] cites a math block's tag NAME: while the tags are still to be read, ere the blocks are rewritten.
         (add-hook 'org-export-before-parsing-functions #'org--math-cite -20)
+        ;; Ere `org--rewrite-demos', first of all, so a demo's [[NAME]] cites a math block beside it.
+        (add-hook 'org-export-before-processing-functions #'org--math-ref-names-record -30)
         (add-hook 'org-execute-file-search-functions #'org--math-ref-follow)
         ;; Switches on any block not of ours ---src, quote, any #+begin_𝒳---, before our own blocks are rewritten;
         ;; and before Babel too, so a src block's :let reaches the code it runs, and its :noexport stops it running.
@@ -427,6 +429,8 @@ HTML exports carry our tooltips' CSS and JS, inlined; see `org-special-block-add
         (add-hook 'org-export-filter-final-output-functions #'org--resolve-section-links)
         ;; After the MathJax config is in the head, whichever filter put it there.
         (add-hook 'org-export-filter-final-output-functions #'org--math-max-buffer 90)
+        ;; A math block's \\def is known to the formulas above it too, as MathJax reads the page top to bottom.
+        (add-hook 'org-export-filter-final-output-functions #'org--math-hoist-definitions 80)
         (advice-add 'org-fontify-meta-lines-and-blocks :around #'osbe--fontify-blocks-as-org)
         (advice-add 'org-remove-font-lock-display-properties :after #'org--undisplay)
         ;; C-c C-x C-l, and #+startup: latexpreview, show our math blocks as Org's own maths.
@@ -468,6 +472,7 @@ HTML exports carry our tooltips' CSS and JS, inlined; see `org-special-block-add
           (org-docs-load-libraries)))
     (remove-hook 'org-export-before-parsing-functions #'org--rewrite-special-blocks-by-handlers)
     (remove-hook 'org-export-before-parsing-functions #'org--math-cite)
+    (remove-hook 'org-export-before-processing-functions #'org--math-ref-names-record)
     (remove-hook 'org-execute-file-search-functions #'org--math-ref-follow)
     (remove-hook 'org-export-before-processing-functions #'org--rewrite-any-block-switches)
     (remove-hook 'org-export-before-parsing-functions #'org--rewrite-any-block-switches)
@@ -486,6 +491,7 @@ HTML exports carry our tooltips' CSS and JS, inlined; see `org-special-block-add
     (remove-hook 'org-export-filter-final-output-functions #'org--load-html-head)
     (remove-hook 'org-export-filter-final-output-functions #'org--resolve-section-links)
     (remove-hook 'org-export-filter-final-output-functions #'org--math-max-buffer)
+    (remove-hook 'org-export-filter-final-output-functions #'org--math-hoist-definitions)
     (remove-hook 'org-export-before-processing-functions #'org--html-export-style-setup)
     (advice-remove 'org-html-src-block #'org--highlight-src-block)
     (advice-remove 'org-html-example-block #'org--highlight-src-block)
