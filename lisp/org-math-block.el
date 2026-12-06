@@ -177,7 +177,8 @@ COLORS, TOOLTIPS, AND MARKUP
 
   [[*Heading][f]], [[#custom-id][f]], and [[id:ID][f]] link f to that section, as a graph's node does.
 
-  *bold* /italic/ _underline_ +cancel+ =texttt= ~mathtt~ work when the markers hug their text, as in prose.
+  *bold* /italic/ _underline_ +cancel+ ~code~ work when the markers hug their text, as in prose; and =some words=
+  are prose amidst the maths, as \\text{some words} is.
 
 LAYOUT
 
