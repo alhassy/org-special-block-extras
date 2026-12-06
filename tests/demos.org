@@ -186,10 +186,15 @@ asterisks are passed unaltered into the first argument
 #+RESULTS[55c8db4662]:
 :results:
 #+begin_export html
+<p style="display:none">\[\def\osbeHint#1#2{\class{tooltip osbe-tip-hint osbe-hint}{\class{osbe-hint-body}{#1}\class{osbe-hint-fold}{#2}}}
+\def\osbeHintFolded#1#2{\class{tooltip osbe-tip-hint osbe-hint osbe-folded}{\class{osbe-hint-body}{#1}\class{osbe-hint-fold}{#2}}}
+\def\osbeBetween#1{{\color[RGB]{128,0,0} \left[ #1 \right.}}
+\def\osbeBetweenFold{{\color[RGB]{128,0,0} [\,\cdots\,]}}
+\def\osbeBesideFold{[\,\cdots\,]}\]</p>
 \begin{align*}
 &amp; x
-\\ = &amp; \quad \class{tooltip osbe-tip-hint osbe-hint}{\class{osbe-hint-body}{{\color[RGB]{128,0,0} \left[ \begin{array}{@{}l@{}} \text{Explanation of why $x \;=\; y$.} \\ \text{Actually, let me explain:} \\ \begin{aligned}[t] &amp; x \\ = &amp; \quad \class{tooltip osbe-tip-hint osbe-hint}{\class{osbe-hint-body}{{\color[RGB]{128,0,0} \left[ \text{hint 1} \right.}}\class{osbe-hint-fold}{{\color[RGB]{128,0,0} [\,\cdots\,]}}} \\ &amp; x′ \\ = &amp; \quad \class{tooltip osbe-tip-hint osbe-hint}{\class{osbe-hint-body}{{\color[RGB]{128,0,0} \left[ \text{hint 2} \right.}}\class{osbe-hint-fold}{{\color[RGB]{128,0,0} [\,\cdots\,]}}} \\ &amp; y \end{aligned} \\ \text{Words may follow a nested calculation.} \end{array} \right.}}\class{osbe-hint-fold}{{\color[RGB]{128,0,0} [\,\cdots\,]}}} \notag \\ &amp; y
-\\ ≤ &amp; \quad \class{tooltip osbe-tip-hint osbe-hint}{\class{osbe-hint-body}{{\color[RGB]{128,0,0} \left[ \text{Explanation of why $y \;\leq\; z$} \right.}}\class{osbe-hint-fold}{{\color[RGB]{128,0,0} [\,\cdots\,]}}} \notag \\ &amp; z
+\\ = &amp; \quad \osbeHint{\osbeBetween{\begin{array}{@{}l@{}} \text{Explanation of why $x \;=\; y$.} \\ \text{Actually, let me explain:} \\ \begin{aligned}[t] &amp; x \\ = &amp; \quad \osbeHint{\osbeBetween{\text{hint 1}}}{\osbeBetweenFold} \\ &amp; x′ \\ = &amp; \quad \osbeHint{\osbeBetween{\text{hint 2}}}{\osbeBetweenFold} \\ &amp; y \end{aligned} \\ \text{Words may follow a nested calculation.} \end{array}}}{\osbeBetweenFold} \notag \\ &amp; y
+\\ ≤ &amp; \quad \osbeHint{\osbeBetween{\text{Explanation of why $y \;\leq\; z$}}}{\osbeBetweenFold} \notag \\ &amp; z
 \end{align*}
 #+end_export
 #+begin_export latex
@@ -429,13 +434,13 @@ and the color of the hidden item. These default to \texttt{grey, ((, ))} respect
 #+begin_export html
 <div style="padding: 1em;background-color: #CCFFCC;border-radius: 15px;font-size: 0.9em;"> <h3>Programming ≈ Proving</h3> 
 \[\frac{\displaystyle a : A \qquad f : A → B
-}{f(a) : B}[\text{Function Application}]\]\[\frac{\displaystyle p \qquad p \;⇒\; q}{q}[\text{Modus Ponens}]\]
+}{f(a) : B}[\text{Function Application}]\]\[\frac{\displaystyle p \qquad p \quad⇒\quad q}{q}[\text{Modus Ponens}]\]
 </div>
 #+end_export
 #+begin_export latex
 \colorlet{osbe-box-back}{red!5!white}\colorlet{osbe-box-frame}{red!75!black}\colorlet{osbe-box-title}{yellow!50!red}\begin{tcolorbox}[title={Programming ≈ Proving},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=red!25!black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=yellow!50!red!25!white}]
 \[\frac{\displaystyle a : A \qquad f : A → B
-}{f(a) : B}[\text{Function Application}]\]\[\frac{\displaystyle p \qquad p \;⇒\; q}{q}[\text{Modus Ponens}]\]
+}{f(a) : B}[\text{Function Application}]\]\[\frac{\displaystyle p \qquad p \quad⇒\quad q}{q}[\text{Modus Ponens}]\]
 \end{tcolorbox}
 #+end_export
 :end:

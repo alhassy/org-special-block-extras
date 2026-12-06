@@ -58,6 +58,10 @@
     (org--math-match-hint 0 org-math-hint))
   "How a math block's tags, TYPE:ATOM links, &s, and hints look in Org buffers; see `org--fontify-blocks'.")
 
+(defvar-local org--math-hint-macros-defined nil
+  "Whether this HTML export has defined the macros its hints call already; see `org--math-hint-macros'.
+Local to the buffer an export works in, as `org--html-head-used' is.")
+
 (defun org--math-render (raw backend numbered matrix &optional name hints environment)
   "(RAW, BACKEND, NUMBERED, MATRIX, NAME, HINTS) ↦ (DEFINITIONS . DISPLAY) of a math block's RAW contents; DISPLAY is nil
 sans maths.  DISPLAY is aligned at & when its lines have one, else gathered when they end in \\\\, as
@@ -224,7 +228,11 @@ COMMENTS AND DEFINITIONS
 
 ALONG EACH BACKEND
 
-  HTML       MathJax typesets it, Unicode such as ∀ x ∈ ℕ included.
+  HTML       MathJax typesets it, Unicode such as ∀ x ∈ ℕ included.  MathJax expands a macro, such as one our \\def
+             declares, within a buffer of 5 × 1024 characters, by default; a long calculation outgrows it, as
+             each hint adds its own markup, whence MathJax's misleading “internal buffer size exceeded; is
+             there a recursive macro call?”.  So a page whose maths needs more gets twice its longest maths;
+             `org-math-mathjax-max-buffer' fixes the size instead.
   LaTeX      Unicode needs #+latex_compiler: lualatex and #+latex_header: \\usepackage{unicode-math};
              else, its symbols are dropped, silently.
   Markdown   A fenced math block, its definitions within, since GitHub forgets them between blocks.
@@ -234,8 +242,9 @@ ALONG EACH BACKEND
 
   Spacing shows precedence: in “k < r ∧ r ≤ m”, the reader should see at a glance that ∧ binds loosest, joining
   two comparisons, yet TeX sets ∧ as snugly as +.  So an operator of `org-math-padded-operators' ---∧ ∨ ⇒ ≡ by
-  default, and their commands \\land \\lor \\Rightarrow \\equiv--- written with a space either side, is set apart by a
-  thick space, \\;, either side, here and in inline maths: “k < r ∧ r ≤ m” reads as “k < r \\;∧\\; r ≤ m”.
+  default, and their commands \\land \\lor \\Rightarrow \\equiv--- written with a space either side, is set apart by
+  `org-math-operator-padding', a \\quad, either side, here and in inline maths: “k < r ∧ r ≤ m” reads as
+  “k < r \\quad∧\\quad r ≤ m”.
 
   Our own spacing overrides it: written tight, “a∧b”, say for a lattice's meet, stays tight; written with spacing of
   our own, “a \\,∧\\, b” or “a \\quad ∧ \\quad b”, keeps ours.  So does a calculation's relation, set apart by its
@@ -262,9 +271,14 @@ IN EMACS
                        (org--math-tips-after backend)))
               ;; MathJax reads the page's text, wherein a < would begin an HTML tag.
               (t ;; Hints fold on a click, by their tip and script; see `org--math-hint-styled'.
-                 (when (and shown (string-match-p "osbe-hint" shown))
+                 (when (and shown (string-match-p "\\\\osbeHint" shown))
                    (org-html-head-require 'org--tooltip-html-head)
-                   (org-html-head-require 'org--math-hint-html-head))
+                   (org-html-head-require 'org--math-hint-html-head)
+                   ;; The page's first hints define their macros, which MathJax then knows page-wide.
+                   (unless org--math-hint-macros-defined
+                     (setq org--math-hint-macros-defined t
+                           definitions (append (org--math-hint-macros) definitions))))
+                 (when shown (org--math-note-length shown))
                  (concat (when definitions
                            (format "<p style=\"display:none\">\\[%s\\]</p>\n"
                                    (org-html-encode-plain-text (string-join definitions "\n"))))

@@ -162,12 +162,17 @@ E.g., in “\\text{by *x* and $*y*$}”, at *x* yes, and at *y* no."
                                 (nth 9 (parse-partial-sexp (point-min) pos))))
         (cl-evenp (cl-count ?$ (buffer-substring (1+ brace) pos)))))))
 
-;;;; Padded operators ---k < r ∧ r ≤ m, its ∧ set apart by a \; either side
+;;;; Padded operators ---k < r ∧ r ≤ m, its ∧ set apart by a \quad either side
+
+(defcustom org-math-operator-padding "\\quad"
+  "The space that each of `org-math-padded-operators' is padded by, either side; e.g., \\quad, or \\; for less."
+  :type 'string
+  :group 'org-special-block-extras)
 
 (defcustom org-math-padded-operators '("∧" "∨" "⇒" "≡" "\\land" "\\lor" "\\Rightarrow" "\\equiv")
-  "The operators that maths sets apart by a thick space, \\;, either side, when we write a space either side of them.
+  "The operators that maths sets apart by `org-math-operator-padding' either side, when we write a space either side.
 
-By way of example, “k < r ∧ r ≤ m” renders as “k < r \\;∧\\; r ≤ m”, so the reader sees at a glance that the
+By way of example, “k < r ∧ r ≤ m” renders as “k < r \\quad∧\\quad r ≤ m”, so the reader sees at a glance that the
 conjunction binds loosest; TeX alone sets ∧ as snugly as +.  So the source's spacing says how loosely each operator
 binds, as Dijkstra spaced his formulae.  Our own spacing overrides it: written tight, “a∧b”, say for a lattice's meet,
 stays tight; written with spacing of our own, “a \\,∧\\, b”, keeps ours.  So too one beside a line's edge, an &, a
@@ -191,8 +196,9 @@ by `org--math-text-p'; or within a sub- or superscript's {group}, or a \\texttt{
                   (nth 9 (parse-partial-sexp (point-min) pos)))))))
 
 (defun org--math-pad-operators ()
-  "Pads each of `org-math-padded-operators' in the buffer's maths by a \\; either side, when it has a space either side
-and maths beside it: not a line's edge, nor a token of `org--math-spacing-re'; nor where `org--math-tight-p'."
+  "Pads each of `org-math-padded-operators' in the buffer's maths by `org-math-operator-padding', when it has a space
+either side and maths beside it: not a line's edge, nor a token of `org--math-spacing-re'; nor where
+`org--math-tight-p'."
   (when org-math-padded-operators
     (let ((re (concat "[ \t]+\\(" (regexp-opt org-math-padded-operators) "\\)[ \t]+")))
       (goto-char (point-min))
@@ -205,9 +211,9 @@ and maths beside it: not a line's edge, nor a token of `org--math-spacing-re'; n
                       (save-excursion (goto-char after) (or (eolp) (looking-at org--math-spacing-re)))
                       (org--math-tight-p op-start))
             (goto-char op-start)
-            (insert "\\;")
+            (insert org-math-operator-padding)
             (goto-char op-end)
-            (insert "\\;"))
+            (insert org-math-operator-padding))
           ;; Past the operator alone, so the space after it may begin the next match, as in “a ∧ b ∨ c”.
           (goto-char op-end))))))
 
@@ -385,6 +391,45 @@ inline maths is not padded, and nothing is added for it."
   :type '(choice (const :tag "No padding" nil) string)
   :group 'org-special-block-extras)
 
+(defvar-local org--math-longest 0
+  "The length of the longest maths this HTML export has rendered, for MathJax's buffer; see `org--math-max-buffer'.
+Local to the buffer an export works in, as `org--html-head-used' is.")
+
+(defcustom org-math-mathjax-max-buffer nil
+  "How many characters MathJax may hold while it expands a formula's macros; nil to size it by the page's maths.
+
+MathJax gives up on a formula when expanding a macro, such as one a math block's \\def declares, would make the
+formula's text outgrow this buffer: 5 × 1024 characters, by MathJax's default.  It then says “MathJax internal
+buffer size exceeded; is there a recursive macro call?” ---though there need be no recursion at all: a long
+calculation suffices, as each hint adds its own markup.  So, with nil, a page whose longest maths needs more gets
+twice that, and a page of short maths keeps MathJax's default.  A number fixes the buffer, in characters.
+
+The buffer is a guard against a macro that calls itself forever; a buffer far bigger than the page needs only makes
+such a mistake slower to report, as MathJax stops after 10000 expansions regardless."
+  :type '(choice (const :tag "Twice the page's longest maths, when MathJax's default is too small" nil) integer)
+  :group 'org-special-block-extras)
+
+(defun org--math-note-length (math)
+  "Notes MATH's length in `org--math-longest', so the page's MathJax buffer holds it; returns MATH."
+  (setq org--math-longest (max org--math-longest (length math)))
+  math)
+
+(defun org--math-max-buffer (output backend _info)
+  "Returns HTML OUTPUT whose MathJax config sets the buffer `org-math-mathjax-max-buffer' says, when it is not
+MathJax's default; else OUTPUT itself.  By way of example, a page whose longest maths is 6000 characters gets
+“tex: { maxBuffer: 12288, …”."
+  (let ((size (or org-math-mathjax-max-buffer
+                  (and (> (* 2 org--math-longest) (* 5 1024)) (* 1024 (ceiling (* 2 org--math-longest) 1024))))))
+    (if (not (and size (org-export-derived-backend-p backend 'html)
+                  (string-match "window\\.MathJax *= *{" output)))
+        output
+      (let* ((config (match-end 0))
+             (script-end (or (string-match "</script>" output config) (length output)))
+             (tex (string-match "\\_<tex: *{" output config)))
+        (if (and tex (< tex script-end))
+            (let ((at (match-end 0))) (concat (substring output 0 at) (format " maxBuffer: %d," size) (substring output at)))
+          (concat (substring output 0 config) (format " tex: { maxBuffer: %d }," size) (substring output config)))))))
+
 (defun org--math-inline-html-head ()
   "Returns the <style> that pads inline maths by `org-math-inline-padding' either side, as MathJax renders it."
   (format "<style>\n  /* Inline maths stands apart from its prose; see org-math-inline-padding. */
@@ -406,6 +451,7 @@ Org's LaTeX transcoder strips the delimiters, then adds its own about the result
                                 org--latex-head-used :test #'equal))))
              (org--math-tips nil)
              (marked (concat open (org--math-markup math backend) close))
+             (_ (when (eq backend 'html) (org--math-note-length marked)))
              (out (funcall transcode (org-element-put-property (org-element-copy fragment) :value marked) contents info)))
         ;; Maths holds no \\marginpar, and Org closes these maths itself; so we close them for LaTeX's notes, then
         ;; reopen.

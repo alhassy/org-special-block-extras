@@ -425,6 +425,8 @@ HTML exports carry our tooltips' CSS and JS, inlined; see `org-special-block-add
         (add-hook 'org-export-filter-final-output-functions #'org--load-latex-head)
         (add-hook 'org-export-filter-final-output-functions #'org--load-html-head)
         (add-hook 'org-export-filter-final-output-functions #'org--resolve-section-links)
+        ;; After the MathJax config is in the head, whichever filter put it there.
+        (add-hook 'org-export-filter-final-output-functions #'org--math-max-buffer 90)
         (advice-add 'org-fontify-meta-lines-and-blocks :around #'osbe--fontify-blocks-as-org)
         (advice-add 'org-remove-font-lock-display-properties :after #'org--undisplay)
         ;; C-c C-x C-l, and #+startup: latexpreview, show our math blocks as Org's own maths.
@@ -483,6 +485,7 @@ HTML exports carry our tooltips' CSS and JS, inlined; see `org-special-block-add
     (remove-hook 'org-export-filter-final-output-functions #'org--load-latex-head)
     (remove-hook 'org-export-filter-final-output-functions #'org--load-html-head)
     (remove-hook 'org-export-filter-final-output-functions #'org--resolve-section-links)
+    (remove-hook 'org-export-filter-final-output-functions #'org--math-max-buffer)
     (remove-hook 'org-export-before-processing-functions #'org--html-export-style-setup)
     (advice-remove 'org-html-src-block #'org--highlight-src-block)
     (advice-remove 'org-html-example-block #'org--highlight-src-block)
