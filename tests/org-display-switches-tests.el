@@ -84,13 +84,58 @@ f = 1
 #+begin_src haskell :tile t :copy nil
 f = 1
 #+end_src
-#+begin_red :tile (\"Twice as wide\" 2)
+#+begin_red :tile \"200% Twice as wide\"
 Hi
 #+end_red")))
     (should (equal 2 (s-count-matches "<div class=\"osbe-column osbe-tile\"" html)))
     (should (string-match-p "<div class=\"osbe-column osbe-tile\" style=\"--osbe-column-weight: 1;\">\n<div class=\"osbe-tile-title\"><strong>haskell</strong></div>" html))
     (should (string-match-p "<div class=\"osbe-column osbe-tile\" style=\"--osbe-column-weight: 2;\">\n<div class=\"osbe-tile-title\"><strong>Twice as wide</strong></div>" html))
     (should (string-match-p "window.osbeColumns" html))))
+
+(deftest "a :tile title opening with a newline opens a new row, its title trimmed" [switches tile]
+  (let ((html (org-export-string "
+#+begin_red :tile A
+Hi
+#+end_red
+#+begin_red :tile \"\\n  200% C\"
+Hi
+#+end_red")))
+    (should (string-match-p "<div class=\"osbe-column osbe-tile\" style=\"--osbe-column-weight: 1;\">" html))
+    (should (string-match-p "<div class=\"osbe-column osbe-tile osbe-row-start\" style=\"--osbe-column-weight: 2;\">\n<div class=\"osbe-tile-title\"><strong>C</strong></div>" html))))
+
+(deftest "a row of many tiles widens past a narrow text column, up to the window; issue: Org's 60em squeezed three" [switches tile]
+  ;; The script counts each row's columns; the style widens a row to 30em a column, past its column's 100%, ≤ 96vw.
+  (let ((html (org-export-string "
+#+begin_red :tile A
+Hi
+#+end_red
+#+begin_red :tile B
+Hi
+#+end_red")))
+    (should (string-match-p (regexp-quote "row.style.setProperty('--osbe-row-columns', row.children.length)") html))
+    (should (string-match-p (regexp-quote "max(100%, min(96vw, calc(var(--osbe-row-columns, 1) * 30em)))") html))
+    (should (string-match-p (regexp-quote "calc((100% - var(--osbe-row-width)) / 2)") html))))
+
+(deftest "a :tile's spec is \"[\\n] [N%] [TITLE]\": N% its share, N/100, whose ratios alone matter" [switches tile]
+  (should (equal (org--tile-spec "\n 40% Graph") '(t 0.4 "Graph")))
+  (should (equal (org--tile-spec "40%Org") '(nil 0.4 "Org")))
+  (should (equal (org--tile-spec "12.5%") '(nil 0.125 "")))
+  (should (equal (org--tile-spec 'Org) '(nil 1 "Org")))
+  (should (equal (org--tile-spec t) '(nil 1 "")))
+  ;; A title opening with N% of its own escapes it by a backslash.
+  (should (equal (org--tile-spec "\\40% of users") '(nil 1 "40% of users")))
+  ;; Shares need not sum to 100%: 50% thrice is three equal tiles, each weight 0.5.
+  (let ((html (org-export-string "
+#+begin_red :tile \"50% A\"
+Hi
+#+end_red
+#+begin_red :tile \"50% B\"
+Hi
+#+end_red
+#+begin_red :tile \"50% C\"
+Hi
+#+end_red")))
+    (should (equal 3 (s-count-matches "--osbe-column-weight: 0.5;" html)))))
 
 (deftest "a :tile t block that is not a src block is untitled" [switches tile]
   (should-not (string-match-p "<div class=\"osbe-tile-title\">" (org-export-string "

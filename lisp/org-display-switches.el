@@ -202,7 +202,11 @@ In HTML, a tabset, by `org--tab-script'; elsewhere, Markdown included, each bloc
 ;;;; :parallel and :tile ---adjacent blocks, side by side
 
 (defconst org--columns-style "
-.osbe-columns { display: flex; flex-wrap: wrap; gap: 1em; align-items: stretch; margin: 1em 0; }
+.osbe-columns {
+  display: flex; flex-wrap: wrap; gap: 1em; align-items: stretch;
+  --osbe-row-width: max(100%, min(96vw, calc(var(--osbe-row-columns, 1) * 30em)));
+  width: var(--osbe-row-width); margin: 1em 0 1em calc((100% - var(--osbe-row-width)) / 2);
+}
 .osbe-columns > .osbe-column { flex: var(--osbe-column-weight, 1) 1 0; min-width: min(18em, 100%); margin: 0; }
 .osbe-tile {
   box-sizing: border-box; padding: 0.5em 1em; margin: 1em 0; overflow-x: auto;
@@ -212,7 +216,10 @@ In HTML, a tabset, by `org--tab-script'; elsewhere, Markdown included, each bloc
 .osbe-tile pre { margin: 0.5em 0; }
 "
   "The CSS of a row of columns: each its --osbe-column-weight's share of the width, wrapping beneath one another on
-a narrow page; a tile's a bordered card, in translucent greys, so a dark page suits it too.")
+a narrow page; a tile's a bordered card, in translucent greys, so a dark page suits it too.  A row of many columns,
+--osbe-row-columns as `org--columns-script' counts them, would squeeze each below 30em in a narrow text column, as
+Org's own 60em one is; so it widens past that column, up to 96vw, centred upon it, while a row that fits is as wide
+as its column, no wider.")
 
 (defconst org--columns-script
   (format "<script>
@@ -224,17 +231,25 @@ a narrow page; a tile's a bordered card, in translucent greys, so a dark page su
   document.head.appendChild(style);%s
   function columns () {
     runs('osbe-column', function (group) {
-      var row = document.createElement('div');
-      row.className = 'osbe-columns';
-      group[0].parentNode.insertBefore(row, group[0]);
-      group.forEach(function (column) { row.appendChild(column); });
+      var row, at = group[0];
+      group.forEach(function (column, i) {
+        if (i === 0 || column.classList.contains('osbe-row-start')) {
+          row = document.createElement('div');
+          row.className = 'osbe-columns';
+          at.parentNode.insertBefore(row, at);
+        }
+        at = column.nextElementSibling;
+        row.appendChild(column);
+        row.style.setProperty('--osbe-row-columns', row.children.length);
+      });
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', columns); else columns();
 })();
 </script>" (json-encode org--columns-style) org--adjacent-runs-script)
   "The JavaScript that gathers each run of adjacent :parallel and :tile blocks into one row, styled by
-`org--columns-style'; sans it, each is shown in turn, one beneath another.")
+`org--columns-style', or into rows, one beneath another, each opening at a column of class osbe-row-start; sans it,
+each is shown in turn, one beneath another.")
 
 (defun org--column (weight class heading block)
   "Returns BLOCK, an Org rendering, as an HTML column of the given WEIGHT, its div of CLASS opening with HEADING's HTML."
@@ -255,22 +270,41 @@ In HTML, by `org--columns-script', wrapping beneath one another on a narrow page
         (org--column (if (eq weight t) 1 weight) "osbe-column" "" block)
       block)))
 
+(defun org--tile-spec (spec)
+  "Returns (ROW-START? WEIGHT TITLE) for a :tile SPEC, \"[\\n] [N%] [TITLE]\", WEIGHT being N/100; t, or no N%, is 1,
+as a :parallel column's is, so tiles and columns share a row alike.
+  \"\\n 40% Graph\"  ⇒  (t 0.4 \"Graph\");  Org  ⇒  (nil 1 \"Org\");  \"\\\\40% of users\"  ⇒  (nil 1 \"40% of users\")"
+  (let* ((spec (if (eq spec t) "" (format "%s" spec)))
+         (row-start? (string-prefix-p "\n" spec))
+         (spec (string-trim spec)))
+    (cond ((string-prefix-p "\\" spec) (list row-start? 1 (substring spec 1)))
+          ((string-match "\\`\\([0-9]+\\(?:\\.[0-9]+\\)?\\)%[ \t]*" spec)
+           (let ((weight (/ (string-to-number (match-string 1 spec)) 100.0)))
+             ;; A whole weight stays whole, 2 not 2.0, as :parallel's own are.
+             (list row-start? (if (= weight (ffloor weight)) (truncate weight) weight) (substring spec (match-end 0)))))
+          (t (list row-start? 1 spec)))))
+
 (org-defswitch :tile (spec &key render contents backend)
-  "The result as one tile, titled SPEC, of the row that adjacent :tile blocks make; or SPEC is (TITLE WEIGHT), the
-tile's share of the row's width, 1 by default.  For a src block's :tile t, its language; else t is untitled.
-  #+begin_src org :tile Org  …  #+begin_math :tile (\"Math\" 2)  ⇒  one row, the second tile twice as wide
+  "The result as one tile of the row that adjacent :tile blocks make, SPEC being \"[\\n] [N%] [TITLE]\": a leading
+newline opens a new row beneath the last; N% is the tile's share of its row's width, 100% by default; and TITLE heads
+the tile.  For a src block's :tile t, its language; else t is untitled.
+  #+begin_src org :tile \"40% Org\"  …  #+begin_math :tile \"30% Math\"  …  :tile \"30% Graph\"  ⇒  one row, 4 : 3 : 3
+The shares never need sum to 100%: only their ratios matter, as each tile is N over its row's total, so \"50%\" thrice
+is three equal tiles, as is \"100%\" thrice, or no N% at all.  A leading newline makes rows, so four tiles a 2×2 grid:
+  :tile A  …  :tile B  …  :tile \"\\n C\"  …  :tile D  ⇒  A and B atop C and D
+A TITLE that itself opens with N%, such as “40% of users”, is written with a backslash before it: \"\\\\40% of users\".
 A hybrid of :boxed, :tab, and :parallel: each block boxed beneath its title, as :boxed does; adjacent ones gathered,
 as :tab's tabset is; and set side by side, as :parallel's columns are ---alongside them, too, when adjacent.
 In HTML, by `org--columns-script'; elsewhere, Markdown included, each block is a `box' of its own, one beneath another."
   :values (("t" "a src block's: titled by its language")
            ("Org" "a title of your own")
-           ("(\"Org\" 2)" "a title, and twice the width of a weight-1 tile"))
+           ("\"40% Org\"" "a title, and a 40% share; shares are ratios, never needing sum to 100%")
+           ("\"\\n Org\"" "a title, opening a new row beneath the last"))
   :depth -67
-  (-let* (((title weight) (if (consp spec) spec (list spec 1)))
-          (title (if (eq title t) "" (format "%s" title)))
+  (-let* (((row-start? weight title) (org--tile-spec spec))
           (block (funcall render contents)))
     (if (and (eq backend 'html) (not (org-export-markdown-p)))
-        (org--column weight "osbe-column osbe-tile"
+        (org--column weight (if row-start? "osbe-column osbe-tile osbe-row-start" "osbe-column osbe-tile")
                      (if (string-empty-p title) ""
                        (format "<div class=\"osbe-tile-title\"><strong>%s</strong></div>\n"
                                (org--export-inline title backend)))
