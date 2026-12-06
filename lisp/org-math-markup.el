@@ -162,6 +162,55 @@ E.g., in “\\text{by *x* and $*y*$}”, at *x* yes, and at *y* no."
                                 (nth 9 (parse-partial-sexp (point-min) pos))))
         (cl-evenp (cl-count ?$ (buffer-substring (1+ brace) pos)))))))
 
+;;;; Padded operators ---k < r ∧ r ≤ m, its ∧ set apart by a \; either side
+
+(defcustom org-math-padded-operators '("∧" "∨" "⇒" "≡" "\\land" "\\lor" "\\Rightarrow" "\\equiv")
+  "The operators that maths sets apart by a thick space, \\;, either side, when we write a space either side of them.
+
+By way of example, “k < r ∧ r ≤ m” renders as “k < r \\;∧\\; r ≤ m”, so the reader sees at a glance that the
+conjunction binds loosest; TeX alone sets ∧ as snugly as +.  So the source's spacing says how loosely each operator
+binds, as Dijkstra spaced his formulae.  Our own spacing overrides it: written tight, “a∧b”, say for a lattice's meet,
+stays tight; written with spacing of our own, “a \\,∧\\, b”, keeps ours.  So too one beside a line's edge, an &, a
+\\\\, or a \\quad ---as a calculation's step sets its relation--- and one within a hint's prose, or a sub- or
+superscript, where TeX sets operators tight.  Each is a string, a character or a command such as \\land.  With nil,
+none is padded, and maths is not even scanned for them."
+  :type '(repeat string)
+  :group 'org-special-block-extras)
+
+(defconst org--math-spacing-re "\\\\\\(?:[;:,! \\\\]\\|q?quad\\_>\\)\\|&"
+  "A token that sets apart what is beside it already: an explicit space such as \\; or \\quad, a \\\\, or an &.")
+
+(defun org--math-tight-p (pos)
+  "Returns whether POS, in the buffer's maths, is where operators keep TeX's own spacing: within a \\text{…}'s prose,
+by `org--math-text-p'; or within a sub- or superscript's {group}, or a \\texttt{…}, \\textbf{…}, or \\mbox{…}."
+  (or (org--math-text-p pos)
+      (save-excursion
+        (with-syntax-table org--math-syntax
+          (--any? (progn (goto-char it)
+                         (looking-back "[_^]\\|\\\\\\(?:text[[:alpha:]]+\\|mbox\\)" (line-beginning-position)))
+                  (nth 9 (parse-partial-sexp (point-min) pos)))))))
+
+(defun org--math-pad-operators ()
+  "Pads each of `org-math-padded-operators' in the buffer's maths by a \\; either side, when it has a space either side
+and maths beside it: not a line's edge, nor a token of `org--math-spacing-re'; nor where `org--math-tight-p'."
+  (when org-math-padded-operators
+    (let ((re (concat "[ \t]+\\(" (regexp-opt org-math-padded-operators) "\\)[ \t]+")))
+      (goto-char (point-min))
+      (while (re-search-forward re nil t)
+        ;; The bounds, ere our checks' own matching overwrites them.
+        (let ((before (match-beginning 0)) (after (match-end 0))
+              (op-start (match-beginning 1)) (op-end (copy-marker (match-end 1) t)))
+          (unless (or (save-excursion (goto-char before)
+                                      (or (bolp) (looking-back org--math-spacing-re (line-beginning-position))))
+                      (save-excursion (goto-char after) (or (eolp) (looking-at org--math-spacing-re)))
+                      (org--math-tight-p op-start))
+            (goto-char op-start)
+            (insert "\\;")
+            (goto-char op-end)
+            (insert "\\;"))
+          ;; Past the operator alone, so the space after it may begin the next match, as in “a ∧ b ∨ c”.
+          (goto-char op-end))))))
+
 ;;;; Markup ---Org's footnotes, links, and emphasis, as LaTeX
 
 (defun org--math-footnotes (origin)
@@ -234,7 +283,7 @@ DESC, the heading shows, as text; Markdown's maths has no links, so there DESC a
 
 (defun org--math-markup (math backend)
   "(MATH, BACKEND) ↦ MATH in LaTeX, sans Org's footnotes, links, and emphasis; e.g., “red:x + *y*” ↦ “{\\color{red}x}
-+ \\boldsymbol{y}”."
++ \\boldsymbol{y}”.  Its `org-math-padded-operators' are padded, last; see `org--math-pad-operators'."
   (let ((org--math-backend backend) (origin (current-buffer)))
     (with-temp-buffer
       (insert math)
@@ -278,6 +327,7 @@ DESC, the heading shows, as text; Markdown's maths has no links, so there DESC a
                                (match-string 3))
                        t t nil 1)
         (goto-char (match-beginning 1)))
+      (org--math-pad-operators)
       (buffer-string))))
 
 ;;;; In Emacs ---a TYPE:ATOM link shows in its color, as the maths reads it

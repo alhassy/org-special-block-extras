@@ -231,6 +231,15 @@ ALONG EACH BACKEND
 
   Inline maths, $red:x$ or \\(red:x\\), reads our links and Org's markup too.
 
+  Spacing shows precedence: in “k < r ∧ r ≤ m”, the reader should see at a glance that ∧ binds loosest, joining
+  two comparisons, yet TeX sets ∧ as snugly as +.  So an operator of `org-math-padded-operators' ---∧ ∨ ⇒ ≡ by
+  default, and their commands \\land \\lor \\Rightarrow \\equiv--- written with a space either side, is set apart by a
+  thick space, \\;, either side, here and in inline maths: “k < r ∧ r ≤ m” reads as “k < r \\;∧\\; r ≤ m”.
+
+  Our own spacing overrides it: written tight, “a∧b”, say for a lattice's meet, stays tight; written with spacing of
+  our own, “a \\,∧\\, b” or “a \\quad ∧ \\quad b”, keeps ours.  So does a calculation's relation, set apart by its
+  \\quads already; and a hint's prose, or a sub- or superscript, is left be.
+
 IN EMACS
 
   C-c C-c shows the maths as an image atop the block, until C-c C-c again, or an edit.  C-c C-x C-l, which shows

@@ -82,7 +82,7 @@ By (Symmetry).
             - p ⇒ q
           #+end_tree"
   :to md
-  :equals "$$\\frac{\\displaystyle p \\qquad p ⇒ q}{q}[\\text{MP}]$$
+  :equals "$$\\frac{\\displaystyle p \\qquad p \\;⇒\\; q}{q}[\\text{MP}]$$
 
            ")
 
