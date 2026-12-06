@@ -205,7 +205,7 @@ M &=
           #+end_math
           By [[Implication]], p -> p."
   :equals "\\begin{align*}
-\\boldsymbol{p} \\;\\Rightarrow\\; q &\\equiv {\\color{red}\\neg} p \\;\\lor\\; q   \\tag{$\\color{blue}{\\text{Implication}}$} \\label{Implication}
+\\boldsymbol{p} \\quad\\Rightarrow\\quad q &\\equiv {\\color{red}\\neg} p \\quad\\lor\\quad q   \\tag{$\\color{blue}{\\text{Implication}}$} \\label{Implication}
 \\end{align*}
 By \\eqref{Implication}, p -> p.
 ")
@@ -321,6 +321,20 @@ x[fn::the current element]
   (let ((org-math-inline-padding nil))
     (should-not (string-match-p "mathsurround" (org-export-string-as "$x$" 'latex))))
   (should-not (string-match-p "mathsurround" (org-export-string-as "No maths here." 'latex))))
+
+(deftest "a page whose maths outgrows MathJax's 5 KB buffer gets twice its longest maths; a short page keeps the default"
+  (let* ((steps (mapconcat (lambda (i) (format "={ step %d, by a reason that runs on for a while } x_{%d}" i i))
+                           (number-sequence 1 40) "\n"))
+         (page (org-export-string-as (format "#+begin_math\n\\def\\C{\\mathcal{C}}\n\\C ∧ x_0\n%s\n#+end_math" steps) 'html))
+         (size (and (string-match "tex: { maxBuffer: \\([0-9]+\\)," page) (string-to-number (match-string 1 page)))))
+    (should size)
+    (should (> size (* 5 1024)))
+    (should (zerop (% size 1024))))
+  (should-not (string-match-p "maxBuffer" (org-export-string-as "#+begin_math\nx = y\n#+end_math" 'html))))
+
+(deftest "`org-math-mathjax-max-buffer' fixes MathJax's buffer, even for a page of short maths"
+  (let ((org-math-mathjax-max-buffer 100000))
+    (should (string-match-p "tex: { maxBuffer: 100000," (org-export-string-as "We know $x$." 'html)))))
 
 (define-org-call-test "a math block's tooltips' <template>s follow its display, outside the maths MathJax reads"
   :call (cl-letf (((symbol-function 'gensym) (lambda (&rest _) (make-symbol "g1"))))
@@ -621,9 +635,9 @@ p \\land q ={ Golden Rule } p = q = p \\lor q
           ={ by me and my ideas } p \\land q" nil :hints 'beside)
   :returns "#+begin_export latex
 \\begin{align*}
-p \\;\\land\\; q &\\quad = \\quad p = q = p \\;\\lor\\; q && \\text{Golden Rule} \\\\
-&\\quad = \\quad q \\;\\land\\; p && \\text{by symmetry} \\\\
-&\\quad = \\quad p \\;\\land\\; q && \\text{by me and my ideas}
+p \\quad\\land\\quad q &\\quad = \\quad p = q = p \\quad\\lor\\quad q && \\text{Golden Rule} \\\\
+&\\quad = \\quad q \\quad\\land\\quad p && \\text{by symmetry} \\\\
+&\\quad = \\quad p \\quad\\land\\quad q && \\text{by me and my ideas}
 \\end{align*}
 #+end_export")
 
@@ -652,7 +666,7 @@ p = q   blue:<<Step>>
   :returns "#+latex_header: \\def\\N{\\mathbb{N}}
 #+begin_export latex
 \\begin{align*}
-p \\;\\land\\; q
+p \\quad\\land\\quad q
 &\\quad = \\quad
 p = q && \\text{Golden Rule}   \\tag{$\\color{blue}{\\text{Step}}$} \\label{Step} \\\\
 &\\quad = \\quad q = p && \\text{by symmetry} \\\\ &\\quad = \\quad q = p && \\text{by reflexivity}
@@ -765,12 +779,29 @@ b && \\text{inmost} \\end{aligned} \\end{aligned}
 
 (deftest "a math block's hint in HTML is clickable, to fold it to …, its tooltip saying so; LaTeX's is no such thing"
   (let ((html (org--math-block 'html "x ={ h } y" nil :hints 'beside)))
-    (should (string-match-p (regexp-quote "\\class{tooltip osbe-tip-hint osbe-hint}{\\class{osbe-hint-body}{\\text{h}}\\class{osbe-hint-fold}{[\\,\\cdots\\,]}}")
-                            html)))
+    (should (string-match-p (regexp-quote "\\osbeHint{\\text{h}}{\\osbeBesideFold}") html))
+    (should (string-match-p (regexp-quote "\\def\\osbeHint#1#2{\\class{tooltip osbe-tip-hint osbe-hint}{\\class{osbe-hint-body}{#1}\\class{osbe-hint-fold}{#2}}}")
+                            html))
+    (should (string-match-p (regexp-quote "\\def\\osbeBesideFold{[\\,\\cdots\\,]}") html)))
   ;; Between expressions, the fold is a closed bracket in the hint's maroon, not the open bracket of a tall hint.
-  (should (string-match-p (regexp-quote "\\class{osbe-hint-fold}{{\\color[RGB]{128,0,0} [\\,\\cdots\\,]}}")
-                          (org--math-block 'html "x ={ h } y" nil)))
+  (let ((html (let ((org--math-hint-macros-defined nil)) (org--math-block 'html "x ={ h } y" nil))))
+    (should (string-match-p (regexp-quote "\\osbeHint{\\osbeBetween{\\text{h}}}{\\osbeBetweenFold}") html))
+    (should (string-match-p (regexp-quote "\\def\\osbeBetween#1{{\\color[RGB]{128,0,0} \\left[ #1 \\right.}}") html))
+    (should (string-match-p (regexp-quote "\\def\\osbeBetweenFold{{\\color[RGB]{128,0,0} [\\,\\cdots\\,]}}") html)))
   (should-not (string-match-p "class" (org--math-block 'latex "x ={ h } y" nil))))
+
+(deftest "a page defines its hints' macros once, in its first block with hints, before their first use"
+  (let* ((page (org-export-string-as "#+begin_math\nx = y\n#+end_math\n\n#+begin_math\nx ={ h } y\n#+end_math\n\n#+begin_math\na ={ g } b\n#+end_math" 'html t))
+         (defs (s-match-strings-all (regexp-quote "\\def\\osbeHint#1#2") page)))
+    (should (= 1 (length defs)))
+    (should (< (string-match (regexp-quote "\\def\\osbeHint#1#2") page) (string-match (regexp-quote "\\osbeHint{") page))))
+  (should-not (string-match-p "osbeHint" (org-export-string-as "#+begin_math\nx = y\n#+end_math" 'html t))))
+
+(deftest "a hint's markup is a macro call, so a long calculation's TeX stays short: 40 hints, under 4 KB"
+  (let* ((steps (mapconcat (lambda (i) (format "={ step %d } x_{%d}" i i)) (number-sequence 1 40) "\n"))
+         (html (org--math-block 'html (concat "x_0\n" steps) nil))
+         (shown (substring html (+ 4 (string-match "</p>" html)))))
+    (should (< (length shown) 4096))))
 
 (deftest "a page whose maths has hints carries their tip and the script by which a click folds them, in its head"
   (let* ((page (org-export-string-as "#+begin_math\nx ={ h } y\n#+end_math" 'html))
@@ -803,12 +834,12 @@ b && \\text{inmost} \\end{aligned} \\end{aligned}
     (should (string-match-p (regexp-quote "x &\\quad = \\quad y\n") hidden))))
 
 (deftest "a math block's :hints may be folded, so a page's reader clicks to see each; LaTeX, sans clicks, shows them"
-  (should (string-match-p (regexp-quote "\\class{tooltip osbe-tip-hint osbe-hint osbe-folded}")
-                          (org--math-block 'html "x ={ h } y" nil :hints '(between folded))))
+  (let ((html (org--math-block 'html "x ={ h } y" nil :hints '(between folded))))
+    (should (string-match-p (regexp-quote "\\osbeHintFolded{\\osbeBetween{\\text{h}}}{\\osbeBetweenFold}") html))
+    (should (string-match-p (regexp-quote "\\def\\osbeHintFolded#1#2{\\class{tooltip osbe-tip-hint osbe-hint osbe-folded}") html)))
   ;; Folding hides the whole hint, its format's tall bracket too; the fold is the format about a lone ⋯.
-  (should (string-match-p (regexp-quote (concat "\\class{tooltip osbe-tip-hint osbe-hint osbe-folded}"
-                                                "{\\class{osbe-hint-body}{{\\color{teal} \\langle \\text{h} \\rangle}}"
-                                                "\\class{osbe-hint-fold}{{\\color{teal} \\langle \\cdots \\rangle}}}"))
+  (should (string-match-p (regexp-quote (concat "\\osbeHintFolded{{\\color{teal} \\langle \\text{h} \\rangle}}"
+                                                "{{\\color{teal} \\langle \\cdots \\rangle}}"))
                           (org--math-block 'html "x ={ h } y" nil :hints '(between "{\\color{teal} \\langle %s \\rangle}" folded))))
   (should (string-match-p (regexp-quote "\\text{h}") (org--math-block 'latex "x ={ h } y" nil :hints '(between folded)))))
 
@@ -1316,14 +1347,16 @@ See [[Second]].")))
 
 ;;; Padded operators
 
-(deftest "in maths, ∧ ∨ ⇒ ≡ written with a space either side are padded by a \\; either side; written tight, not"
+(deftest "in maths, ∧ ∨ ⇒ ≡ written with a space either side are padded by `org-math-operator-padding'; written tight, not"
   (should (equal (org--math-markup "k < r ∧ r ≤ m ∨ p ⇒ q ≡ s" 'latex)
-                 "k < r \\;∧\\; r ≤ m \\;∨\\; p \\;⇒\\; q \\;≡\\; s"))
+                 "k < r \\quad∧\\quad r ≤ m \\quad∨\\quad p \\quad⇒\\quad q \\quad≡\\quad s"))
+  (let ((org-math-operator-padding "\\;"))
+    (should (equal (org--math-markup "k < r ∧ r ≤ m" 'latex) "k < r \\;∧\\; r ≤ m")))
   (should (equal (org--math-markup "a∧b ∨c" 'latex) "a∧b ∨c")))
 
 (deftest "in maths, \\land \\lor \\Rightarrow \\equiv are padded by default, as their characters are"
   (should (equal (org--math-markup "a \\land b \\lor c \\Rightarrow d \\equiv e" 'latex)
-                 "a \\;\\land\\; b \\;\\lor\\; c \\;\\Rightarrow\\; d \\;\\equiv\\; e")))
+                 "a \\quad\\land\\quad b \\quad\\lor\\quad c \\quad\\Rightarrow\\quad d \\quad\\equiv\\quad e")))
 
 (deftest "in maths, our own spacing about an operator overrides the padding: \\, \\: \\! keep theirs"
   (should (equal (org--math-markup "a \\,∧\\, b" 'latex) "a \\,∧\\, b"))
@@ -1338,22 +1371,22 @@ See [[Second]].")))
   (should (equal (org--math-markup "a\n∧ b ∧\nc" 'latex) "a\n∧ b ∧\nc")))
 
 (deftest "in maths, an operator in a hint's prose, or in a sub- or superscript, is not padded; in a hint's $…$, it is"
-  (should (equal (org--math-markup "\\text{as a ∧ b, and $c ∧ d$}" 'latex) "\\text{as a ∧ b, and $c \\;∧\\; d$}"))
+  (should (equal (org--math-markup "\\text{as a ∧ b, and $c ∧ d$}" 'latex) "\\text{as a ∧ b, and $c \\quad∧\\quad d$}"))
   (should (equal (org--math-markup "x_{a ∧ b} + y^{c ∨ d}" 'latex) "x_{a ∧ b} + y^{c ∨ d}")))
 
 (deftest "in maths, `org-math-padded-operators' says which operators are padded; with nil, none"
   (let ((org-math-padded-operators '("⊓" "\\land")))
-    (should (equal (org--math-markup "a ⊓ b ∧ c \\land d" 'latex) "a \\;⊓\\; b ∧ c \\;\\land\\; d")))
+    (should (equal (org--math-markup "a ⊓ b ∧ c \\land d" 'latex) "a \\quad⊓\\quad b ∧ c \\quad\\land\\quad d")))
   (let ((org-math-padded-operators nil))
     (should (equal (org--math-markup "a ∧ b" 'latex) "a ∧ b"))))
 
 (deftest "in a calculation, a step's relation keeps its \\quads, whereas the operators in its expressions are padded"
   (dolist (hints '(between beside))
     (let ((math (cdr (org--math-render "p ∧ q ⇒{ weaken } p" 'latex nil "pmatrix" nil hints))))
-      (should (string-match-p (regexp-quote "p \\;∧\\; q") math))
-      (should-not (string-match-p (regexp-quote "\\;⇒\\;") math)))))
+      (should (string-match-p (regexp-quote "p \\quad∧\\quad q") math))
+      (should-not (string-match-p (regexp-quote "\\quad⇒\\quad") math)))))
 
 (deftest "operators are padded alike in $…$, \\(…\\), \\[…\\], and #+begin_math, along HTML and LaTeX"
   (dolist (backend '(html latex))
     (dolist (src '("$k < r ∧ r ≤ m$" "\\(k < r ∧ r ≤ m\\)" "\\[k < r ∧ r ≤ m\\]" "#+begin_math\nk < r ∧ r ≤ m\n#+end_math"))
-      (should (string-match-p (regexp-quote "r \\;∧\\; r") (org-export-string-as src backend t))))))
+      (should (string-match-p (regexp-quote "r \\quad∧\\quad r") (org-export-string-as src backend t))))))

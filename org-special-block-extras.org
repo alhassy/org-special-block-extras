@@ -5206,8 +5206,8 @@ R_{teal:\theta} =
   </p>
   
   \begin{align*}
-  p \;\Rightarrow\; q &amp;\equiv \neg p \;\lor\; q          \tag{$\color{blue}{\text{Implication}}$} \label{Implication} \\
-  p \;\land\; q &amp;\equiv p \;\equiv\; q \;\equiv\; p \;\lor\; q  \tag{$\color{orange}{\text{Golden Rule}}$} \label{Golden Rule}
+  p \quad\Rightarrow\quad q &amp;\equiv \neg p \quad\lor\quad q          \tag{$\color{blue}{\text{Implication}}$} \label{Implication} \\
+  p \quad\land\quad q &amp;\equiv p \quad\equiv\quad q \quad\equiv\quad p \quad\lor\quad q  \tag{$\color{orange}{\text{Golden Rule}}$} \label{Golden Rule}
   \end{align*}
   
   <p>
@@ -5219,8 +5219,8 @@ R_{teal:\theta} =
   which a link, \texttt{[[Golden Rule]]}, cites. Shorthands, such as \texttt{->} below, come from the \texttt{:let} switch every block has.
   
   \begin{align*}
-  p \;\Rightarrow\; q &\equiv \neg p \;\lor\; q          \tag{$\color{blue}{\text{Implication}}$} \label{Implication} \\
-  p \;\land\; q &\equiv p \;\equiv\; q \;\equiv\; p \;\lor\; q  \tag{$\color{orange}{\text{Golden Rule}}$} \label{Golden Rule}
+  p \quad\Rightarrow\quad q &\equiv \neg p \quad\lor\quad q          \tag{$\color{blue}{\text{Implication}}$} \label{Implication} \\
+  p \quad\land\quad q &\equiv p \quad\equiv\quad q \quad\equiv\quad p \quad\lor\quad q  \tag{$\color{orange}{\text{Golden Rule}}$} \label{Golden Rule}
   \end{align*}
   
   By \eqref{Golden Rule}, conjunction is defined by equivalence and disjunction.
@@ -5719,7 +5719,7 @@ Hence, by [[Geometric]], $\Sn = {1 - r^n \over 1 - r}$ whenever $red:r ≠ 1$.
   :CUSTOM_ID: maths-spacing
   :END:
 
-  Notice how the maths stands out in these sentences: we write neither =$\;x\;$= nor =a \;∧\; b=, yet
+  Notice how the maths stands out in these sentences: we write neither =$\;x\;$= nor =a \quad∧\quad b=, yet
   read each formula apart from its prose, and each conjunction apart from the comparisons it joins.
 
   #+begin_org :ignore t :demo t
@@ -5733,13 +5733,13 @@ Hence, by [[Geometric]], $\Sn = {1 - r^n \over 1 - r}$ whenever $red:r ≠ 1$.
   #+begin_export html
   <p>
   We use \(x\) as the name of the unknown; the phrase \(∀ x • ∃ y • x \,R\, y\) says that relation \(R\)
-  is “total”. A culprit lies in \([l, r]\) when \(l ≤ k < r \;∧\; k \,𝒵\, (k+1)\), whereas a lattice's meet,
+  is “total”. A culprit lies in \([l, r]\) when \(l ≤ k < r \quad∧\quad k \,𝒵\, (k+1)\), whereas a lattice's meet,
   \(a∧b\), written tight, stays tight.
   </p>
   #+end_export
   #+begin_export latex
   We use \(x\) as the name of the unknown; the phrase \(∀ x • ∃ y • x \,R\, y\) says that relation \(R\)
-  is “total”. A culprit lies in \([l, r]\) when \(l ≤ k < r \;∧\; k \,𝒵\, (k+1)\), whereas a lattice's meet,
+  is “total”. A culprit lies in \([l, r]\) when \(l ≤ k < r \quad∧\quad k \,𝒵\, (k+1)\), whereas a lattice's meet,
   \(a∧b\), written tight, stays tight.
   #+end_export
   :end:
@@ -5751,9 +5751,9 @@ Hence, by [[Geometric]], $\Sn = {1 - r^n \over 1 - r}$ whenever $red:r ≠ 1$.
     at a line's edge. Punctuation after the maths is set apart too, which reads well: $x$, so. Display
     maths keeps its own spacing.
   + =org-math-padded-operators= ---by default =∧ ∨ ⇒ ≡= and their commands =\land \lor \Rightarrow
-    \equiv=--- are padded by a =\;= either side, when written with a space either side, in inline maths,
-    =\[…\]=, and math blocks alike, along every backend. TeX alone sets =∧= as snugly as =+=; the padding
-    lets a reader see at a glance that it binds loosest.
+    \equiv=--- are padded by =org-math-operator-padding=, a =\quad=, either side, when written with a space
+    either side, in inline maths, =\[…\]=, and math blocks alike, along every backend. TeX alone sets =∧=
+    as snugly as =+=; the padding lets a reader see at a glance that it binds loosest.
 
   Our own spacing overrides the padding: =a∧b=, written tight, stays tight; =a \,∧\, b= keeps its thin
   spaces; and an operator beside a =\quad=, an =&=, a =\\=, or a line's edge ---as a calculation's

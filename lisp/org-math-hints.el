@@ -157,6 +157,19 @@ A link within it is followed instead.</p></template>
 </script>"
   "The tip, style, and script by which a click folds a math block's hint; added to a page whose maths has hints.")
 
+(defun org--math-hint-macros ()
+  "Returns the \\defs by which a hint in HTML is a macro call, so its markup is written once per page, not per hint.
+A hint's markup is long, and MathJax holds a formula's text in a buffer of bounded size, so a calculation of many
+hints would else outgrow it; see `org-math-mathjax-max-buffer'.  Each expands to the markup that
+`org--math-hint-html-head''s script and style act on: \\osbeHint{BODY}{FOLD}, or \\osbeHintFolded, a hint;
+\\osbeBetween{BODY}, a maroon bracket's hint, and \\osbeBetweenFold or \\osbeBesideFold, the fold of one."
+  (let ((maroon (org--math-color "#800000")))
+    (list "\\def\\osbeHint#1#2{\\class{tooltip osbe-tip-hint osbe-hint}{\\class{osbe-hint-body}{#1}\\class{osbe-hint-fold}{#2}}}"
+          "\\def\\osbeHintFolded#1#2{\\class{tooltip osbe-tip-hint osbe-hint osbe-folded}{\\class{osbe-hint-body}{#1}\\class{osbe-hint-fold}{#2}}}"
+          (format "\\def\\osbeBetween#1{{\\color%s \\left[ #1 \\right.}}" maroon)
+          (format "\\def\\osbeBetweenFold{{\\color%s [\\,\\cdots\\,]}}" maroon)
+          "\\def\\osbeBesideFold{[\\,\\cdots\\,]}")))
+
 (defun org--math-hint-styled (hint between)
   "(HINT, BETWEEN) ↦ HINT as `org--math-hint-format' says; else, as the layout has it: a hint BETWEEN expressions is
 maroon, after a bracket that opens it, lest it be mistaken for maths; a hint beside its step is plain, as its column
@@ -170,13 +183,15 @@ sets it apart already.  E.g., between, “\\text{h}” ↦ “{\\color[RGB]{128,
           ;; is shown, its ⋯ level with the relation; in the hint's color, or a format of our own about a lone ⋯.  The
           ;; page's head, which serves these, the block asks for: we are within a temporary buffer, whose buffer-local
           ;; requests are lost.
+          ;; As macro calls, which `org--math-hint-macros' defines once per page, lest long proofs outgrow MathJax's buffer.
           ((and (eq org--math-backend 'html) (not (org-export-markdown-p)))
-           (format "\\class{tooltip osbe-tip-hint osbe-hint%s}{\\class{osbe-hint-body}{%s}\\class{osbe-hint-fold}{%s}}"
-                   (if org--math-hint-folded " osbe-folded" "")
-                   (string-replace "%s" hint format)
+           (format "\\%s{%s}{%s}"
+                   (if org--math-hint-folded "osbeHintFolded" "osbeHint")
+                   (if (or org--math-hint-format (not between)) (string-replace "%s" hint format)
+                     (format "\\osbeBetween{%s}" hint))
                    (cond (org--math-hint-format (string-replace "%s" "\\cdots" format))
-                         (between (format "{\\color%s [\\,\\cdots\\,]}" (org--math-color "#800000")))
-                         (t "[\\,\\cdots\\,]"))))
+                         (between "\\osbeBetweenFold")
+                         (t "\\osbeBesideFold"))))
           (t (string-replace "%s" hint format)))))
 
 (defun org--math-hints (math &optional between nested)
