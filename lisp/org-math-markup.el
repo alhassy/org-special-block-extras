@@ -375,10 +375,13 @@ MathJax keeps none within; in LaTeX, their margin notes, since maths holds no \\
 closes it.  A bare LaTeX command, such as \\ref{x}, Org also calls a fragment, yet matches not.")
 
 (defcustom org-math-inline-padding "0.2778em"
-  "The space that HTML pads inline maths by, either side, so it stands apart from its prose; a CSS length, or nil.
+  "The space that inline maths is padded by, either side, so it stands apart from its prose; a length, or nil.
 
 By default, a thick space, \\; ---5/18 em--- so we write $l \\;𝒞\\; r$ rather than $\\;l \\;𝒞\\; r\\;$ to keep it
-legible.  Display maths keeps its own spacing.  With nil, inline maths is not padded, and no CSS is added for it."
+legible.  In HTML, a page with inline maths gets CSS for it; in LaTeX, a preamble line setting TeX's own
+\\mathsurround, which TeX drops at a line's edge.  Punctuation after the maths is set apart too: $x$, so.  The
+length is read by both, so a unit they share serves, such as em.  Display maths keeps its own spacing.  With nil,
+inline maths is not padded, and nothing is added for it."
   :type '(choice (const :tag "No padding" nil) string)
   :group 'org-special-block-extras)
 
@@ -397,8 +400,10 @@ Org's LaTeX transcoder strips the delimiters, then adds its own about the result
         (funcall transcode fragment contents info)
       (let* ((open (match-string 1 value)) (math (match-string 2 value)) (close (match-string 3 value))
              (backend (if (org-export-derived-backend-p (plist-get info :back-end) 'latex) 'latex 'html))
-             (_ (when (and org-math-inline-padding (eq backend 'html) (not (org-export-markdown-p)))
-                  (org-html-head-require #'org--math-inline-html-head)))
+             (_ (when (and org-math-inline-padding (not (org-export-markdown-p)))
+                  (if (eq backend 'html) (org-html-head-require #'org--math-inline-html-head)
+                    (cl-pushnew (format "\\setlength{\\mathsurround}{%s}" org-math-inline-padding)
+                                org--latex-head-used :test #'equal))))
              (org--math-tips nil)
              (marked (concat open (org--math-markup math backend) close))
              (out (funcall transcode (org-element-put-property (org-element-copy fragment) :value marked) contents info)))
