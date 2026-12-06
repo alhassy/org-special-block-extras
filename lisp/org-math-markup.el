@@ -374,6 +374,19 @@ MathJax keeps none within; in LaTeX, their margin notes, since maths holds no \\
   "Maths with its delimiters: $…$, $$…$$, \\(…\\), or \\[…\\]; group 1 opens it, group 2 is its inside, and group 3
 closes it.  A bare LaTeX command, such as \\ref{x}, Org also calls a fragment, yet matches not.")
 
+(defcustom org-math-inline-padding "0.2778em"
+  "The space that HTML pads inline maths by, either side, so it stands apart from its prose; a CSS length, or nil.
+
+By default, a thick space, \\; ---5/18 em--- so we write $l \\;𝒞\\; r$ rather than $\\;l \\;𝒞\\; r\\;$ to keep it
+legible.  Display maths keeps its own spacing.  With nil, inline maths is not padded, and no CSS is added for it."
+  :type '(choice (const :tag "No padding" nil) string)
+  :group 'org-special-block-extras)
+
+(defun org--math-inline-html-head ()
+  "Returns the <style> that pads inline maths by `org-math-inline-padding' either side, as MathJax renders it."
+  (format "<style>\n  /* Inline maths stands apart from its prose; see org-math-inline-padding. */
+  mjx-container:not([display=\"true\"]) { padding: 0 %s; }\n</style>" org-math-inline-padding))
+
 (defun org--math-inline (transcode fragment contents info)
   "Advice around a latex-fragment's TRANSCODE, of FRAGMENT, CONTENTS, and INFO: inline maths, such as $red:x$ or
 \\(red:x\\), reads our links and Org's markup, as a math block does, its tooltips' tips following it.  Only maths:
@@ -384,6 +397,8 @@ Org's LaTeX transcoder strips the delimiters, then adds its own about the result
         (funcall transcode fragment contents info)
       (let* ((open (match-string 1 value)) (math (match-string 2 value)) (close (match-string 3 value))
              (backend (if (org-export-derived-backend-p (plist-get info :back-end) 'latex) 'latex 'html))
+             (_ (when (and org-math-inline-padding (eq backend 'html) (not (org-export-markdown-p)))
+                  (org-html-head-require #'org--math-inline-html-head)))
              (org--math-tips nil)
              (marked (concat open (org--math-markup math backend) close))
              (out (funcall transcode (org-element-put-property (org-element-copy fragment) :value marked) contents info)))
