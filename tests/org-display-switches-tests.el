@@ -1,4 +1,4 @@
-;;; org-display-switches-tests.el --- How a block is shown: :filename, :copy, :tab, :highlight  -*- lexical-binding: t; -*-
+;;; org-display-switches-tests.el --- How a block is shown: :filename, :copy, :tab, :tile, :highlight  -*- lexical-binding: t; -*-
 
 (unless (fboundp 'define-org-export-test)
   (load-file (expand-file-name "~/org-special-block-extras/tests/org-test-utils.el")))
@@ -52,6 +52,34 @@
 (deftest "a :tab block, along LaTeX, is beneath its title in bold" [switches tab]
   (should (string-match-p "\\\\textbf{Haskell}"
                           (org-export-string "#+begin_src haskell :tab Haskell\nf = 1\n#+end_src" 'latex))))
+
+;;; :tile
+
+(deftest "adjacent :tile blocks are each a titled tile, weighted, which the page's script gathers into one row" [switches tile]
+  (let ((html (org-export-string "
+#+begin_src haskell :tile t :copy nil
+f = 1
+#+end_src
+#+begin_red :tile (\"Twice as wide\" 2)
+Hi
+#+end_red")))
+    (should (equal 2 (s-count-matches "<div class=\"osbe-tile\"" html)))
+    (should (string-match-p "<div class=\"osbe-tile\" style=\"--osbe-tile-weight: 1;\">\n<div class=\"osbe-tile-title\"><strong>haskell</strong></div>" html))
+    (should (string-match-p "<div class=\"osbe-tile\" style=\"--osbe-tile-weight: 2;\">\n<div class=\"osbe-tile-title\"><strong>Twice as wide</strong></div>" html))
+    (should (string-match-p "window.osbeTiles" html))))
+
+(deftest "a :tile t block that is not a src block is untitled" [switches tile]
+  (should-not (string-match-p "<div class=\"osbe-tile-title\">" (org-export-string "
+#+begin_red :tile t
+Hi
+#+end_red"))))
+
+(deftest "a :tile block, along LaTeX, is a box titled as the tile is" [switches tile]
+  (should (string-match-p "\\\\begin{tcolorbox}\\[title={Haskell}"
+                          (org-export-string "
+#+begin_src haskell :tile Haskell
+f = 1
+#+end_src" 'latex))))
 
 ;;; :highlight
 

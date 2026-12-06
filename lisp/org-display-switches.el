@@ -1,4 +1,4 @@
-;;; org-display-switches.el --- Switches for how a block is shown: :filename, :copy, :tab, :highlight, :log  -*- lexical-binding: t; -*-
+;;; org-display-switches.el --- Switches for how a block is shown: :filename, :copy, :tab, :tile, :highlight, :log  -*- lexical-binding: t; -*-
 
 ;; Copyright (c) 2021 Musa Al-hassy
 
@@ -19,6 +19,7 @@
 ;;
 ;;     #+begin_src emacs-lisp :tangle init.el :filename t :highlight "2"   ;; Titled init.el, its 2nd line lit
 ;;     #+begin_src haskell :tab t   …   #+begin_src python :tab t           ;; One tabset of two languages
+;;     #+begin_src org :tile Org   …   #+begin_math :tile Math             ;; Two titled tiles, side by side
 ;;
 ;; Every src and example block has :copy t by default, a button copying its text in HTML; see
 ;; `org-babel-default-header-args:src'.
@@ -36,6 +37,8 @@
 (require 'org-block-export)
 (require 'org-defblock)
 (require 'org-demo)
+
+(declare-function org--box-block "org-box-block")
 
 ;;;; :filename
 
@@ -116,6 +119,19 @@ Other backends, Markdown included, have no buttons, so they get the block as eve
   "The CSS of a tabset: tabs atop a rule, the selected one raised and joined to its bordered panel, as tabs look
 everywhere; in the page's own colors, `Canvas' and translucent greys, so a dark page suits it too.")
 
+(defconst org--adjacent-runs-script "
+  function runs (cls, gather) {
+    document.querySelectorAll('.' + cls).forEach(function (t) {
+      if (t['osbe ' + cls]) return;
+      var group = [t], n = t.nextElementSibling;
+      while (n && n.classList.contains(cls)) { group.push(n); n = n.nextElementSibling; }
+      group.forEach(function (p) { p['osbe ' + cls] = true; });
+      gather(group);
+    });
+  }"
+  "The JavaScript function runs(cls, gather), which calls gather on each run of adjacent elements of class cls, once;
+`org--tab-script' makes each run a tabset, and `org--tile-script' a row of tiles.")
+
 (defconst org--tab-script
   (format "<script>
 (function () {
@@ -123,12 +139,10 @@ everywhere; in the page's own colors, `Canvas' and translucent greys, so a dark 
   window.osbeTabs = true;
   var style = document.createElement('style');
   style.textContent = %s;
-  document.head.appendChild(style);
+  document.head.appendChild(style);%s
   function tabs () {
-    document.querySelectorAll('.osbe-tab').forEach(function (t) {
-      if (t.osbeTabbed) return;
-      var group = [t], n = t.nextElementSibling;
-      while (n && n.classList.contains('osbe-tab')) { group.push(n); n = n.nextElementSibling; }
+    runs('osbe-tab', function (group) {
+      var t = group[0];
       var bar = document.createElement('div');
       bar.className = 'osbe-tabs';
       bar.setAttribute('role', 'tablist');
@@ -141,7 +155,6 @@ everywhere; in the page's own colors, `Canvas' and translucent greys, so a dark 
         });
       }
       group.forEach(function (panel, i) {
-        panel.osbeTabbed = true;
         panel.setAttribute('role', 'tabpanel');
         var title = panel.querySelector('.osbe-tab-title');
         title.style.display = 'none';
@@ -166,7 +179,7 @@ everywhere; in the page's own colors, `Canvas' and translucent greys, so a dark 
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tabs); else tabs();
 })();
-</script>" (json-encode org--tab-style))
+</script>" (json-encode org--tab-style) org--adjacent-runs-script)
   "The JavaScript that gathers each run of adjacent :tab blocks into one tabset, styled by `org--tab-style'; sans it,
 each is shown titled.")
 
@@ -184,6 +197,66 @@ In HTML, a tabset, by `org--tab-script'; elsewhere, Markdown included, each bloc
                         "%s\n#+end_export\n%s\n#+begin_export html\n</div>\n#+end_export")
                 (org--export-inline title backend) org--tab-script block)
       (format "*%s*\n%s" title block))))
+
+;;;; :tile ---a hybrid of :boxed, :tab, and #+begin_parallel
+
+(defconst org--tile-style "
+.osbe-tiles { display: flex; flex-wrap: wrap; gap: 1em; align-items: stretch; margin: 1em 0; }
+.osbe-tiles > .osbe-tile { flex: var(--osbe-tile-weight, 1) 1 0; min-width: min(18em, 100%); margin: 0; }
+.osbe-tile {
+  box-sizing: border-box; padding: 0.5em 1em; margin: 1em 0; overflow-x: auto;
+  border: 1px solid rgba(127,127,127,0.45); border-radius: 10px;
+}
+.osbe-tile-title { font-size: 1.15em; margin-bottom: 0.25em; }
+.osbe-tile pre { margin: 0.5em 0; }
+"
+  "The CSS of a row of tiles: each a bordered card, its width shared by its --osbe-tile-weight, wrapping beneath one
+another on a narrow page; in translucent greys, so a dark page suits it too.")
+
+(defconst org--tile-script
+  (format "<script>
+(function () {
+  if (window.osbeTiles) return;
+  window.osbeTiles = true;
+  var style = document.createElement('style');
+  style.textContent = %s;
+  document.head.appendChild(style);%s
+  function tiles () {
+    runs('osbe-tile', function (group) {
+      var row = document.createElement('div');
+      row.className = 'osbe-tiles';
+      group[0].parentNode.insertBefore(row, group[0]);
+      group.forEach(function (tile) { row.appendChild(tile); });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tiles); else tiles();
+})();
+</script>" (json-encode org--tile-style) org--adjacent-runs-script)
+  "The JavaScript that gathers each run of adjacent :tile blocks into one row, styled by `org--tile-style'; sans it,
+each is a card of its own, one beneath another.")
+
+(org-defswitch :tile (spec &key render contents backend)
+  "The result as one tile, titled SPEC, of the row that adjacent :tile blocks make; or SPEC is (TITLE WEIGHT), the
+tile's share of the row's width, 1 by default.  For a src block's :tile t, its language; else t is untitled.
+  #+begin_src org :tile Org  …  #+begin_math :tile (\"Math\" 2)  ⇒  one row, the second tile twice as wide
+A hybrid of :boxed, :tab, and #+begin_parallel: each block boxed beneath its title, as :boxed does; adjacent ones
+gathered, as :tab's tabset is; and set side by side, as parallel's columns are, wrapping on a narrow page.
+In HTML, by `org--tile-script'; elsewhere, Markdown included, each block is a `box' of its own, one beneath another."
+  :values (("t" "a src block's: titled by its language")
+           ("Org" "a title of your own")
+           ("(\"Org\" 2)" "a title, and twice the width of a weight-1 tile"))
+  :depth -67
+  (-let* (((title weight) (if (consp spec) spec (list spec 1)))
+          (title (if (eq title t) "" (format "%s" title)))
+          (block (funcall render contents)))
+    (if (and (eq backend 'html) (not (org-export-markdown-p)))
+        (format (concat "#+begin_export html\n<div class=\"osbe-tile\" style=\"--osbe-tile-weight: %s;\">\n%s%s\n"
+                        "#+end_export\n%s\n#+begin_export html\n</div>\n#+end_export")
+                weight
+                (if (string-empty-p title) ""
+                  (format "<div class=\"osbe-tile-title\"><strong>%s</strong></div>\n" (org--export-inline title backend)))
+                org--tile-script block)
+      (org--box-block backend block title))))
 
 ;;;; :highlight
 

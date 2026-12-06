@@ -480,11 +480,11 @@ one of `org-babel-common-header-args-w-values', such as :wrap, or of `org-babel-
 
 (defun org--src-block-switches (block switches)
   "Returns the SWITCHES of src BLOCK, each t that stands for something of the block's own made so:
-:folded t and :tab t are titled by its language; :filename t names the file it tangles to.
+:folded t, :tab t, and :tile t are titled by its language; :filename t names the file it tangles to.
 A block whose code is not exported, by :exports none or results, has no :filename, :copy, or :highlight; and
 :permalink t needs a #+name:, since a src block has no title."
   (let ((language (or (org-element-property :language block) "Code")))
-    (dolist (key '(:folded :tab))
+    (dolist (key '(:folded :tab :tile))
       (when (eq (plist-get switches key) t) (setq switches (plist-put switches key language))))
     (when (and (eq (plist-get switches :permalink) t) (not (org-element-property :name block)))
       (user-error ":permalink t names the link by the src block's #+name:, yet this %s block has none" language))
@@ -617,7 +617,7 @@ after, for the blocks of #+INCLUDE: files."
 
 ;;;; Switches on sections: org--rewrite-heading-switches
 
-(defconst org--wrapping-switches '(:folded :boxed :centered :within :tab :copy)
+(defconst org--wrapping-switches '(:folded :boxed :centered :within :tab :tile :copy)
   "The switches that wrap a section's contents in a block; so the section may not have subsections.")
 
 ;; A section and a block are two ways to say the same thing; so a heading's property drawer takes every switch.
