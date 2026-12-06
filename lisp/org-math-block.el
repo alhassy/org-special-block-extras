@@ -201,7 +201,8 @@ HINTS: WHY EACH STEP HOLDS
   “X ={ HINT } Y” states why the step holds, as in a calculational proof; so too any relation, ≤{ … }, \\equiv{ … }.
   The { hugs the relation, and a space or newline follows it; so x ={a} is no hint.  A step runs from its hint to
   the next, wherever the newlines fall, sans our writing \\\\.  A hint may span lines, shown on those lines, a blank
-  one a gap; within it, \\=\\[ … \\] is a nested calculation.  We write the line breaks between a hint's lines, so a
+  one a gap; within it, \\=\\[ … \\] is a nested calculation, and an Org list is a list: - or + is a •, 1. stays, each
+  level nests a \\quad further in, [X] is ☑, and “TERM :: WORDS” bolds TERM.  We write the line breaks between a hint's lines, so a
   line ending in a line break's space, \\\\\\=[2ex], or a line of only that, sets the space beneath it:
 
     ={ $l$ and $r$ are neighbours, so … \\\\\\=[2ex]
@@ -228,11 +229,7 @@ COMMENTS AND DEFINITIONS
 
 ALONG EACH BACKEND
 
-  HTML       MathJax typesets it, Unicode such as ∀ x ∈ ℕ included.  MathJax expands a macro, such as one our \\def
-             declares, within a buffer of 5 × 1024 characters, by default; a long calculation outgrows it, as
-             each hint adds its own markup, whence MathJax's misleading “internal buffer size exceeded; is
-             there a recursive macro call?”.  So a page whose maths needs more gets twice its longest maths;
-             `org-math-mathjax-max-buffer' fixes the size instead.
+  HTML       MathJax typesets it, Unicode such as ∀ x ∈ ℕ included.
   LaTeX      Unicode needs #+latex_compiler: lualatex and #+latex_header: \\usepackage{unicode-math};
              else, its symbols are dropped, silently.
   Markdown   A fenced math block, its definitions within, since GitHub forgets them between blocks.
@@ -249,6 +246,15 @@ ALONG EACH BACKEND
   Our own spacing overrides it: written tight, “a∧b”, say for a lattice's meet, stays tight; written with spacing of
   our own, “a \\,∧\\, b” or “a \\quad ∧ \\quad b”, keeps ours.  So does a calculation's relation, set apart by its
   \\quads already; and a hint's prose, or a sub- or superscript, is left be.
+
+TROUBLESHOOTING
+
+  “MathJax internal buffer size exceeded; is there a recursive macro call?”  Despite its words, there need be no
+  recursion at all: MathJax holds a formula's text in a buffer, of 5 × 1024 characters by default, and gives up
+  when expanding a macro ---say, one our \\def declares--- would outgrow it; a long calculation, its hints' markup
+  included, suffices.  So a page whose longest maths needs more gets twice that, by itself;
+  `org-math-mathjax-max-buffer' fixes the size instead.  A macro that truly calls itself, such as \\def\\x{\\x}, fails
+  alike, whatever the size.
 
 IN EMACS
 

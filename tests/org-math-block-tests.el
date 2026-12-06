@@ -1345,6 +1345,39 @@ See [[Second]].")))
       (should (equal (hint-at "l = k") '(nil t)))
       (should (equal (hint-at "after") '(t nil))))))
 
+;;; Lists in hints ---a hint's prose reads Org's lists, as all its markup
+
+(deftest "a hint's lines read Org's lists: bullets, numbers, nesting, checkboxes, descriptions, and hanging lines"
+  (should (equal (org--math-hint-lines "because:\n   - first\n     more of it\n     + nested\n   - second")
+                 '(("" . "because:") ("\\bullet\\ " . "first") ("\\phantom{\\bullet\\ }" . "more of it")
+                   ("\\quad\\bullet\\ " . "nested") ("\\bullet\\ " . "second"))))
+  (should (equal (org--math-hint-lines "1. one\n2) two")
+                 '(("\\text{1.}\\ " . "one") ("\\text{2)}\\ " . "two"))))
+  (should (equal (org--math-hint-lines "- [ ] todo\n- [X] done\n- [-] half")
+                 '(("\\bullet\\ " . "☐ todo") ("\\bullet\\ " . "☑ done") ("\\bullet\\ " . "◩ half"))))
+  (should (equal (org--math-hint-lines "- Leibniz :: equals for equals")
+                 '(("\\bullet\\ " . "*Leibniz*: equals for equals"))))
+  ;; A * at a line's start, unindented, is no bullet, as in Org, where it begins a heading; indented, it is one.
+  (should (equal (org--math-hint-lines "* not an item\n  * an item")
+                 '(("" . "* not an item") ("\\bullet\\ " . "an item"))))
+  ;; A line no further in than the list's bullets ends the list.
+  (should (equal (org--math-hint-lines "  - item\n  then prose")
+                 '(("\\bullet\\ " . "item") ("" . "then prose")))))
+
+(deftest "a math block's hint shows an Org list as a list, along LaTeX and HTML alike; issue: lists showed their - as is"
+  (let ((src "x\n={ because:\n   - the *first* reason\n     + nested\n   - Leibniz :: equals for equals\n }\ny"))
+    (dolist (backend '(latex html))
+      (let ((out (org--math-block backend src nil)))
+        (should (string-match-p (regexp-quote "\\text{because:}") out))
+        (should (string-match-p (regexp-quote "\\bullet\\ \\text{the $\\textbf{first}$ reason}") out))
+        (should (string-match-p (regexp-quote "\\quad\\bullet\\ \\text{nested}") out))
+        (should (string-match-p (regexp-quote "\\bullet\\ \\text{$\\textbf{Leibniz}$: equals for equals}") out))
+        (should-not (string-match-p (regexp-quote "\\text{- ") out))
+        (should-not (string-match-p "cases" out)))))
+  ;; Within a hint's nested calculation, which is maths, a description list is cases still.
+  (should (string-match-p (regexp-quote "\\begin{cases} 1 & n = 0 \\\\ n & \\text{otherwise} \\end{cases}")
+                          (org--math-block 'latex "x\n={ as\n   \\[ f(n) =\n- 1 :: n = 0\n- n :: otherwise\n   \\] }\ny" nil))))
+
 ;;; Padded operators
 
 (deftest "in maths, ∧ ∨ ⇒ ≡ written with a space either side are padded by `org-math-operator-padding'; written tight, not"
