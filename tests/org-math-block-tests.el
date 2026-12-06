@@ -301,6 +301,18 @@ x = red:y
 x[fn::the current element]
 #+end_math" 'html)))))
 
+(deftest "a page with inline maths pads it by `org-math-inline-padding' either side, in its head, once; with nil, not"
+  (let* ((org-special-block-add-html-extra t)
+         (rule "mjx-container:not([display=\"true\"]) { padding: 0 0.2778em; }")
+         (page (org-export-string-as "We want $l \\;𝒞\\; r$, and $x$ too." 'html)))
+    (should (string-match-p (regexp-quote rule) page))
+    (should (= 1 (cl-count-if (lambda (_) t) (s-match-strings-all (regexp-quote rule) page))))
+    (let ((org-math-inline-padding "1em"))
+      (should (string-match-p (regexp-quote "{ padding: 0 1em; }") (org-export-string-as "$x$" 'html))))
+    (let ((org-math-inline-padding nil))
+      (should-not (string-match-p "mjx-container" (org-export-string-as "$x$" 'html))))
+    (should-not (string-match-p "mjx-container" (org-export-string-as "No maths here." 'html)))))
+
 (define-org-call-test "a math block's tooltips' <template>s follow its display, outside the maths MathJax reads"
   :call (cl-letf (((symbol-function 'gensym) (lambda (&rest _) (make-symbol "g1"))))
           (org--math-block 'html "
