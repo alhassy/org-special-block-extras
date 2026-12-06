@@ -6081,7 +6081,7 @@ function draw() {
   | =:copy t=        | The result, with a button copying its text, in HTML; every src and example block has one by default |
   | =:tab T=         | The result as the tab =T= of the tabset that adjacent =:tab= blocks make, in HTML; =t= for a src block's language |
   | =:parallel W=    | The result as one column, of weight =W=, of the row that adjacent =:parallel= blocks make, in HTML; =t= for 1 |
-  | =:tile T=        | The result as the tile =T= of the row that adjacent =:tile= blocks make, in HTML; =("T" 2)= for twice the width |
+  | =:tile T=        | The result as the tile =T= of the row that adjacent =:tile= blocks make, in HTML; ="40% T"= for a 40% share |
   | =:highlight L=   | The lines =L=, such as ="2,4-6"=, or coderef labels, such as =(loop)=, lit up, in HTML |
   | =:log t=         | The result, as ever; and what it transpiles to, in the buffer =*Org Block Log*=; or in the file =:log FILE= |
 
@@ -6324,13 +6324,17 @@ sum(range(1, 11))
   Adjacent =:tile= blocks are one row of titled tiles, in HTML: =:tile= is a hybrid of =:boxed=,
   =:tab=, and =:parallel=. As =:boxed= does, it boxes each block beneath its title; as =:tab=
   does, it gathers adjacent blocks; and as =:parallel= does, it sets them side by side ---in
-  one row with adjacent =:parallel= blocks, too. A tile's width is its share of the row, 1 by
-  default; =:tile ("Graph" 2)= is twice as wide as its neighbours.
+  one row with adjacent =:parallel= blocks, too. A tile's width is its share of the row, written
+  =N%= before its title, 100% by default; so =:tile "40% Org"=, =:tile "30% Math"=, and
+  =:tile "30% Graph"= split a row 4 : 3 : 3. The shares never need sum to 100%: only their
+  ratios matter, so =50%= thrice is three equal tiles, as is no =N%= at all. A title opening with a
+  newline opens a new row beneath the last; so =:tile A=, =:tile B=, =:tile "\n C"=, and
+  =:tile D= make a 2×2 grid, =A= and =B= atop =C= and =D=.
   #+begin_src org :tangle no
 ,#+begin_src emacs-lisp :tile t
 (apply #'+ (number-sequence 1 10))
 ,#+end_src
-,#+begin_math :tile ("Its value, by Gauss" 2)
+,#+begin_math :tile "200% Its value, by Gauss"
 ∑_{i=1}^{10} i \;=\; \frac{10 · 11}{2} \;=\; 55
 ,#+end_math
   #+end_src
