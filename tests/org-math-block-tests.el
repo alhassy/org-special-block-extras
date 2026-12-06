@@ -43,7 +43,11 @@
 
 (deftest "in maths, Org's emphasis is LaTeX's, when its markers hug their text"
   (should (equal (org--math-markup "*f(a)* + /g/ + _h_ + (+i+) + =j= + ~k~" 'latex)
-                 "\\boldsymbol{f(a)} + \\mathit{g} + \\underline{h} + (\\cancel{i}) + \\texttt{j} + \\mathtt{k}")))
+                 "\\boldsymbol{f(a)} + \\mathit{g} + \\underline{h} + (\\cancel{i}) + \\text{j} + \\texttt{k}")))
+
+(deftest "in maths, =words= are prose, as \\\\text{…} is, and ~code~ keeps its spaces; in a hint's prose, =words= are as is"
+  (should (equal (org--math-markup "=heard l= ≠ ~heard m~" 'latex) "\\text{heard l} ≠ \\texttt{heard m}"))
+  (should (equal (org--math-markup "\\text{by =the= ~heard x~}" 'latex) "\\text{by the $\\texttt{heard x}$}")))
 
 (deftest "in a hint's prose, Org's emphasis is maths about text, $\\textbf{…}$, which MathJax reads; in $…$, maths'"
   (should (equal (org--math-markup "\\text{by *induction*, /twice/, on ~n~ and $*x*$}" 'latex)

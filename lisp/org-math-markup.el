@@ -144,12 +144,12 @@ follow the maths.  TIP is Org, or PLAIN? text, as for `org--html-tooltip'.
 
 (defconst org--math-emphasis
   '(("*" . "\\boldsymbol{%s}") ("/" . "\\mathit{%s}") ("_" . "\\underline{%s}")
-    ("+" . "\\cancel{%s}") ("=" . "\\texttt{%s}") ("~" . "\\mathtt{%s}"))
-  "Org's emphasis markers, each ↦ its LaTeX in maths.")
+    ("+" . "\\cancel{%s}") ("=" . "\\text{%s}") ("~" . "\\texttt{%s}"))
+  "Org's emphasis markers, each ↦ its LaTeX in maths: =words= are prose, \\text{words}; ~code~ is code's font.")
 
 (defconst org--math-text-emphasis
   '(("*" . "$\\textbf{%s}$") ("/" . "$\\textit{%s}$") ("_" . "$\\underline{\\text{%s}}$")
-    ("+" . "$\\cancel{\\text{%s}}$") ("=" . "$\\texttt{%s}$") ("~" . "$\\texttt{%s}$"))
+    ("+" . "$\\cancel{\\text{%s}}$") ("=" . "%s") ("~" . "$\\texttt{%s}$"))
   "Org's emphasis markers, each ↦ its LaTeX in a \\text{…}'s prose, such as a hint's, where maths' own is an error.
 Each is maths about text, $\\textbf{…}$, as MathJax reads no macro in \\text{…} sans its textmacros, yet reads $…$.")
 
