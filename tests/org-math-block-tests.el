@@ -313,6 +313,15 @@ x[fn::the current element]
       (should-not (string-match-p "mjx-container" (org-export-string-as "$x$" 'html))))
     (should-not (string-match-p "mjx-container" (org-export-string-as "No maths here." 'html)))))
 
+(deftest "a LaTeX document with inline maths pads it by `org-math-inline-padding', TeX's \\mathsurround, once; with nil, not"
+  (let ((line "\\setlength{\\mathsurround}{0.2778em}")
+        (doc (org-export-string-as "We want $l \\;𝒞\\; r$, and \\(x\\) too." 'latex)))
+    (should (string-match-p (regexp-quote (concat line "\n\\begin{document}")) doc))
+    (should (= 1 (length (s-match-strings-all (regexp-quote line) doc)))))
+  (let ((org-math-inline-padding nil))
+    (should-not (string-match-p "mathsurround" (org-export-string-as "$x$" 'latex))))
+  (should-not (string-match-p "mathsurround" (org-export-string-as "No maths here." 'latex))))
+
 (define-org-call-test "a math block's tooltips' <template>s follow its display, outside the maths MathJax reads"
   :call (cl-letf (((symbol-function 'gensym) (lambda (&rest _) (make-symbol "g1"))))
           (org--math-block 'html "

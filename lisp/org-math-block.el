@@ -229,8 +229,8 @@ ALONG EACH BACKEND
              else, its symbols are dropped, silently.
   Markdown   A fenced math block, its definitions within, since GitHub forgets them between blocks.
 
-  Inline maths, $red:x$ or \\(red:x\\), reads our links and Org's markup too.  In HTML, it is padded by a \\; either
-  side, `org-math-inline-padding', so it stands apart from its prose sans our writing $\\;x\\;$.
+  Inline maths, $red:x$ or \\(red:x\\), reads our links and Org's markup too.  In HTML and LaTeX, it is padded by a
+  \\; either side, `org-math-inline-padding', so it stands apart from its prose sans our writing $\\;x\\;$.
 
   Spacing shows precedence: in “k < r ∧ r ≤ m”, the reader should see at a glance that ∧ binds loosest, joining
   two comparisons, yet TeX sets ∧ as snugly as +.  So an operator of `org-math-padded-operators' ---∧ ∨ ⇒ ≡ by
