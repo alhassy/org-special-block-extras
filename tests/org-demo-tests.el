@@ -190,6 +190,21 @@ Untouched."
   (should (string-match-p "The Greeting :demo on line" (car (org-demo-failures)))))
 
 (provide 'org-demo-tests)
+(deftest "a demo's [[NAME]] cites a math block's tag beside it, even one itself a demo; issue: the link was unresolved" [demo math]
+  ;; A demo renders its source as a document of its own, sans the page's math blocks, which demos rewrite first.
+  (dolist (math '("#+begin_math" "#+begin_math :demo live"))
+    (let ((html (org-export-string (format "
+#+begin_org :ignore t :demo live
+By [[splits][it]].
+#+end_org
+
+%s
+a = b   teal:<<splits>>
+#+end_math" math))))
+      (should (string-search "<a href=\"#mjx-eqn%3Asplits\">it</a>" html))
+      ;; What we wrote is shown as written.
+      (should (string-search "By [[splits][it]]." html)))))
+
 ;;; org-demo-tests.el ends here
 
 (deftest "a demo's numbered gensyms are symbols still, as macros expanding a handler first called within it need" [demo]
