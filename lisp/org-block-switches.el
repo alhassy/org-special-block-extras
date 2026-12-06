@@ -617,7 +617,7 @@ after, for the blocks of #+INCLUDE: files."
 
 ;;;; Switches on sections: org--rewrite-heading-switches
 
-(defconst org--wrapping-switches '(:folded :boxed :centered :within :tab :tile :copy)
+(defconst org--wrapping-switches '(:folded :boxed :centered :within :tab :parallel :tile :copy)
   "The switches that wrap a section's contents in a block; so the section may not have subsections.")
 
 ;; A section and a block are two ways to say the same thing; so a heading's property drawer takes every switch.

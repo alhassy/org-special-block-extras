@@ -1,4 +1,4 @@
-;;; org-display-switches.el --- Switches for how a block is shown: :filename, :copy, :tab, :tile, :highlight, :log  -*- lexical-binding: t; -*-
+;;; org-display-switches.el --- Switches for how a block is shown: :filename, :copy, :tab, :parallel, :tile, :highlight, :log  -*- lexical-binding: t; -*-
 
 ;; Copyright (c) 2021 Musa Al-hassy
 
@@ -19,6 +19,7 @@
 ;;
 ;;     #+begin_src emacs-lisp :tangle init.el :filename t :highlight "2"   ;; Titled init.el, its 2nd line lit
 ;;     #+begin_src haskell :tab t   …   #+begin_src python :tab t           ;; One tabset of two languages
+;;     #+begin_src haskell :parallel t   …   #+begin_src python :parallel t ;; Two columns, side by side
 ;;     #+begin_src org :tile Org   …   #+begin_math :tile Math             ;; Two titled tiles, side by side
 ;;
 ;; Every src and example block has :copy t by default, a button copying its text in HTML; see
@@ -130,7 +131,7 @@ everywhere; in the page's own colors, `Canvas' and translucent greys, so a dark 
     });
   }"
   "The JavaScript function runs(cls, gather), which calls gather on each run of adjacent elements of class cls, once;
-`org--tab-script' makes each run a tabset, and `org--tile-script' a row of tiles.")
+`org--tab-script' makes each run a tabset, and `org--columns-script' a row of columns.")
 
 (defconst org--tab-script
   (format "<script>
@@ -198,11 +199,11 @@ In HTML, a tabset, by `org--tab-script'; elsewhere, Markdown included, each bloc
                 (org--export-inline title backend) org--tab-script block)
       (format "*%s*\n%s" title block))))
 
-;;;; :tile ---a hybrid of :boxed, :tab, and #+begin_parallel
+;;;; :parallel and :tile ---adjacent blocks, side by side
 
-(defconst org--tile-style "
-.osbe-tiles { display: flex; flex-wrap: wrap; gap: 1em; align-items: stretch; margin: 1em 0; }
-.osbe-tiles > .osbe-tile { flex: var(--osbe-tile-weight, 1) 1 0; min-width: min(18em, 100%); margin: 0; }
+(defconst org--columns-style "
+.osbe-columns { display: flex; flex-wrap: wrap; gap: 1em; align-items: stretch; margin: 1em 0; }
+.osbe-columns > .osbe-column { flex: var(--osbe-column-weight, 1) 1 0; min-width: min(18em, 100%); margin: 0; }
 .osbe-tile {
   box-sizing: border-box; padding: 0.5em 1em; margin: 1em 0; overflow-x: auto;
   border: 1px solid rgba(127,127,127,0.45); border-radius: 10px;
@@ -210,38 +211,57 @@ In HTML, a tabset, by `org--tab-script'; elsewhere, Markdown included, each bloc
 .osbe-tile-title { font-size: 1.15em; margin-bottom: 0.25em; }
 .osbe-tile pre { margin: 0.5em 0; }
 "
-  "The CSS of a row of tiles: each a bordered card, its width shared by its --osbe-tile-weight, wrapping beneath one
-another on a narrow page; in translucent greys, so a dark page suits it too.")
+  "The CSS of a row of columns: each its --osbe-column-weight's share of the width, wrapping beneath one another on
+a narrow page; a tile's a bordered card, in translucent greys, so a dark page suits it too.")
 
-(defconst org--tile-script
+(defconst org--columns-script
   (format "<script>
 (function () {
-  if (window.osbeTiles) return;
-  window.osbeTiles = true;
+  if (window.osbeColumns) return;
+  window.osbeColumns = true;
   var style = document.createElement('style');
   style.textContent = %s;
   document.head.appendChild(style);%s
-  function tiles () {
-    runs('osbe-tile', function (group) {
+  function columns () {
+    runs('osbe-column', function (group) {
       var row = document.createElement('div');
-      row.className = 'osbe-tiles';
+      row.className = 'osbe-columns';
       group[0].parentNode.insertBefore(row, group[0]);
-      group.forEach(function (tile) { row.appendChild(tile); });
+      group.forEach(function (column) { row.appendChild(column); });
     });
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tiles); else tiles();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', columns); else columns();
 })();
-</script>" (json-encode org--tile-style) org--adjacent-runs-script)
-  "The JavaScript that gathers each run of adjacent :tile blocks into one row, styled by `org--tile-style'; sans it,
-each is a card of its own, one beneath another.")
+</script>" (json-encode org--columns-style) org--adjacent-runs-script)
+  "The JavaScript that gathers each run of adjacent :parallel and :tile blocks into one row, styled by
+`org--columns-style'; sans it, each is shown in turn, one beneath another.")
+
+(defun org--column (weight class heading block)
+  "Returns BLOCK, an Org rendering, as an HTML column of the given WEIGHT, its div of CLASS opening with HEADING's HTML."
+  (format (concat "#+begin_export html\n<div class=\"%s\" style=\"--osbe-column-weight: %s;\">\n%s%s\n"
+                  "#+end_export\n%s\n#+begin_export html\n</div>\n#+end_export")
+          class weight heading org--columns-script block))
+
+(org-defswitch :parallel (weight &key render contents backend)
+  "The result as one column of the row that adjacent :parallel blocks make, its share of the row's width WEIGHT;
+:parallel t is a weight of 1.  As the parallel block sets one block's parts side by side, this sets whole blocks.
+  #+begin_src haskell :parallel t  …  #+begin_src python :parallel 2  ⇒  one row, the second twice as wide
+In HTML, by `org--columns-script', wrapping beneath one another on a narrow page; elsewhere, each in turn."
+  :values (("t" "a column, as wide as each weight-1 neighbour")
+           ("2" "twice as wide as a weight-1 neighbour"))
+  :depth -68
+  (let ((block (funcall render contents)))
+    (if (and (eq backend 'html) (not (org-export-markdown-p)))
+        (org--column (if (eq weight t) 1 weight) "osbe-column" "" block)
+      block)))
 
 (org-defswitch :tile (spec &key render contents backend)
   "The result as one tile, titled SPEC, of the row that adjacent :tile blocks make; or SPEC is (TITLE WEIGHT), the
 tile's share of the row's width, 1 by default.  For a src block's :tile t, its language; else t is untitled.
   #+begin_src org :tile Org  …  #+begin_math :tile (\"Math\" 2)  ⇒  one row, the second tile twice as wide
-A hybrid of :boxed, :tab, and #+begin_parallel: each block boxed beneath its title, as :boxed does; adjacent ones
-gathered, as :tab's tabset is; and set side by side, as parallel's columns are, wrapping on a narrow page.
-In HTML, by `org--tile-script'; elsewhere, Markdown included, each block is a `box' of its own, one beneath another."
+A hybrid of :boxed, :tab, and :parallel: each block boxed beneath its title, as :boxed does; adjacent ones gathered,
+as :tab's tabset is; and set side by side, as :parallel's columns are ---alongside them, too, when adjacent.
+In HTML, by `org--columns-script'; elsewhere, Markdown included, each block is a `box' of its own, one beneath another."
   :values (("t" "a src block's: titled by its language")
            ("Org" "a title of your own")
            ("(\"Org\" 2)" "a title, and twice the width of a weight-1 tile"))
@@ -250,12 +270,11 @@ In HTML, by `org--tile-script'; elsewhere, Markdown included, each block is a `b
           (title (if (eq title t) "" (format "%s" title)))
           (block (funcall render contents)))
     (if (and (eq backend 'html) (not (org-export-markdown-p)))
-        (format (concat "#+begin_export html\n<div class=\"osbe-tile\" style=\"--osbe-tile-weight: %s;\">\n%s%s\n"
-                        "#+end_export\n%s\n#+begin_export html\n</div>\n#+end_export")
-                weight
-                (if (string-empty-p title) ""
-                  (format "<div class=\"osbe-tile-title\"><strong>%s</strong></div>\n" (org--export-inline title backend)))
-                org--tile-script block)
+        (org--column weight "osbe-column osbe-tile"
+                     (if (string-empty-p title) ""
+                       (format "<div class=\"osbe-tile-title\"><strong>%s</strong></div>\n"
+                               (org--export-inline title backend)))
+                     block)
       (org--box-block backend block title))))
 
 ;;;; :highlight

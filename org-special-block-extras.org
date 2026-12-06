@@ -6080,6 +6080,7 @@ function draw() {
   | =:filename F=    | The result, beneath its file name =F=; for a src block, =t= is the file it =:tangle=-s to |
   | =:copy t=        | The result, with a button copying its text, in HTML; every src and example block has one by default |
   | =:tab T=         | The result as the tab =T= of the tabset that adjacent =:tab= blocks make, in HTML; =t= for a src block's language |
+  | =:parallel W=    | The result as one column, of weight =W=, of the row that adjacent =:parallel= blocks make, in HTML; =t= for 1 |
   | =:tile T=        | The result as the tile =T= of the row that adjacent =:tile= blocks make, in HTML; =("T" 2)= for twice the width |
   | =:highlight L=   | The lines =L=, such as ="2,4-6"=, or coderef labels, such as =(loop)=, lit up, in HTML |
   | =:log t=         | The result, as ever; and what it transpiles to, in the buffer =*Org Block Log*=; or in the file =:log FILE= |
@@ -6180,9 +6181,10 @@ Recall that p -> q.
   + =:noexport t=, a =:when= whose form is nil, a =:backend= we export along none of, or
     =:tags= that =#+exclude_tags:= names, axes the whole subtree, heading included.
   + =:let= substitutes throughout the subtree, its blocks included.
-  + =:folded=, =:boxed=, =:centered=, =:within=, =:copy=, =:tab=, and =:tile= wrap the contents, which
-    then may not have subsections, as no block can hold a heading; =:folded t= is titled by the
-    heading, adjacent sections' =:tab= make one tabset, and their =:tile= one row.
+  + =:folded=, =:boxed=, =:centered=, =:within=, =:copy=, =:tab=, =:parallel=, and =:tile= wrap the
+    contents, which then may not have subsections, as no block can hold a heading; =:folded t= is
+    titled by the heading, adjacent sections' =:tab= make one tabset, and their =:parallel= or
+    =:tile= one row.
   + =:filename= sits atop the contents; =:permalink= puts its 🔗 beside the heading; and =:log=
     logs the section's rendering. Only =:highlight= has nothing to do, as a section has no lines.
   + =:verbatim t= shows the section as written, heading included, as Org source; and =:demo t=
@@ -6253,7 +6255,7 @@ Most students guess =2N=; ask for a counterexample.
 
   Why not =:wrap=? Babel has it already, for a block's results; see [[#why-not-babel-names][Why not Babel's names?]]
 
-*** Code: =:filename=, =:copy=, =:highlight=, =:tab=, =:tile=
+*** Code: =:filename=, =:copy=, =:highlight=, =:tab=, =:parallel=, =:tile=
 
   Literate configurations name the file each block tangles to; =:filename t= shows it atop
   the block, from its =:tangle=, as inherited. Then =#+PROPERTY: header-args:emacs-lisp
@@ -6305,12 +6307,25 @@ sum(range(1, 11))
   Elsewhere ---LaTeX, Markdown, or a page sans JavaScript--- each block appears in turn,
   beneath its title.
 
-  Tabs show one block at a time; to compare blocks, we see them all at once. Adjacent =:tile=
-  blocks are one row of titled tiles, in HTML: =:tile= is a hybrid of =:boxed=, =:tab=, and
-  =#+begin_parallel=. As =:boxed= does, it boxes each block beneath its title; as =:tab= does,
-  it gathers adjacent blocks, sans a block wrapping them; and as =parallel= does, it sets them
-  side by side, wrapping beneath one another on a narrow page. A tile's width is its share of
-  the row, 1 by default; =:tile ("Graph" 2)= is twice as wide as its neighbours.
+  Tabs show one block at a time; to compare blocks, we see them all at once. Adjacent
+  =:parallel= blocks are one row of columns, in HTML, wrapping beneath one another on a narrow
+  page. Whereas =#+begin_parallel= splits one block's contents at =#+columnbreak:=, =:parallel=
+  sets whole blocks side by side, sans a block wrapping them, as =:tab= gathers its tabs. Each
+  column's width is its share of the row: =:parallel t= is a share of 1, =:parallel 2= twice that.
+  #+begin_src org :tangle no
+,#+begin_src haskell :parallel t
+sum [1 .. 10]
+,#+end_src
+,#+begin_src python :parallel t
+sum(range(1, 11))
+,#+end_src
+  #+end_src
+
+  Adjacent =:tile= blocks are one row of titled tiles, in HTML: =:tile= is a hybrid of =:boxed=,
+  =:tab=, and =:parallel=. As =:boxed= does, it boxes each block beneath its title; as =:tab=
+  does, it gathers adjacent blocks; and as =:parallel= does, it sets them side by side ---in
+  one row with adjacent =:parallel= blocks, too. A tile's width is its share of the row, 1 by
+  default; =:tile ("Graph" 2)= is twice as wide as its neighbours.
   #+begin_src org :tangle no
 ,#+begin_src emacs-lisp :tile t
 (apply #'+ (number-sequence 1 10))
@@ -6319,8 +6334,8 @@ sum(range(1, 11))
 ∑_{i=1}^{10} i \;=\; \frac{10 · 11}{2} \;=\; 55
 ,#+end_math
   #+end_src
-  Elsewhere ---LaTeX, Markdown, or a page sans JavaScript--- each block is a [[doc:org--box-block][box]] of its
-  own, titled as its tile is, one beneath another.
+  Elsewhere ---LaTeX, Markdown, or a page sans JavaScript--- each =:parallel= block appears in
+  turn, and each =:tile= block is a [[doc:org--box-block][box]] of its own, titled as its tile is.
 
 *** What does a block transpile to?: =:log=
 

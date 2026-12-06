@@ -1,4 +1,4 @@
-;;; org-display-switches-tests.el --- How a block is shown: :filename, :copy, :tab, :tile, :highlight  -*- lexical-binding: t; -*-
+;;; org-display-switches-tests.el --- How a block is shown: :filename, :copy, :tab, :parallel, :tile, :highlight  -*- lexical-binding: t; -*-
 
 (unless (fboundp 'define-org-export-test)
   (load-file (expand-file-name "~/org-special-block-extras/tests/org-test-utils.el")))
@@ -53,6 +53,30 @@
   (should (string-match-p "\\\\textbf{Haskell}"
                           (org-export-string "#+begin_src haskell :tab Haskell\nf = 1\n#+end_src" 'latex))))
 
+;;; :parallel
+
+(deftest "adjacent :parallel blocks are each a weighted column, which the page's script gathers into one row" [switches parallel]
+  (let ((html (org-export-string "
+#+begin_src haskell :parallel t :copy nil
+f = 1
+#+end_src
+#+begin_red :parallel 2
+Hi
+#+end_red")))
+    (should (string-match-p "<div class=\"osbe-column\" style=\"--osbe-column-weight: 1;\">\n<script>" html))
+    (should (string-match-p "<div class=\"osbe-column\" style=\"--osbe-column-weight: 2;\">\n<script>" html))
+    (should (string-match-p "window.osbeColumns" html))))
+
+(deftest "a :parallel block, along LaTeX, is the block alone, in turn" [switches parallel]
+  (should (equal (org-export-string "
+#+begin_src haskell :parallel t
+f = 1
+#+end_src" 'latex)
+                 (org-export-string "
+#+begin_src haskell
+f = 1
+#+end_src" 'latex))))
+
 ;;; :tile
 
 (deftest "adjacent :tile blocks are each a titled tile, weighted, which the page's script gathers into one row" [switches tile]
@@ -63,10 +87,10 @@ f = 1
 #+begin_red :tile (\"Twice as wide\" 2)
 Hi
 #+end_red")))
-    (should (equal 2 (s-count-matches "<div class=\"osbe-tile\"" html)))
-    (should (string-match-p "<div class=\"osbe-tile\" style=\"--osbe-tile-weight: 1;\">\n<div class=\"osbe-tile-title\"><strong>haskell</strong></div>" html))
-    (should (string-match-p "<div class=\"osbe-tile\" style=\"--osbe-tile-weight: 2;\">\n<div class=\"osbe-tile-title\"><strong>Twice as wide</strong></div>" html))
-    (should (string-match-p "window.osbeTiles" html))))
+    (should (equal 2 (s-count-matches "<div class=\"osbe-column osbe-tile\"" html)))
+    (should (string-match-p "<div class=\"osbe-column osbe-tile\" style=\"--osbe-column-weight: 1;\">\n<div class=\"osbe-tile-title\"><strong>haskell</strong></div>" html))
+    (should (string-match-p "<div class=\"osbe-column osbe-tile\" style=\"--osbe-column-weight: 2;\">\n<div class=\"osbe-tile-title\"><strong>Twice as wide</strong></div>" html))
+    (should (string-match-p "window.osbeColumns" html))))
 
 (deftest "a :tile t block that is not a src block is untitled" [switches tile]
   (should-not (string-match-p "<div class=\"osbe-tile-title\">" (org-export-string "
