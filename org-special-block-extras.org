@@ -6338,8 +6338,12 @@ sum(range(1, 11))
 ∑_{i=1}^{10} i \;=\; \frac{10 · 11}{2} \;=\; 55
 ,#+end_math
   #+end_src
-  Elsewhere ---LaTeX, Markdown, or a page sans JavaScript--- each =:parallel= block appears in
-  turn, and each =:tile= block is a [[doc:org--box-block][box]] of its own, titled as its tile is.
+  We gather each run as we export, not in the browser: blocks are adjacent when only blank
+  lines are between them, so a paragraph between two parts their runs. Hence a row needs no
+  JavaScript, and LaTeX sets one too: each column a =minipage=, as wide as its share of the row,
+  less ~org-column-separation~ between columns. A =minipage= never breaks across pages, so a
+  column taller than a page overflows it; so we keep tall blocks out of rows, there. In Markdown,
+  each =:parallel= block appears in turn, and each =:tile= block is a [[doc:org--box-block][box]] of its own.
 
 *** What does a block transpile to?: =:log=
 

@@ -42,9 +42,12 @@
 
 ;;; :tab
 
-(deftest "adjacent :tab blocks are each a titled tab, which the page's script gathers into one tabset" [switches tab]
+(deftest "adjacent :tab blocks are each a titled tab, gathered into one tabset as we export; the script clicks it" [switches tab]
   (let ((html (org-export-string "#+begin_src haskell :tab t :copy nil\nf = 1\n#+end_src\n#+begin_src python :tab Python3 :copy nil\nf = 1\n#+end_src")))
     (should (equal 2 (s-count-matches "<div class=\"osbe-tab\">" html)))
+    (should (equal 1 (s-count-matches "<div class=\"osbe-tabset\">" html)))
+    (should (equal 1 (s-count-matches "window.osbeTabs = true" html)))
+    (should-not (string-match-p "osbe:" html))
     (should (string-match-p "<div class=\"osbe-tab-title\"><strong>haskell</strong></div>" html))
     (should (string-match-p "<div class=\"osbe-tab-title\"><strong>Python3</strong></div>" html))
     (should (string-match-p "window.osbeTabs" html))))
@@ -55,7 +58,7 @@
 
 ;;; :parallel
 
-(deftest "adjacent :parallel blocks are each a weighted column, which the page's script gathers into one row" [switches parallel]
+(deftest "adjacent :parallel blocks are each a weighted column, gathered into one row as we export" [switches parallel]
   (let ((html (org-export-string "
 #+begin_src haskell :parallel t :copy nil
 f = 1
@@ -63,23 +66,61 @@ f = 1
 #+begin_red :parallel 2
 Hi
 #+end_red")))
-    (should (string-match-p "<div class=\"osbe-column\" style=\"--osbe-column-weight: 1;\">\n<script>" html))
-    (should (string-match-p "<div class=\"osbe-column\" style=\"--osbe-column-weight: 2;\">\n<script>" html))
-    (should (string-match-p "window.osbeColumns" html))))
+    (should (string-match-p "<div class=\"osbe-columns\" style=\"--osbe-row-columns: 2;\">\n<div class=\"osbe-column\" style=\"--osbe-column-weight: 1;\">" html))
+    (should (string-match-p "<div class=\"osbe-column\" style=\"--osbe-column-weight: 2;\">" html))
+    (should-not (string-match-p "<script" html))))
 
-(deftest "a :parallel block, along LaTeX, is the block alone, in turn" [switches parallel]
-  (should (equal (org-export-string "
+(deftest "a paragraph between :parallel blocks parts their runs; blank lines do not" [switches parallel]
+  (let ((html (org-export-string "
+#+begin_red :parallel t
+A
+#+end_red
+
+#+begin_red :parallel t
+B
+#+end_red
+
+Between.
+
+#+begin_red :parallel t
+C
+#+end_red")))
+    (should (equal 2 (s-count-matches "<div class=\"osbe-columns\"" html)))
+    (should (string-match-p "--osbe-row-columns: 2;" html))
+    (should (string-match-p "--osbe-row-columns: 1;" html))))
+
+(deftest "`org--runs' nests: a column's own columns make a run of their own" [switches parallel]
+  (should (equal (mapcar (lambda (run) (cons (car run) (length (cdr run))))
+                         (org--runs "<!--osbe:column 1 same-->
+<!--osbe:column 1 same-->
+<!--osbe:/column-->
+<!--osbe:column 1 same-->
+<!--osbe:/column-->
+<!--osbe:/column-->
+<!--osbe:column 1 same-->
+<!--osbe:/column-->
+<!--osbe:tab-->
+<!--osbe:/tab-->"))
+                 ;; Newest first: the tab's run, the outer pair's, and the inner pair's, closed with its parent.
+                 '(("tab" . 1) ("column" . 2) ("column" . 2)))))
+
+(deftest "adjacent :parallel blocks, along LaTeX, are minipages side by side, each its share of the row" [switches parallel]
+  (let ((latex (org-export-string "
 #+begin_src haskell :parallel t
 f = 1
-#+end_src" 'latex)
-                 (org-export-string "
-#+begin_src haskell
+#+end_src
+
+#+begin_src python :parallel 2
 f = 1
-#+end_src" 'latex))))
+#+end_src" 'latex)))
+    (should (string-match-p (regexp-quote "\\par\\noindent\\begin{minipage}[t]{0.327\\linewidth}") latex))
+    (should (string-match-p (regexp-quote "\\end{minipage}\\hfill%\n\\begin{minipage}[t]{0.653\\linewidth}") latex))
+    (should (string-match-p (regexp-quote "\\end{minipage}\\par\\medskip") latex))
+    (should-not (string-match-p "osbe:" latex))))
 
 ;;; :tile
 
-(deftest "adjacent :tile blocks are each a titled tile, weighted, which the page's script gathers into one row" [switches tile]
+(deftest "adjacent :tile blocks are each a titled tile, weighted, gathered into one row as we export" [switches tile]
   (let ((html (org-export-string "
 #+begin_src haskell :tile t :copy nil
 f = 1
@@ -90,7 +131,7 @@ Hi
     (should (equal 2 (s-count-matches "<div class=\"osbe-column osbe-tile\"" html)))
     (should (string-match-p "<div class=\"osbe-column osbe-tile\" style=\"--osbe-column-weight: 1;\">\n<div class=\"osbe-tile-title\"><strong>haskell</strong></div>" html))
     (should (string-match-p "<div class=\"osbe-column osbe-tile\" style=\"--osbe-column-weight: 2;\">\n<div class=\"osbe-tile-title\"><strong>Twice as wide</strong></div>" html))
-    (should (string-match-p "window.osbeColumns" html))))
+    (should (string-match-p "<div class=\"osbe-columns\" style=\"--osbe-row-columns: 2;\">" html))))
 
 (deftest "a :tile title opening with a newline opens a new row, its title trimmed" [switches tile]
   (let ((html (org-export-string "
@@ -101,10 +142,11 @@ Hi
 Hi
 #+end_red")))
     (should (string-match-p "<div class=\"osbe-column osbe-tile\" style=\"--osbe-column-weight: 1;\">" html))
-    (should (string-match-p "<div class=\"osbe-column osbe-tile osbe-row-start\" style=\"--osbe-column-weight: 2;\">\n<div class=\"osbe-tile-title\"><strong>C</strong></div>" html))))
+    (should (string-match-p "<div class=\"osbe-column osbe-tile osbe-row-start\" style=\"--osbe-column-weight: 2;\">\n<div class=\"osbe-tile-title\"><strong>C</strong></div>" html))
+    (should (equal 2 (s-count-matches "<div class=\"osbe-columns\" style=\"--osbe-row-columns: 1;\">" html)))))
 
 (deftest "a row of many tiles widens past a narrow text column, up to the window; issue: Org's 60em squeezed three" [switches tile]
-  ;; The script counts each row's columns; the style widens a row to 30em a column, past its column's 100%, ≤ 96vw.
+  ;; The export counts each row's columns; the style widens a row to 30em a column, past its column's 100%, ≤ 96vw.
   (let ((html (org-export-string "
 #+begin_red :tile A
 Hi
@@ -112,7 +154,7 @@ Hi
 #+begin_red :tile B
 Hi
 #+end_red")))
-    (should (string-match-p (regexp-quote "row.style.setProperty('--osbe-row-columns', row.children.length)") html))
+    (should (string-match-p (regexp-quote "--osbe-row-columns: 2;") html))
     (should (string-match-p (regexp-quote "max(100%, min(96vw, calc(var(--osbe-row-columns, 1) * 30em)))") html))
     (should (string-match-p (regexp-quote "calc((100% - var(--osbe-row-width)) / 2)") html))))
 
@@ -143,8 +185,8 @@ Hi
 Hi
 #+end_red"))))
 
-(deftest "a :tile block, along LaTeX, is a box titled as the tile is" [switches tile]
-  (should (string-match-p "\\\\begin{tcolorbox}\\[title={Haskell}"
+(deftest "a :tile block, along LaTeX, is a box titled as the tile is, in a minipage" [switches tile]
+  (should (string-match-p "\\\\begin{minipage}\\[t\\]{1.000\\\\linewidth}\n\\\\colorlet[^\n]*\\\\begin{tcolorbox}\\[title={Haskell}"
                           (org-export-string "
 #+begin_src haskell :tile Haskell
 f = 1
