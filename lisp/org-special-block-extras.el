@@ -414,6 +414,8 @@ HTML exports carry our tooltips' CSS and JS, inlined; see `org-special-block-add
         (advice-add 'org-html-example-block :around #'org--highlight-src-block)
         (advice-add 'org-export-format-code :around #'org--highlight-code-line)
         (add-hook 'org-export-filter-final-output-functions #'org--coderef-script)
+        ;; Adjacent :parallel, :tile, and :tab blocks, gathered into rows and tabsets, wherever their blocks came from.
+        (add-hook 'org-export-filter-final-output-functions #'org--gather-runs)
         (advice-add 'org-html-footnote-reference :around #'org--footnote-as-tooltip)
         ;; In HTML, <<X>> is a permalink #X to itself; <<<X>>> keeps Org's look, yet is #X too.
         (advice-add 'org-html--reference :around #'org--target-readable-reference)
@@ -497,6 +499,7 @@ HTML exports carry our tooltips' CSS and JS, inlined; see `org-special-block-add
     (advice-remove 'org-html-example-block #'org--highlight-src-block)
     (advice-remove 'org-export-format-code #'org--highlight-code-line)
     (remove-hook 'org-export-filter-final-output-functions #'org--coderef-script)
+    (remove-hook 'org-export-filter-final-output-functions #'org--gather-runs)
     (advice-remove 'org-fontify-meta-lines-and-blocks #'osbe--fontify-blocks-as-org)
     (advice-remove 'org-remove-font-lock-display-properties #'org--undisplay)
     (advice-remove 'org--latex-preview-region #'org--math-preview-region)

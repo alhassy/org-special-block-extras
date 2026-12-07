@@ -120,19 +120,6 @@ Other backends, Markdown included, have no buttons, so they get the block as eve
   "The CSS of a tabset: tabs atop a rule, the selected one raised and joined to its bordered panel, as tabs look
 everywhere; in the page's own colors, `Canvas' and translucent greys, so a dark page suits it too.")
 
-(defconst org--adjacent-runs-script "
-  function runs (cls, gather) {
-    document.querySelectorAll('.' + cls).forEach(function (t) {
-      if (t['osbe ' + cls]) return;
-      var group = [t], n = t.nextElementSibling;
-      while (n && n.classList.contains(cls)) { group.push(n); n = n.nextElementSibling; }
-      group.forEach(function (p) { p['osbe ' + cls] = true; });
-      gather(group);
-    });
-  }"
-  "The JavaScript function runs(cls, gather), which calls gather on each run of adjacent elements of class cls, once;
-`org--tab-script' makes each run a tabset, and `org--columns-script' a row of columns.")
-
 (defconst org--tab-script
   (format "<script>
 (function () {
@@ -140,14 +127,16 @@ everywhere; in the page's own colors, `Canvas' and translucent greys, so a dark 
   window.osbeTabs = true;
   var style = document.createElement('style');
   style.textContent = %s;
-  document.head.appendChild(style);%s
+  document.head.appendChild(style);
   function tabs () {
-    runs('osbe-tab', function (group) {
-      var t = group[0];
+    document.querySelectorAll('.osbe-tabset').forEach(function (set) {
+      if (set.osbeTabbed) return;
+      set.osbeTabbed = true;
+      var group = Array.prototype.filter.call(set.children, function (c) { return c.classList.contains('osbe-tab'); });
       var bar = document.createElement('div');
       bar.className = 'osbe-tabs';
       bar.setAttribute('role', 'tablist');
-      t.parentNode.insertBefore(bar, t);
+      set.insertBefore(bar, set.firstChild);
       function select (i) {
         group.forEach(function (p, j) {
           p.hidden = i !== j;
@@ -180,23 +169,40 @@ everywhere; in the page's own colors, `Canvas' and translucent greys, so a dark 
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tabs); else tabs();
 })();
-</script>" (json-encode org--tab-style) org--adjacent-runs-script)
-  "The JavaScript that gathers each run of adjacent :tab blocks into one tabset, styled by `org--tab-style'; sans it,
-each is shown titled.")
+</script>" (json-encode org--tab-style))
+  "The JavaScript that makes each .osbe-tabset, a run of adjacent :tab blocks as `org--gather-runs' wraps it, one
+tabset, styled by `org--tab-style'; sans it, each tab is shown titled, one beneath another.")
+
+(defun org--run-member (kind block backend &optional data class heading)
+  "Returns BLOCK, an Org rendering, marked as a member of a run of KIND, column or tab, for `org--gather-runs': in
+HTML, a div of CLASS opening with HEADING's HTML; in LaTeX, the block alone.  DATA, for a column, is its weight and
+whether it opens a new row; e.g., \"0.4 row\" or \"1 same\"."
+  (let ((open (format "osbe:%s%s" kind (if data (concat " " data) "")))
+        (close (format "osbe:/%s" kind)))
+    (pcase backend
+      ('html (format (concat "#+begin_export html\n<!--%s-->\n<div class=\"%s\"%s>\n%s#+end_export\n%s\n"
+                             "#+begin_export html\n</div>\n<!--%s-->\n#+end_export")
+                     open class (if (equal kind "column") (format " style=\"--osbe-column-weight: %s;\"" (car (split-string data)))
+                                  "")
+                     heading block close))
+      ('latex (format "#+begin_export latex\n%%%s\n#+end_export\n%s\n#+begin_export latex\n%%%s\n#+end_export"
+                      open block close))
+      (_ block))))
 
 (org-defswitch :tab (title &key render contents backend)
   "The result as one tab, TITLE, of the tabset that adjacent :tab blocks make; for a src block's :tab t, its language.
   #+begin_src haskell :tab t  …  #+begin_src python :tab t  ⇒  one tabset, Haskell and Python
-In HTML, a tabset, by `org--tab-script'; elsewhere, Markdown included, each block beneath its TITLE in bold."
+In HTML, a tabset: `org--gather-runs' gathers the run as we export, and `org--tab-script' makes it clickable;
+elsewhere, Markdown included, each block beneath its TITLE in bold."
   :values (("t" "a src block's: titled by its language")
            ("Haskell" "a title of your own"))
   :depth -65
   (let ((block (funcall render contents))
         (title (format "%s" title)))
     (if (and (eq backend 'html) (not (org-export-markdown-p)))
-        (format (concat "#+begin_export html\n<div class=\"osbe-tab\">\n<div class=\"osbe-tab-title\"><strong>%s</strong></div>\n"
-                        "%s\n#+end_export\n%s\n#+begin_export html\n</div>\n#+end_export")
-                (org--export-inline title backend) org--tab-script block)
+        (org--run-member "tab" block backend nil "osbe-tab"
+                         (format "<div class=\"osbe-tab-title\"><strong>%s</strong></div>\n"
+                                 (org--export-inline title backend)))
       (format "*%s*\n%s" title block))))
 
 ;;;; :parallel and :tile ---adjacent blocks, side by side
@@ -217,58 +223,138 @@ In HTML, a tabset, by `org--tab-script'; elsewhere, Markdown included, each bloc
 "
   "The CSS of a row of columns: each its --osbe-column-weight's share of the width, wrapping beneath one another on
 a narrow page; a tile's a bordered card, in translucent greys, so a dark page suits it too.  A row of many columns,
---osbe-row-columns as `org--columns-script' counts them, would squeeze each below 30em in a narrow text column, as
+--osbe-row-columns as `org--gather-runs' counts them, would squeeze each below 30em in a narrow text column, as
 Org's own 60em one is; so it widens past that column, up to 96vw, centred upon it, while a row that fits is as wide
 as its column, no wider.")
 
-(defconst org--columns-script
-  (format "<script>
-(function () {
-  if (window.osbeColumns) return;
-  window.osbeColumns = true;
-  var style = document.createElement('style');
-  style.textContent = %s;
-  document.head.appendChild(style);%s
-  function columns () {
-    runs('osbe-column', function (group) {
-      var row, at = group[0];
-      group.forEach(function (column, i) {
-        if (i === 0 || column.classList.contains('osbe-row-start')) {
-          row = document.createElement('div');
-          row.className = 'osbe-columns';
-          at.parentNode.insertBefore(row, at);
-        }
-        at = column.nextElementSibling;
-        row.appendChild(column);
-        row.style.setProperty('--osbe-row-columns', row.children.length);
-      });
-    });
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', columns); else columns();
-})();
-</script>" (json-encode org--columns-style) org--adjacent-runs-script)
-  "The JavaScript that gathers each run of adjacent :parallel and :tile blocks into one row, styled by
-`org--columns-style', or into rows, one beneath another, each opening at a column of class osbe-row-start; sans it,
-each is shown in turn, one beneath another.")
+(defcustom org-column-separation 0.02
+  "In LaTeX, the space between adjacent :parallel or :tile columns of a row, as a fraction of \\linewidth."
+  :type 'number
+  :group 'org-special-block-extras)
 
-(defun org--column (weight class heading block)
-  "Returns BLOCK, an Org rendering, as an HTML column of the given WEIGHT, its div of CLASS opening with HEADING's HTML."
-  (format (concat "#+begin_export html\n<div class=\"%s\" style=\"--osbe-column-weight: %s;\">\n%s%s\n"
-                  "#+end_export\n%s\n#+begin_export html\n</div>\n#+end_export")
-          class weight heading org--columns-script block))
+(defconst org--run-marker-re
+  "^[ \t]*\\(?:<!--\\|%\\)osbe:\\(/?\\)\\(column\\|tab\\)\\(?: \\([0-9.]+\\) \\(row\\|same\\)\\)?\\(?:-->\\)?[ \t]*$"
+  "A marker line of `org--run-member': its slash, if it closes; its kind; and a column's weight and row-start.")
+
+(defun org--runs (output)
+  "Returns the runs of OUTPUT's members, as `org--run-member' marks them, each (KIND ITEM …), an ITEM being
+(OPEN-BEG OPEN-END CLOSE-BEG CLOSE-END WEIGHT ROW-START?).  Members are adjacent when only whitespace is between
+them, and they are of one kind, within one parent; a member's own members make runs of their own."
+  (with-temp-buffer
+    (insert output)
+    (goto-char (point-min))
+    (let (stack open runs)
+      ;; `open' is an alist from each depth to its run so far, (KIND LAST-END ITEM …), its items newest first.
+      (cl-flet ((finish (deeper-than)
+                  (setq open (--remove (when (> (car it) deeper-than)
+                                         (push (cons (nth 1 it) (reverse (nthcdr 3 it))) runs))
+                                       open))))
+        (while (re-search-forward org--run-marker-re nil t)
+          (let ((kind (match-string 2)) (beg (1- (match-beginning 0))) (end (1- (match-end 0))))
+            (if (not (equal (match-string 1) "/"))
+                (let* ((depth (length stack)) (run (alist-get depth open)))
+                  (unless (and run (equal (car run) kind)
+                               (string-blank-p (buffer-substring (1+ (nth 1 run)) (1+ beg))))
+                    (finish (1- depth))
+                    (push (list depth kind end) open))
+                  (push (list kind beg end (string-to-number (or (match-string 3) "1")) (equal (match-string 4) "row"))
+                        stack))
+              (-let* (((kind* open-beg open-end weight row?) (pop stack))
+                      (run (alist-get (length stack) open)))
+                (when kind*
+                  (finish (length stack))
+                  (when (and run (equal kind kind*))
+                    (setf (nth 1 run) end)
+                    (setcdr (cdr run) (cons (list open-beg open-end beg end weight row?) (cddr run)))))))))
+        (finish -1))
+      runs)))
+
+(defun org--run-rows (items)
+  "Returns ITEMS, of a run of columns, split into rows, each opening at an item that starts a new row."
+  (let (rows)
+    (dolist (item items)
+      (if (and rows (not (nth 5 item))) (setcar rows (append (car rows) (list item))) (push (list item) rows)))
+    (nreverse rows)))
+
+(defun org--run-edits (run html?)
+  "Returns the (BEG END TEXT) replacements of RUN's markers that gather it, for HTML or else LaTeX: in HTML, a div
+about each row of columns, or about a tabset; in LaTeX, a minipage for each column, its width its share of the row."
+  (-let (((kind . items) run))
+	(if (equal kind "tab")
+            (when html?
+              (append (list (list (nth 0 (car items)) (nth 1 (car items)) "<div class=\"osbe-tabset\">"))
+                      (--map (list (nth 0 it) (nth 1 it) "") (cdr items))
+                      (--map (list (nth 2 it) (nth 3 it) "") (butlast items))
+                      (let ((last (-last-item items))) (list (list (nth 2 last) (nth 3 last) "</div>")))))
+	  (let ((edits
+		 (--mapcat
+		  (let* ((row it) (n (length row)) (total (-sum (--map (nth 4 it) row)))
+			 (width (lambda (item) (format "%.3f" (* (/ (nth 4 item) (float total))
+								 (- 1 (* org-column-separation (1- n))))))))
+		    (if html?
+			(append (list (list (nth 0 (car row)) (nth 1 (car row))
+					    (format "<div class=\"osbe-columns\" style=\"--osbe-row-columns: %s;\">" n)))
+				(--map (list (nth 0 it) (nth 1 it) "") (cdr row))
+				(--map (list (nth 2 it) (nth 3 it) "") (butlast row))
+				(let ((last (-last-item row))) (list (list (nth 2 last) (nth 3 last) "</div>"))))
+		      ;; Adjacent minipages, sans a blank line between them, which would set each in a paragraph of its own.
+		      (append (list (list (nth 0 (car row)) (nth 1 (car row))
+					  (format "\\par\\noindent\\begin{minipage}[t]{%s\\linewidth}" (funcall width (car row)))))
+			      (-zip-with (lambda (a b) (list (nth 2 a) (nth 1 b)
+							     (format "\\end{minipage}\\hfill%%\n\\begin{minipage}[t]{%s\\linewidth}"
+								     (funcall width b))))
+					 (butlast row) (cdr row))
+			      (let ((last (-last-item row))) (list (list (nth 2 last) (nth 3 last) "\\end{minipage}\\par\\medskip"))))))
+		  (org--run-rows items))))
+            ;; In LaTeX, the run is set apart from what is above it, as each row is from what is below it.
+            (unless html? (setf (nth 2 (car edits)) (concat "\\par\\medskip" (nth 2 (car edits)))))
+            edits))))
+
+(defun org--gather-runs (output backend _info)
+  "Returns OUTPUT with each run of adjacent :parallel and :tile blocks gathered into rows of columns, and of :tab
+blocks into a tabset, as `org--run-member' marks them, and the markers axed.  In HTML, each row is a div, as
+`org--columns-style' styles it, and each tabset a div that `org--tab-script' makes clickable; both go in the <head>,
+else atop OUTPUT.  In LaTeX, each column is a minipage, as wide as its share of its row; a minipage never breaks
+across pages, so a column taller than a page overflows it."
+  (let ((html? (org-export-derived-backend-p backend 'html)))
+    (if (not (and (or html? (org-export-derived-backend-p backend 'latex))
+                  (string-match-p org--run-marker-re output)))
+        output
+      (let* ((runs (org--runs output))
+             (edits (sort (--mapcat (org--run-edits it html?) runs) (lambda (a b) (> (car a) (car b)))))
+             (head (and html?
+                        (concat (and (--some (equal (car it) "column") runs)
+                                     (format "<style>%s</style>\n" org--columns-style))
+                                (and (--some (equal (car it) "tab") runs) (concat org--tab-script "\n"))))))
+        (with-temp-buffer
+          (insert output)
+          (dolist (edit edits)
+            (-let (((beg end text) edit))
+              (delete-region (1+ beg) (1+ end))
+              (goto-char (1+ beg))
+              (insert text)))
+          ;; A marker of no run, say in LaTeX's tabs, which gather nowhere, is axed too.
+          (goto-char (point-min))
+          (while (re-search-forward org--run-marker-re nil t) (replace-match ""))
+          (when (org-string-nw-p head)
+            (goto-char (point-min))
+            (if (search-forward "</head>" nil t) (progn (goto-char (match-beginning 0)) (insert head))
+              (goto-char (point-min))
+              (insert head)))
+          (buffer-string))))))
 
 (org-defswitch :parallel (weight &key render contents backend)
   "The result as one column of the row that adjacent :parallel blocks make, its share of the row's width WEIGHT;
 :parallel t is a weight of 1.  As the parallel block sets one block's parts side by side, this sets whole blocks.
   #+begin_src haskell :parallel t  …  #+begin_src python :parallel 2  ⇒  one row, the second twice as wide
-In HTML, by `org--columns-script', wrapping beneath one another on a narrow page; elsewhere, each in turn."
+`org--gather-runs' gathers the run as we export: in HTML, a row wrapping beneath one another on a narrow page; in
+LaTeX, minipages side by side; elsewhere, Markdown included, each block in turn."
   :values (("t" "a column, as wide as each weight-1 neighbour")
            ("2" "twice as wide as a weight-1 neighbour"))
   :depth -68
   (let ((block (funcall render contents)))
-    (if (and (eq backend 'html) (not (org-export-markdown-p)))
-        (org--column (if (eq weight t) 1 weight) "osbe-column" "" block)
-      block)))
+    (if (org-export-markdown-p) block
+      (org--run-member "column" block backend (format "%s same" (if (eq weight t) 1 weight)) "osbe-column" ""))))
 
 (defun org--tile-spec (spec)
   "Returns (ROW-START? WEIGHT TITLE) for a :tile SPEC, \"[\\n] [N%] [TITLE]\", WEIGHT being N/100; t, or no N%, is 1,
@@ -295,7 +381,8 @@ is three equal tiles, as is \"100%\" thrice, or no N% at all.  A leading newline
 A TITLE that itself opens with N%, such as “40% of users”, is written with a backslash before it: \"\\\\40% of users\".
 A hybrid of :boxed, :tab, and :parallel: each block boxed beneath its title, as :boxed does; adjacent ones gathered,
 as :tab's tabset is; and set side by side, as :parallel's columns are ---alongside them, too, when adjacent.
-In HTML, by `org--columns-script'; elsewhere, Markdown included, each block is a `box' of its own, one beneath another."
+`org--gather-runs' gathers the run as we export: in HTML, a row of cards; in LaTeX, a row of `box'es, each in a
+minipage; elsewhere, Markdown included, each block is a `box' of its own, one beneath another."
   :values (("t" "a src block's: titled by its language")
            ("Org" "a title of your own")
            ("\"40% Org\"" "a title, and a 40% share; shares are ratios, never needing sum to 100%")
@@ -304,12 +391,14 @@ In HTML, by `org--columns-script'; elsewhere, Markdown included, each block is a
   (-let* (((row-start? weight title) (org--tile-spec spec))
           (block (funcall render contents)))
     (if (and (eq backend 'html) (not (org-export-markdown-p)))
-        (org--column weight (if row-start? "osbe-column osbe-tile osbe-row-start" "osbe-column osbe-tile")
-                     (if (string-empty-p title) ""
-                       (format "<div class=\"osbe-tile-title\"><strong>%s</strong></div>\n"
-                               (org--export-inline title backend)))
-                     block)
-      (org--box-block backend block title))))
+        (org--run-member "column" block backend (format "%s %s" weight (if row-start? "row" "same"))
+                         (if row-start? "osbe-column osbe-tile osbe-row-start" "osbe-column osbe-tile")
+                         (if (string-empty-p title) ""
+                           (format "<div class=\"osbe-tile-title\"><strong>%s</strong></div>\n"
+                                   (org--export-inline title backend))))
+      (let ((box (org--box-block backend block title)))
+        (if (org-export-markdown-p) box
+          (org--run-member "column" box backend (format "%s %s" weight (if row-start? "row" "same"))))))))
 
 ;;;; :highlight
 
