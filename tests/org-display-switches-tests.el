@@ -260,3 +260,12 @@ Hi
       (should (org--block-log-cc))
       (should (string-match-p "#\\+begin_box ⟶ html\n<div[^\n]*<h3>Lemma</h3>" shown))
       (should (string-match-p "#\\+begin_box ⟶ latex\n.*tcolorbox" shown)))))
+
+(deftest "parallel's widths over as many elements, sans #+columnbreak:, set each in its column; a src block's copy
+button wraps it, yet it stays one" [parallel]
+  (let ((html (org-export-string-as "#+begin_parallel 62% 38%\n#+begin_src haskell\nx\n#+end_src\n\n| a | b |\n#+end_parallel" 'html t)))
+    (should (string-search "width: 62%" html))
+    (should (string-search "width: 38%" html))
+    (should (< (string-search "width: 38%" html) (string-search "<table" html))))
+  (should-not (org--parallel-by-elements "a\n\nb\n\nc" 2))
+  (should-not (org--parallel-by-elements "a\n\n#+columnbreak:\nb" 2)))

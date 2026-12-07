@@ -52,6 +52,28 @@ text, its property drawer axed; a deeper one's, a paragraph of its own.  \"Intro
             (delete-region (match-beginning 0) (min (point-max) (1+ (match-end 0)))))))
       (cons preamble (cons count (buffer-string))))))
 
+(defconst org--parallel-column-break-re "^[ \t]*#\\+columnbreak:[ \t]*$"
+  "A #+columnbreak: on a line of its own, so that mentions such as ~#+columnbreak:~ are left alone.")
+
+(defun org--parallel-by-elements (raw n)
+  "Returns RAW with a #+columnbreak: between each of its top-level elements, when it has N of them and no break of
+its own; else nil.  Elements sans a blank line between them are one.  E.g., a src block and a table, beneath widths
+62% 38%, are a column each."
+  (unless (string-match-p org--parallel-column-break-re raw)
+    (let ((elements (with-temp-buffer
+                      (delay-mode-hooks (org-mode))
+                      (insert raw)
+                      ;; The section's children are the top-level elements; a heading would make it no section.  Those
+                      ;; sans a blank line between them are one, as a src block and the export blocks that wrap it.
+                      (let (groups (open? nil))
+                        (dolist (e (org-element-contents (org-element-map (org-element-parse-buffer) 'section #'identity nil t)))
+                          (let ((text (buffer-substring (org-element-property :begin e) (org-element-property :end e))))
+                            (if open? (setcar groups (concat (car groups) text)) (push text groups))
+                            (setq open? (zerop (or (org-element-property :post-blank e) 0)))))
+                        (mapcar #'string-trim (nreverse groups))))))
+      (when (and (< 1 n) (= n (length elements)))
+        (string-join elements "\n\n#+columnbreak:\n")))))
+
 (org-defblock parallel (&optional cols &key bar &allow-other-keys :latex-head ("multicol") :manual "#Parallel"
                        :tag [:subsections contents] &context backend raw-contents contents)
               "Place ideas side by side, in columns, possibly with a bar between them.
@@ -84,7 +106,8 @@ SOFT AND HARD COLUMNS
 
   A count of columns makes soft ones: the text flows between them as the page narrows and widens, and LaTeX
   breaks a column at each #+columnbreak:, which HTML ignores.  Widths make hard ones: each #+columnbreak: ends a
-  column, so n widths need n - 1 of them.  Percentages serve best.
+  column, so n widths need n - 1 of them; sans any, n widths over n top-level elements, such as a src block and a
+  table, set each in its own column.  Percentages serve best.
 
 AS A SECTION
 
@@ -100,16 +123,16 @@ AS A SECTION
                                                #+end_parallel"
               (-let* (((preamble count . columns) (and (string-match-p org-outline-regexp-bol raw-contents)
                                                         (org--parallel-columns raw-contents)))
-                      (contents (if columns (org-parse columns) contents))
                       (cols (format "%s" (or cols (and columns count) 2)))
                       (widths (split-string cols))
                      ;; Hard columns have their widths given; e.g., 20% 60% 20%, or 5em 20px.
                      (hard? (--any? (not (string-match-p "\\`[0-9]+\\'" it)) widths))
-                     (color (if (equal (format "%s" bar) "t") "black" bar))
-                     ;; A line of its own, so that mentions such as ~#+columnbreak:~ are left alone.
-                     (column-break "^[ \t]*#\\+columnbreak:[ \t]*$"))
+                     ;; As many widths as elements, sans any #+columnbreak:, sets each element in its column.
+                     (columns (or columns (and hard? (org--parallel-by-elements raw-contents (length widths)))))
+                     (contents (if columns (org-parse columns) contents))
+                     (color (if (equal (format "%s" bar) "t") "black" bar)))
                 (concat
-                 (and columns (org-parse preamble))
+                 (and preamble (org-parse preamble))
                  (pcase backend
                   ('latex (format (concat "\\par \\setlength{\\columnseprule}{%s pt}\n"
                                           "\\begin{minipage}[t]{\\linewidth}\n"
@@ -117,7 +140,7 @@ AS A SECTION
                                           "\\end{multicols}\\end{minipage}")
                                   (if bar 2 0)
                                   (if hard? (length widths) cols)
-                                  (replace-regexp-in-string column-break "\\\\columnbreak" contents)))
+                                  (replace-regexp-in-string org--parallel-column-break-re "\\\\columnbreak" contents)))
                   ((guard (not hard?))
                    (format "<div style=\"column-count: %s;%s\">%s</div>"
                            cols (if bar (format " column-rule: 1px solid %s;" color) "") contents))
@@ -126,7 +149,7 @@ AS A SECTION
                   (_ (let ((columns (cl-loop for (width . more) on widths
                                              collect (format "<div style=\"width: %s; margin: 10px; border-right: %s;\">"
                                                              width (if (and bar more) (format "4px solid %s" color) "none"))))
-                           (chunks (split-string contents column-break)))
+                           (chunks (split-string contents org--parallel-column-break-re)))
                        (format "<div style=\"display: flex; justify-content: space-between; align-items: flex-start;\">%s</div>"
                                (concat (car columns)
                                        (car chunks)

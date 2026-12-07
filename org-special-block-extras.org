@@ -4845,7 +4845,8 @@ from∘to m = {! try it! }
      
        A count of columns makes soft ones: the text flows between them as the page narrows and widens, and LaTeX
        breaks a column at each #+columnbreak:, which HTML ignores.  Widths make hard ones: each #+columnbreak: ends a
-       column, so n widths need n - 1 of them.  Percentages serve best.
+       column, so n widths need n - 1 of them; sans any, n widths over n top-level elements, such as a src block and a
+       table, set each in its own column.  Percentages serve best.
      
      AS A SECTION
      
@@ -4942,7 +4943,8 @@ from∘to m = {! try it! }
      
        A count of columns makes soft ones: the text flows between them as the page narrows and widens, and LaTeX
        breaks a column at each #+columnbreak:, which HTML ignores.  Widths make hard ones: each #+columnbreak: ends a
-       column, so n widths need n - 1 of them.  Percentages serve best.
+       column, so n widths need n - 1 of them; sans any, n widths over n top-level elements, such as a src block and a
+       table, set each in its own column.  Percentages serve best.
      
      AS A SECTION
      
