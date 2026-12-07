@@ -20,7 +20,7 @@
 ;;     #+begin_src emacs-lisp :tangle init.el :filename t :highlight "2"   ;; Titled init.el, its 2nd line lit
 ;;     #+begin_src haskell :tab t   …   #+begin_src python :tab t           ;; One tabset of two languages
 ;;     #+begin_src haskell :parallel t   …   #+begin_src python :parallel t ;; Two columns, side by side
-;;     #+begin_src org :tile Org   …   #+begin_math :tile Math             ;; Two titled tiles, side by side
+;;     #+begin_src org :tile "40% Org"   …   #+begin_math :tile "60% Math" ;; Two titled tiles, side by side
 ;;
 ;; Every src and example block has :copy t by default, a button copying its text in HTML; see
 ;; `org-babel-default-header-args:src'.
@@ -345,7 +345,8 @@ across pages, so a column taller than a page overflows it."
 
 (org-defswitch :parallel (weight &key render contents backend)
   "The result as one column of the row that adjacent :parallel blocks make, its share of the row's width WEIGHT;
-:parallel t is a weight of 1.  As the parallel block sets one block's parts side by side, this sets whole blocks.
+:parallel t is a weight of 1, as wide as a :tile of 100%, its default, so columns and tiles share a row alike.
+As the parallel block sets one block's parts side by side, this sets whole blocks.
   #+begin_src haskell :parallel t  …  #+begin_src python :parallel 2  ⇒  one row, the second twice as wide
 `org--gather-runs' gathers the run as we export: in HTML, a row wrapping beneath one another on a narrow page; in
 LaTeX, minipages side by side; elsewhere, Markdown included, each block in turn."

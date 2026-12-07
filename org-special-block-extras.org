@@ -6080,8 +6080,8 @@ function draw() {
   | =:filename F=    | The result, beneath its file name =F=; for a src block, =t= is the file it =:tangle=-s to |
   | =:copy t=        | The result, with a button copying its text, in HTML; every src and example block has one by default |
   | =:tab T=         | The result as the tab =T= of the tabset that adjacent =:tab= blocks make, in HTML; =t= for a src block's language |
-  | =:parallel W=    | The result as one column, of weight =W=, of the row that adjacent =:parallel= blocks make, in HTML; =t= for 1 |
-  | =:tile T=        | The result as the tile =T= of the row that adjacent =:tile= blocks make, in HTML; ="40% T"= for a 40% share |
+  | =:parallel W=    | The result as one column, of weight =W=, of the row that adjacent =:parallel= blocks make; =t= for 1, a 100% tile's width |
+  | =:tile "[\n] [N%] T"= | The result as the tile =T=, its share =N%=, 100% by default, of the row that adjacent =:tile= blocks make; a leading newline opens a new row |
   | =:highlight L=   | The lines =L=, such as ="2,4-6"=, or coderef labels, such as =(loop)=, lit up, in HTML |
   | =:log t=         | The result, as ever; and what it transpiles to, in the buffer =*Org Block Log*=; or in the file =:log FILE= |
 
@@ -6308,10 +6308,10 @@ sum(range(1, 11))
   beneath its title.
 
   Tabs show one block at a time; to compare blocks, we see them all at once. Adjacent
-  =:parallel= blocks are one row of columns, in HTML, wrapping beneath one another on a narrow
-  page. Whereas =#+begin_parallel= splits one block's contents at =#+columnbreak:=, =:parallel=
+  =:parallel= blocks are one row of columns, wrapping beneath one another on a narrow page. Whereas =#+begin_parallel= splits one block's contents at =#+columnbreak:=, =:parallel=
   sets whole blocks side by side, sans a block wrapping them, as =:tab= gathers its tabs. Each
-  column's width is its share of the row: =:parallel t= is a share of 1, =:parallel 2= twice that.
+  column's width is its share of the row: =:parallel t= is a share of 1, =:parallel 2= twice that;
+  a share of 1 is as wide as a =:tile= of =100%=, so columns and tiles share a row alike.
   #+begin_src org :tangle no
 ,#+begin_src haskell :parallel t
 sum [1 .. 10]
@@ -6321,7 +6321,7 @@ sum(range(1, 11))
 ,#+end_src
   #+end_src
 
-  Adjacent =:tile= blocks are one row of titled tiles, in HTML: =:tile= is a hybrid of =:boxed=,
+  Adjacent =:tile= blocks are one row of titled tiles: =:tile= is a hybrid of =:boxed=,
   =:tab=, and =:parallel=. As =:boxed= does, it boxes each block beneath its title; as =:tab=
   does, it gathers adjacent blocks; and as =:parallel= does, it sets them side by side ---in
   one row with adjacent =:parallel= blocks, too. A tile's width is its share of the row, written
@@ -6329,7 +6329,10 @@ sum(range(1, 11))
   =:tile "30% Graph"= split a row 4 : 3 : 3. The shares never need sum to 100%: only their
   ratios matter, so =50%= thrice is three equal tiles, as is no =N%= at all. A title opening with a
   newline opens a new row beneath the last; so =:tile A=, =:tile B=, =:tile "\n C"=, and
-  =:tile D= make a 2×2 grid, =A= and =B= atop =C= and =D=.
+  =:tile D= make a 2×2 grid, =A= and =B= atop =C= and =D=. In full, a tile is spelled
+  ="[\n] [N%] [TITLE]"=, each part optional, in that order: =:tile "\n 40% Graph"= opens a row
+  with a 40% share titled /Graph/. A title that itself opens with =N%= escapes it by a
+  backslash: =:tile "\\40% of users"=.
   #+begin_src org :tangle no
 ,#+begin_src emacs-lisp :tile t
 (apply #'+ (number-sequence 1 10))
