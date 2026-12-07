@@ -185,7 +185,7 @@ END is the end of its :end: line; RENDERINGS is an alist (BACKEND . TEXT), from 
           (when (re-search-forward "^[ \t]*:end:[ \t]*$" nil t)
             (let ((end (match-end 0)) renderings)
               (goto-char begin)
-              (while (re-search-forward "^[ \t]*#\\+begin_export[ \t]+\\(\\S-+\\)[ \t]*\n\\(\\(?:.*\n\\)*?\\)[ \t]*#\\+end_export" end t)
+              (while (re-search-forward org--export-block-re end t)
                 (push (cons (intern (downcase (match-string 1))) (string-trim (org-unescape-code-in-string (match-string 2))))
                       renderings))
               (list end hash (nreverse renderings)))))))))

@@ -197,6 +197,9 @@ So, say, a named block's #+name: and #+caption: label what it begins with."
   "(BACKEND, X) ↦ Org text X, escaping the export block for BACKEND that `org--export-wrap' puts it in."
   (format "\n#+end_export\n%s\n#+begin_export %s\n" x backend))
 
+(defconst org--export-block-re "^[ \t]*#\\+begin_export[ \t]+\\(\\S-+\\)[ \t]*\n\\(\\(?:.*\n\\)*?\\)[ \t]*#\\+end_export"
+  "An export block, as `org--export-wrap' writes one: its backend, then its text.")
+
 (defconst org--section-link-re "\\`\\(?:[*#]\\|id:\\)"
   "A link to a section: [[*Heading]], [[#custom-id]], or [[id:ID]].")
 

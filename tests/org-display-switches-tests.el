@@ -267,5 +267,6 @@ button wraps it, yet it stays one" [parallel]
     (should (string-search "width: 62%" html))
     (should (string-search "width: 38%" html))
     (should (< (string-search "width: 38%" html) (string-search "<table" html))))
+  (should (equal (org--parallel-by-elements "Words\n| a |" 2) "Words\n\n#+columnbreak:\n| a |"))
   (should-not (org--parallel-by-elements "a\n\nb\n\nc" 2))
   (should-not (org--parallel-by-elements "a\n\n#+columnbreak:\nb" 2)))

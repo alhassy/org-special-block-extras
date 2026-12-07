@@ -43,6 +43,7 @@
 (require 'org-math-hints)
 (require 'org-math-refs)
 
+(declare-function org-demo--sites "org-demo")
 (declare-function org--block-action-call "org-ctrl-c-ctrl-c-for-special-block")
 
 ;;;; The block
@@ -63,10 +64,62 @@
 Local to the buffer an export works in, as `org--html-head-used' is.")
 
 (defun org--math-unwrap-exports (raw)
-  "Returns RAW sans the #+begin_export and #+end_export lines a block nested in it, exported ere it, wraps its maths in;
-e.g., a #+begin_tree within a hint leaves its \\=\\[…\\] so, which the hint then reads as a nested calculation."
+  "Returns RAW with each export block that a block nested in it, exported ere it, leaves reduced to the maths it
+shows, its \\=\\[…\\]; e.g., a #+begin_tree :folded within a hint leaves its \\=\\[…\\] amid a <details>, which the
+hint then reads as a nested calculation, sans the <details>."
   (let ((case-fold-search t))
-    (replace-regexp-in-string "^[ \t]*#\\+\\(?:begin_export\\b.*\\|end_export\\)[ \t]*\\(?:\n\\|\\'\\)" "" raw t t)))
+    (replace-regexp-in-string
+     (concat org--export-block-re "[ \t]*\\(?:\n\\|\\'\\)")
+     (lambda (block)
+       (let ((indent (progn (string-match "\\`[ \t]*" block) (match-string 0 block)))
+             (text (progn (string-match org--export-block-re block) (match-string 2 block)))
+             (start 0) maths)
+         (while (string-match "\\\\\\[\\(?:.\\|\n\\)*?\\\\\\]" text start)
+           (push (concat indent (match-string 0 text) "\n") maths)
+           (setq start (match-end 0)))
+         (apply #'concat (nreverse maths))))
+     raw t t)))
+
+(defun org--math-display-needs-block-p (math)
+  "Returns whether display MATH needs a math block: rows, at & or \\\\; tags, “COLOR:<<NAME>>”; hints, “={ why }”;
+definitions, \\def; or blocks within.  A plain display, such as “x = y”, is maths alone, as $…$ is."
+  (or (string-match-p "<<\\|&\\|\\\\\\\\\\|^[ \t]*#\\+begin_" math)
+      (string-match-p org--math-definition-re math)
+      (org--math-hint-spans math)))
+
+(defun org--math-displays-as-blocks (_backend)
+  "Rewrites each display in prose, \\=\\[…\\], on lines of its own, as a math block when it needs one: its rows,
+tags, hints, and definitions, as `org--math-display-needs-block-p' says.  E.g., “\\=\\[ x & ≡ & y   teal:<<def>> \\]”
+becomes an align* whose row [[def]] cites.  A display within a math block, a hint's nested one, or within a demo,
+whose source shows as written, is left be."
+  (when (save-excursion (goto-char (point-min)) (re-search-forward "^[ \t]*\\\\\\[" nil t))
+    (let ((demos (and (save-excursion (goto-char (point-min)) (re-search-forward ":demo\\_>" nil t))
+                      (--map (cons (nth 0 it) (nth 1 it)) (org-demo--sites t))))
+          displays)
+      (save-excursion
+        (goto-char (point-min))
+        (while (re-search-forward "^[ \t]*\\(\\\\\\[\\)" nil t)
+          (let* ((open (match-beginning 1)) (fragment (save-excursion (goto-char open) (org-element-context)))
+                 (value (org-element-property :value fragment))
+                 (close (and value (+ (org-element-property :begin fragment) (length value)))))
+            (when (and (eq (org-element-type fragment) 'latex-fragment)
+                       (= open (org-element-property :begin fragment))
+                       (string-match org--math-delimited-re value) (equal (match-string 1 value) "\\[")
+                       (org--math-display-needs-block-p (match-string 2 value))
+                       (save-excursion (goto-char close) (looking-at-p "[ \t]*$"))
+                       (not (save-excursion (goto-char open) (org--math-block-contents-start)))
+                       (not (--some (and (<= (car it) open) (< open (cdr it))) demos)))
+              (push (list open close (current-indentation)) displays)
+              (goto-char close)))))
+      ;; Last first, so the earlier positions stay put.
+      (pcase-dolist (`(,open ,close ,indent) displays)
+        (let ((pad (concat "\n" (make-string indent ?\s))))
+          (goto-char (- close 2))
+          (delete-region (point) close)
+          (insert (if (save-excursion (skip-chars-backward " \t") (bolp)) "" pad) "#+end_math")
+          (goto-char open)
+          (delete-region open (+ open 2))
+          (insert "#+begin_math" (if (looking-at-p "[ \t]*$") "" pad)))))))
 
 (defun org--math-render (raw backend numbered matrix &optional name hints environment)
   "(RAW, BACKEND, NUMBERED, MATRIX, NAME, HINTS) ↦ (DEFINITIONS . DISPLAY) of a math block's RAW contents; DISPLAY is nil
@@ -78,13 +131,15 @@ all that its lines imply; sans star, it is numbered."
   ;; Bound throughout, so hints know the backend as links do.
   (let ((org--math-backend backend))
     (pcase-let* ((`(,definitions . ,math)
-                  (org--math-split-definitions
-                   (org--math-markup
-                    (org--math-tags (org--math-hints (org--math-cases (org--math-tables (org--math-uncomment
-                                                                                          (org--math-unwrap-exports raw))
-                                                                                         matrix))
-                                                     (eq hints 'between)))
-                    backend)))
+                  (--> raw
+                       (org--math-unwrap-exports it)
+                       (org--math-uncomment it)
+                       (org--math-tables it matrix)
+                       (org--math-cases it)
+                       (org--math-hints it (eq hints 'between))
+                       (org--math-tags it)
+                       (org--math-markup it backend)
+                       (org--math-split-definitions it)))
                  ;; A \\ after the last line would begin an empty, and so numbered, line of its own.
                  (math (replace-regexp-in-string "[ \t]*\\\\\\\\[ \t\n]*\\'" "" math t t))
                  (marks (org--math-top-level-marks math))
