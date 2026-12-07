@@ -70,6 +70,18 @@ Hi
     (should (string-match-p "<div class=\"osbe-column\" style=\"--osbe-column-weight: 2;\">" html))
     (should-not (string-match-p "<script" html))))
 
+(deftest "a :parallel share is N%, as a :tile's is, or a plain weight, t being 100%" [switches parallel]
+  (should (equal (mapcar #'org--share '("40%" "250%" "200%" 2 t)) '(0.4 2.5 2 2 1)))
+  (let ((html (org-export-string "
+#+begin_red :parallel 40%
+Hi
+#+end_red
+#+begin_blue :parallel 60%
+Bye
+#+end_blue")))
+    (should (string-match-p "--osbe-column-weight: 0.4;" html))
+    (should (string-match-p "--osbe-column-weight: 0.6;" html))))
+
 (deftest "a paragraph between :parallel blocks parts their runs; blank lines do not" [switches parallel]
   (let ((html (org-export-string "
 #+begin_red :parallel t

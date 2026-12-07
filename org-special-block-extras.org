@@ -6080,7 +6080,7 @@ function draw() {
   | =:filename F=    | The result, beneath its file name =F=; for a src block, =t= is the file it =:tangle=-s to |
   | =:copy t=        | The result, with a button copying its text, in HTML; every src and example block has one by default |
   | =:tab T=         | The result as the tab =T= of the tabset that adjacent =:tab= blocks make, in HTML; =t= for a src block's language |
-  | =:parallel W=    | The result as one column, of weight =W=, of the row that adjacent =:parallel= blocks make; =t= for 1, a 100% tile's width |
+  | =:parallel N%=   | The result as one column, its share =N%= of the row that adjacent =:parallel= blocks make; =t= is 100%, as is a plain 1 |
   | =:tile "[\n] [N%] T"= | The result as the tile =T=, its share =N%=, 100% by default, of the row that adjacent =:tile= blocks make; a leading newline opens a new row |
   | =:highlight L=   | The lines =L=, such as ="2,4-6"=, or coderef labels, such as =(loop)=, lit up, in HTML |
   | =:log t=         | The result, as ever; and what it transpiles to, in the buffer =*Org Block Log*=; or in the file =:log FILE= |
@@ -6310,8 +6310,9 @@ sum(range(1, 11))
   Tabs show one block at a time; to compare blocks, we see them all at once. Adjacent
   =:parallel= blocks are one row of columns, wrapping beneath one another on a narrow page. Whereas =#+begin_parallel= splits one block's contents at =#+columnbreak:=, =:parallel=
   sets whole blocks side by side, sans a block wrapping them, as =:tab= gathers its tabs. Each
-  column's width is its share of the row: =:parallel t= is a share of 1, =:parallel 2= twice that;
-  a share of 1 is as wide as a =:tile= of =100%=, so columns and tiles share a row alike.
+  column's width is its share of the row, written =N%= as a =:tile='s is: =:parallel 40%= and
+  =:parallel 60%= split a row 4 : 6; =t= is =100%=, and a plain number is a weight, so =2= is
+  =200%=. Hence columns and tiles share a row alike.
   #+begin_src org :tangle no
 ,#+begin_src haskell :parallel t
 sum [1 .. 10]

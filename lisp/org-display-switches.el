@@ -343,19 +343,28 @@ across pages, so a column taller than a page overflows it."
               (insert head)))
           (buffer-string))))))
 
-(org-defswitch :parallel (weight &key render contents backend)
-  "The result as one column of the row that adjacent :parallel blocks make, its share of the row's width WEIGHT;
-:parallel t is a weight of 1, as wide as a :tile of 100%, its default, so columns and tiles share a row alike.
+(defun org--share (share)
+  "Returns the weight SHARE stands for: N% is N/100, a number itself, and t or nil 1; a whole weight stays whole.
+  \"40%\"  ⇒  0.4;  \"250%\"  ⇒  2.5;  2  ⇒  2;  \"200%\"  ⇒  2;  t  ⇒  1"
+  (let* ((share (string-trim (format "%s" (if (memq share '(t nil)) 1 share))))
+         (weight (if (string-suffix-p "%" share) (/ (string-to-number share) 100.0) (string-to-number share))))
+    (if (= weight (ffloor (float weight))) (truncate weight) weight)))
+
+(org-defswitch :parallel (share &key render contents backend)
+  "The result as one column of the row that adjacent :parallel blocks make, SHARE being its share of the row's width:
+N%, as a :tile's is, or a plain weight, 1 being 100%; t is 100%, so columns and tiles share a row alike.
 As the parallel block sets one block's parts side by side, this sets whole blocks.
-  #+begin_src haskell :parallel t  …  #+begin_src python :parallel 2  ⇒  one row, the second twice as wide
+  #+begin_src haskell :parallel 40%  …  #+begin_src python :parallel 60%  ⇒  one row, split 4 : 6
+  #+begin_src haskell :parallel t    …  #+begin_src python :parallel 2    ⇒  one row, the second twice as wide
 `org--gather-runs' gathers the run as we export: in HTML, a row wrapping beneath one another on a narrow page; in
 LaTeX, minipages side by side; elsewhere, Markdown included, each block in turn."
-  :values (("t" "a column, as wide as each weight-1 neighbour")
-           ("2" "twice as wide as a weight-1 neighbour"))
+  :values (("t" "a column, 100% as wide as each neighbour of 100%")
+           ("40%" "a column, its 40% share of the row; shares are ratios, never needing sum to 100%")
+           ("2" "twice as wide as a 100% neighbour, as is 200%"))
   :depth -68
   (let ((block (funcall render contents)))
     (if (org-export-markdown-p) block
-      (org--run-member "column" block backend (format "%s same" (if (eq weight t) 1 weight)) "osbe-column" ""))))
+      (org--run-member "column" block backend (format "%s same" (org--share share)) "osbe-column" ""))))
 
 (defun org--tile-spec (spec)
   "Returns (ROW-START? WEIGHT TITLE) for a :tile SPEC, \"[\\n] [N%] [TITLE]\", WEIGHT being N/100; t, or no N%, is 1,
@@ -365,10 +374,8 @@ as a :parallel column's is, so tiles and columns share a row alike.
          (row-start? (string-prefix-p "\n" spec))
          (spec (string-trim spec)))
     (cond ((string-prefix-p "\\" spec) (list row-start? 1 (substring spec 1)))
-          ((string-match "\\`\\([0-9]+\\(?:\\.[0-9]+\\)?\\)%[ \t]*" spec)
-           (let ((weight (/ (string-to-number (match-string 1 spec)) 100.0)))
-             ;; A whole weight stays whole, 2 not 2.0, as :parallel's own are.
-             (list row-start? (if (= weight (ffloor weight)) (truncate weight) weight) (substring spec (match-end 0)))))
+          ((string-match "\\`[0-9]+\\(?:\\.[0-9]+\\)?%[ \t]*" spec)
+           (list row-start? (org--share (string-trim (match-string 0 spec))) (substring spec (match-end 0))))
           (t (list row-start? 1 spec)))))
 
 (org-defswitch :tile (spec &key render contents backend)
