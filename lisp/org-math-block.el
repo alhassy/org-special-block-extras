@@ -62,6 +62,12 @@
   "Whether this HTML export has defined the macros its hints call already; see `org--math-hint-macros'.
 Local to the buffer an export works in, as `org--html-head-used' is.")
 
+(defun org--math-unwrap-exports (raw)
+  "Returns RAW sans the #+begin_export and #+end_export lines a block nested in it, exported ere it, wraps its maths in;
+e.g., a #+begin_tree within a hint leaves its \\=\\[…\\] so, which the hint then reads as a nested calculation."
+  (let ((case-fold-search t))
+    (replace-regexp-in-string "^[ \t]*#\\+\\(?:begin_export\\b.*\\|end_export\\)[ \t]*\\(?:\n\\|\\'\\)" "" raw t t)))
+
 (defun org--math-render (raw backend numbered matrix &optional name hints environment)
   "(RAW, BACKEND, NUMBERED, MATRIX, NAME, HINTS) ↦ (DEFINITIONS . DISPLAY) of a math block's RAW contents; DISPLAY is nil
 sans maths.  DISPLAY is aligned at & when its lines have one, else gathered when they end in \\\\, as
@@ -74,7 +80,9 @@ all that its lines imply; sans star, it is numbered."
     (pcase-let* ((`(,definitions . ,math)
                   (org--math-split-definitions
                    (org--math-markup
-                    (org--math-tags (org--math-hints (org--math-cases (org--math-tables (org--math-uncomment raw) matrix))
+                    (org--math-tags (org--math-hints (org--math-cases (org--math-tables (org--math-uncomment
+                                                                                          (org--math-unwrap-exports raw))
+                                                                                         matrix))
                                                      (eq hints 'between)))
                     backend)))
                  ;; A \\ after the last line would begin an empty, and so numbered, line of its own.

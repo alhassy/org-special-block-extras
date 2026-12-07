@@ -32,6 +32,7 @@
 (require 'org-markup-links)
 
 (declare-function org--tooltip-template "org-links")
+(declare-function org--math-render "org-math-block")
 (declare-function org--latex-margin-note "org-margin-blocks")
 
 ;;;; Atoms ---what red:ATOM colors, and what an ATOM[fn::…] tip hovers over
@@ -282,7 +283,9 @@ A web link's path is no maths, so it is only ever bracketed, [[https://…][…]
   "(LINK, DESC) ↦ DESC, linking to the section LINK names, as a graph's node does; e.g., “*Folds”, “f” ↦ \\href{*Folds}{f}
 in HTML, \\hyperref[*Folds]{f} in LaTeX, which `org--resolve-section-links' points at the section once it lands.  Sans
 DESC, the heading shows, as text; Markdown's maths has no links, so there DESC alone."
-  (let ((desc (or desc (format "\\text{%s}" (org--section-link-title link)))))
+  (let ((desc (or desc (format "\\text{%s}" (org--section-link-title link))))
+        ;; A <<target>>'s link, unlike a section's, needs a prefix for `org--resolve-section-links' to know it.
+        (link (if (string-match-p org--section-link-re link) link (concat "osbe-link:" link))))
     (cond ((org-export-markdown-p) desc)
           ((eq org--math-backend 'latex) (format "\\hyperref[%s]{%s}" link desc))
           (t (format "\\href{%s}{%s}" link desc)))))
@@ -302,7 +305,11 @@ DESC, the heading shows, as text; Markdown's maths has no links, so there DESC a
                (type (car (split-string link ":"))) (path (string-remove-prefix (concat type ":") link)))
           (delete-region start end)
           (goto-char start)
-          (save-excursion (insert (cond ((string-match-p org--section-link-re link) (org--math-section-link link desc))
+          (save-excursion (insert (cond ((or (string-match-p org--section-link-re link)
+                                             ;; [[NAME][DESC]], to Org's target <<NAME>>: a hint may cite a definition
+                                             ;; in prose; e.g., “≡{ [[Z-def][def of Z]] }”.
+                                             (not (string-match-p "\\`[(./~]\\|:" link)))
+                                         (org--math-section-link link desc))
                                         ((assoc type org-markup-links) (org--math-link type path desc))
                                         (t (or desc link)))))))
       (goto-char (point-min))
@@ -459,7 +466,9 @@ A body-only export, such as a demo's, has no <body>, so is left be; its page's e
   "Advice around a latex-fragment's TRANSCODE, of FRAGMENT, CONTENTS, and INFO: inline maths, such as $red:x$ or
 \\(red:x\\), reads our links and Org's markup, as a math block does, its tooltips' tips following it.  Only maths:
 a bare LaTeX command in prose, such as \\ref{sec:red:x}, Org also calls a fragment, yet is no maths, so is left be.
-Org's LaTeX transcoder strips the delimiters, then adds its own about the result; HTML's keeps them."
+Org's LaTeX transcoder strips the delimiters, then adds its own about the result; HTML's keeps them.  A display,
+\\=\\[…\\], is a math block's maths, rendered as `org--math-render' renders one: its rows, tags, “COLOR:<<NAME>>”,
+and hints; e.g., “\\=\\[ x & ≡ & y   teal:<<def>> \\]” is an align* whose row [[def]] cites."
   (let ((value (org-element-property :value fragment)))
     (if (not (string-match org--math-delimited-re value))
         (funcall transcode fragment contents info)
@@ -470,9 +479,16 @@ Org's LaTeX transcoder strips the delimiters, then adds its own about the result
                     (cl-pushnew (format "\\setlength{\\mathsurround}{%s}" org-math-inline-padding)
                                 org--latex-head-used :test #'equal))))
              (org--math-tips nil)
-             (marked (concat open (org--math-markup math backend) close))
+             ;; A display, \[…\], is a math block's maths: its rows, tags, hints, and all; see `org--math-render'.
+             (display? (and (equal open "\\[") (not (org-export-markdown-p))))
+             (marked (if display? (cdr (org--math-render math backend nil nil))
+                       (concat open (org--math-markup math backend) close)))
              (_ (when (eq backend 'html) (org--math-note-length marked)))
-             (out (funcall transcode (org-element-put-property (org-element-copy fragment) :value marked) contents info)))
+             (out (cond ((not display?)
+                         (funcall transcode (org-element-put-property (org-element-copy fragment) :value marked)
+                                  contents info))
+                        ((eq backend 'html) (org-html-encode-plain-text marked))
+                        (t marked))))
         ;; Maths holds no \\marginpar, and Org closes these maths itself; so we close them for LaTeX's notes, then
         ;; reopen.
         (let ((reopen? (and org--math-tips (eq backend 'latex))))

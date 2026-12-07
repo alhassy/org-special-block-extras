@@ -1443,3 +1443,20 @@ See [[Second]].")))
   (dolist (backend '(html latex))
     (dolist (src '("$k < r ∧ r ≤ m$" "\\(k < r ∧ r ≤ m\\)" "\\[k < r ∧ r ≤ m\\]" "#+begin_math\nk < r ∧ r ≤ m\n#+end_math"))
       (should (string-match-p (regexp-quote "r \\quad∧\\quad r") (org-export-string-as src backend t))))))
+
+(deftest "a hint's [[NAME][words]] reaches Org's <<NAME>> in prose; issue: it showed the words sans a link" [math]
+  (let ((html (org-export-string-as "Write <<Z-def>> $x$ for it.\n\n#+begin_math\na\n≡{ [[Z-def][definition]] of Z }\nb\n#+end_math" 'html t)))
+    (should (string-search "id=\"Z-def\"" html))
+    (should (string-search "\\href{#Z-def}{\\text{definition}}" html))))
+
+(deftest "a display, \\[…\\], is a math block's: its rows, tags, and hints; issue: its & erred and its tag showed raw" [math]
+  (let ((html (org-export-string-as "\\[\nx & ≡ & y   teal:<<def>>\na ={ why } b\n\\]\n\nBy [[def][it]]." 'html t)))
+    (should (string-search "\\begin{align*}" html))
+    (should (string-search "\\label{def}" html))
+    (should (string-search "\\text{why}" html))
+    (should (string-search "<a href=\"#mjx-eqn%3Adef\">it</a>" html))))
+
+(deftest "a block within a hint, such as a tree, shows as its maths; issue: its #+begin_export lines showed as text" [math]
+  (let ((html (org-export-string-as "#+begin_math\na\n⇒{ by:\n   #+begin_tree\n   + Trans :: x = z\n     - x = y\n     - y = z\n   #+end_tree\n   }\nb\n#+end_math" 'html t)))
+    (should (string-search "\\frac{\\displaystyle x = y \\qquad y = z}{x = z}" html))
+    (should-not (string-search "begin_export" html))))
