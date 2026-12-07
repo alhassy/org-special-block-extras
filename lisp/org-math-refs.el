@@ -80,23 +80,30 @@ nor \\eqref.  A line's later tags are aliases of its first, PRIMARY, whose label
   (save-excursion
     (goto-char (point-min))
     (let ((case-fold-search t) names)
-      (while (re-search-forward "^[ \t]*#\\+begin_math\\b" nil t)
-        (save-excursion
-          (beginning-of-line)
-          ;; Its affiliated keywords, #+name: among them, are the lines just above it.
-          (while (and (zerop (forward-line -1)) (looking-at "[ \t]*#\\+\\([[:alnum:]_]+\\):[ \t]*\\(.*?\\)[ \t]*$"))
-            (when (equal (downcase (match-string 1)) "name") (push (list (match-string 2) nil) names))))
-        (let ((start (point)) (end (save-excursion (and (re-search-forward "^[ \t]*#\\+end_math\\b" nil t) (point))))
-              line primary)
-          (while (and end (re-search-forward org--math-tag-re end t))
-            ;; Nested: within a \[ that no \] has closed yet; a \\[ is a line break, not one.
-            (let ((name (match-string 1)) (at (match-beginning 0)))
-              ;; The first tag of a line is its equation's; the rest, aliases citing it.
-              (unless (eq line (line-number-at-pos at)) (setq line (line-number-at-pos at) primary name))
-              (push (cl-list* name (< (save-match-data (how-many "\\(?:^\\|[^\\]\\)\\\\\\]" start at))
-                                     (save-match-data (how-many "\\(?:^\\|[^\\]\\)\\\\\\[" start at)))
-                              primary)
-                    names)))))
+      (cl-flet ((tags (start end nested?)
+                  ;; The first tag of a line is its equation's; the rest, aliases citing it.
+                  (let (eol primary)
+                    (while (and end (re-search-forward org--math-tag-re end t))
+                      (let ((name (match-string 1)) (at (match-beginning 0)))
+                        (unless (and eol (<= at eol)) (setq eol (line-end-position) primary name))
+                        (push (cl-list* name (funcall nested? start at) primary) names)))
+                    (when end (goto-char end)))))
+        ;; A math block, or a display in prose, \[…\], whose tags make it one too; see `org--math-inline'.  A block's
+        ;; own \[ is skipped, its end reached first.
+        (while (re-search-forward "^[ \t]*#\\+\\(begin_math\\)\\b\\|\\(?:^\\|[^\\]\\)\\\\\\[" nil t)
+          (if (not (match-beginning 1))
+              (tags (point) (save-excursion (and (re-search-forward "\\(?:^\\|[^\\]\\)\\\\\\]" nil t) (point)))
+                    #'ignore)
+            (save-excursion
+              (beginning-of-line)
+              ;; Its affiliated keywords, #+name: among them, are the lines just above it.
+              (while (and (zerop (forward-line -1)) (looking-at "[ \t]*#\\+\\([[:alnum:]_]+\\):[ \t]*\\(.*?\\)[ \t]*$"))
+                (when (equal (downcase (match-string 1)) "name") (push (list (match-string 2) nil) names))))
+            (tags (point) (save-excursion (and (re-search-forward "^[ \t]*#\\+end_math\\b" nil t) (point)))
+                  ;; Nested: within a \[ that no \] has closed yet; a \\[ is a line break, not one.
+                  (lambda (start at)
+                    (save-match-data (< (how-many "\\(?:^\\|[^\\]\\)\\\\\\]" start at)
+                                        (how-many "\\(?:^\\|[^\\]\\)\\\\\\[" start at))))))))
       names)))
 
 (defun org--math-ref (name desc backend in-maths &optional nested)
