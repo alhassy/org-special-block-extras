@@ -57,21 +57,22 @@ text, its property drawer axed; a deeper one's, a paragraph of its own.  \"Intro
 
 (defun org--parallel-by-elements (raw n)
   "Returns RAW with a #+columnbreak: between each of its top-level elements, when it has N of them and no break of
-its own; else nil.  Elements sans a blank line between them are one.  E.g., a src block and a table, beneath widths
-62% 38%, are a column each."
-  (unless (string-match-p org--parallel-column-break-re raw)
+its own; else nil.  An export block, and what it hugs sans a blank line, are one: a nested block's output, as a src
+block within its copy button's.  E.g., a src block and a table, beneath widths 62% 38%, are a column each."
+  (unless (or (< n 2) (string-match-p org--parallel-column-break-re raw))
     (let ((elements (with-temp-buffer
                       (delay-mode-hooks (org-mode))
                       (insert raw)
-                      ;; The section's children are the top-level elements; a heading would make it no section.  Those
-                      ;; sans a blank line between them are one, as a src block and the export blocks that wrap it.
-                      (let (groups (open? nil))
+                      ;; The section's children are the top-level elements; a heading would make it no section.
+                      (let (groups hugs?)
                         (dolist (e (org-element-contents (org-element-map (org-element-parse-buffer) 'section #'identity nil t)))
-                          (let ((text (buffer-substring (org-element-property :begin e) (org-element-property :end e))))
-                            (if open? (setcar groups (concat (car groups) text)) (push text groups))
-                            (setq open? (zerop (or (org-element-property :post-blank e) 0)))))
+                          (let ((text (buffer-substring (org-element-property :begin e) (org-element-property :end e)))
+                                (export? (eq (org-element-type e) 'export-block)))
+                            (if (and hugs? (or export? (eq hugs? 'export))) (setcar groups (concat (car groups) text))
+                              (push text groups))
+                            (setq hugs? (and (zerop (or (org-element-property :post-blank e) 0)) (if export? 'export t)))))
                         (mapcar #'string-trim (nreverse groups))))))
-      (when (and (< 1 n) (= n (length elements)))
+      (when (= n (length elements))
         (string-join elements "\n\n#+columnbreak:\n")))))
 
 (org-defblock parallel (&optional cols &key bar &allow-other-keys :latex-head ("multicol") :manual "#Parallel"

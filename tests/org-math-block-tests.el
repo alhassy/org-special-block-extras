@@ -1460,3 +1460,14 @@ See [[Second]].")))
   (let ((html (org-export-string-as "#+begin_math\na\n⇒{ by:\n   #+begin_tree\n   + Trans :: x = z\n     - x = y\n     - y = z\n   #+end_tree\n   }\nb\n#+end_math" 'html t)))
     (should (string-search "\\frac{\\displaystyle x = y \\qquad y = z}{x = z}" html))
     (should-not (string-search "begin_export" html))))
+
+(deftest "a display needing a block is one: its \\def, and its hints as a block's; a plain one stays a fragment" [math]
+  (let ((html (org-export-string-as "\\[\n\\def\\Z{\\mathbb{Z}}\na ={ why } \\Z\n\\]\n\nand \\[ x = y \\]" 'html t)))
+    (should (string-search "\\osbeHint" html))
+    (should (string-search "\\def\\Z" html))
+    (should (string-search "\\[ x = y \\]" html))))
+
+(deftest "a folded tree within a hint shows its maths alone; issue: its <details> showed as rows" [math]
+  (let ((html (org-export-string-as "#+begin_math\na\n⇒{ by:\n   #+begin_tree :folded proof\n   + Trans :: x = z\n     - x = y\n     - y = z\n   #+end_tree\n   }\nb\n#+end_math" 'html t)))
+    (should (string-search "\\frac{\\displaystyle x = y \\qquad y = z}{x = z}" html))
+    (should-not (string-search "details" html))))

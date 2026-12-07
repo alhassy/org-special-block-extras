@@ -32,7 +32,6 @@
 (require 'org-markup-links)
 
 (declare-function org--tooltip-template "org-links")
-(declare-function org--math-render "org-math-block")
 (declare-function org--latex-margin-note "org-margin-blocks")
 
 ;;;; Atoms ---what red:ATOM colors, and what an ATOM[fn::…] tip hovers over
@@ -466,9 +465,8 @@ A body-only export, such as a demo's, has no <body>, so is left be; its page's e
   "Advice around a latex-fragment's TRANSCODE, of FRAGMENT, CONTENTS, and INFO: inline maths, such as $red:x$ or
 \\(red:x\\), reads our links and Org's markup, as a math block does, its tooltips' tips following it.  Only maths:
 a bare LaTeX command in prose, such as \\ref{sec:red:x}, Org also calls a fragment, yet is no maths, so is left be.
-Org's LaTeX transcoder strips the delimiters, then adds its own about the result; HTML's keeps them.  A display,
-\\=\\[…\\], is a math block's maths, rendered as `org--math-render' renders one: its rows, tags, “COLOR:<<NAME>>”,
-and hints; e.g., “\\=\\[ x & ≡ & y   teal:<<def>> \\]” is an align* whose row [[def]] cites."
+Org's LaTeX transcoder strips the delimiters, then adds its own about the result; HTML's keeps them.  A display that
+needs a math block's rows, tags, or hints is one by now; see `org--math-displays-as-blocks'."
   (let ((value (org-element-property :value fragment)))
     (if (not (string-match org--math-delimited-re value))
         (funcall transcode fragment contents info)
@@ -479,16 +477,9 @@ and hints; e.g., “\\=\\[ x & ≡ & y   teal:<<def>> \\]” is an align* whose 
                     (cl-pushnew (format "\\setlength{\\mathsurround}{%s}" org-math-inline-padding)
                                 org--latex-head-used :test #'equal))))
              (org--math-tips nil)
-             ;; A display, \[…\], is a math block's maths: its rows, tags, hints, and all; see `org--math-render'.
-             (display? (and (equal open "\\[") (not (org-export-markdown-p))))
-             (marked (if display? (cdr (org--math-render math backend nil nil))
-                       (concat open (org--math-markup math backend) close)))
+             (marked (concat open (org--math-markup math backend) close))
              (_ (when (eq backend 'html) (org--math-note-length marked)))
-             (out (cond ((not display?)
-                         (funcall transcode (org-element-put-property (org-element-copy fragment) :value marked)
-                                  contents info))
-                        ((eq backend 'html) (org-html-encode-plain-text marked))
-                        (t marked))))
+             (out (funcall transcode (org-element-put-property (org-element-copy fragment) :value marked) contents info)))
         ;; Maths holds no \\marginpar, and Org closes these maths itself; so we close them for LaTeX's notes, then
         ;; reopen.
         (let ((reopen? (and org--math-tips (eq backend 'latex))))
