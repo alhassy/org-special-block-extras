@@ -89,10 +89,10 @@ nor \\eqref.  A line's later tags are aliases of its first, PRIMARY, whose label
         (let ((start (point)) (end (save-excursion (and (re-search-forward "^[ \t]*#\\+end_math\\b" nil t) (point))))
               eol primary)
           (while (and end (re-search-forward org--math-tag-re end t))
-            ;; Nested: within a \[ that no \] has closed yet; a \\[ is a line break, not one.
             (let ((name (match-string 1)) (at (match-beginning 0)))
               ;; The first tag of a line is its equation's; the rest, aliases citing it.
               (unless (and eol (<= at eol)) (setq eol (line-end-position) primary name))
+              ;; Nested: within a \[ that no \] has closed yet; a \\[ is a line break, not one.
               (push (cl-list* name (< (how-many "\\(?:^\\|[^\\]\\)\\\\\\]" start at)
                                      (how-many "\\(?:^\\|[^\\]\\)\\\\\\[" start at))
                               primary)
