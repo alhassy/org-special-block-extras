@@ -71,19 +71,18 @@ hint then reads as a nested calculation, sans the <details>."
     (replace-regexp-in-string
      (concat org--export-block-re "[ \t]*\\(?:\n\\|\\'\\)")
      (lambda (block)
-       (let ((indent (progn (string-match "\\`[ \t]*" block) (match-string 0 block)))
-             (text (progn (string-match org--export-block-re block) (match-string 2 block)))
-             (start 0) maths)
-         (while (string-match "\\\\\\[\\(?:.\\|\n\\)*?\\\\\\]" text start)
-           (push (concat indent (match-string 0 text) "\n") maths)
-           (setq start (match-end 0)))
-         (apply #'concat (nreverse maths))))
+       ;; The match data is BLOCK's own, as `replace-regexp-in-string' calls us; it replaces by it, after.
+       (let ((text (match-string 2 block))
+             (indent (save-match-data (string-match "\\`[ \t]*" block) (match-string 0 block))))
+         (mapconcat (lambda (m) (concat indent (car m) "\n"))
+                    (s-match-strings-all "\\\\\\[\\(?:.\\|\n\\)*?\\\\\\]" text) "")))
      raw t t)))
 
 (defun org--math-display-needs-block-p (math)
   "Returns whether display MATH needs a math block: rows, at & or \\\\; tags, “COLOR:<<NAME>>”; hints, “={ why }”;
 definitions, \\def; or blocks within.  A plain display, such as “x = y”, is maths alone, as $…$ is."
-  (or (string-match-p "<<\\|&\\|\\\\\\\\\\|^[ \t]*#\\+begin_" math)
+  (or (string-match-p "&\\|\\\\\\\\\\|^[ \t]*#\\+begin_" math)
+      (string-match-p org--math-tag-re math)
       (string-match-p org--math-definition-re math)
       (org--math-hint-spans math)))
 
@@ -93,9 +92,7 @@ tags, hints, and definitions, as `org--math-display-needs-block-p' says.  E.g., 
 becomes an align* whose row [[def]] cites.  A display within a math block, a hint's nested one, or within a demo,
 whose source shows as written, is left be."
   (when (save-excursion (goto-char (point-min)) (re-search-forward "^[ \t]*\\\\\\[" nil t))
-    (let ((demos (and (save-excursion (goto-char (point-min)) (re-search-forward ":demo\\_>" nil t))
-                      (--map (cons (nth 0 it) (nth 1 it)) (org-demo--sites t))))
-          displays)
+    (let ((demos 'unread) displays)
       (save-excursion
         (goto-char (point-min))
         (while (re-search-forward "^[ \t]*\\(\\\\\\[\\)" nil t)
@@ -108,7 +105,9 @@ whose source shows as written, is left be."
                        (org--math-display-needs-block-p (match-string 2 value))
                        (save-excursion (goto-char close) (looking-at-p "[ \t]*$"))
                        (not (save-excursion (goto-char open) (org--math-block-contents-start)))
-                       (not (--some (and (<= (car it) open) (< open (cdr it))) demos)))
+                       ;; Last, as reading the demos parses the buffer.
+                       (not (--some (and (<= (nth 0 it) open) (< open (nth 1 it)))
+                                    (if (eq demos 'unread) (setq demos (org-demo--sites t)) demos))))
               (push (list open close (current-indentation)) displays)
               (goto-char close)))))
       ;; Last first, so the earlier positions stay put.

@@ -206,13 +206,15 @@ END is the end of its :end: line; RENDERINGS is an alist (BACKEND . TEXT), from 
 
 (defun org-demo--sites (&optional outermost)
   "↦ the `org--block-switch-site' of each :demo block, or section, of the buffer, the last first; if OUTERMOST, sans
-those within others."
+those within others.  A buffer sans any “:demo” has none, so is spared a parse."
   (let (sites)
-    (org-element-map (org-element-parse-buffer 'element) org--switch-block-types
-      (lambda (block)
-        (let ((site (org--block-switch-site block)))
-          (when (org-demo--site-p site) (push site sites)))))
-    (org-map-entries (lambda () (let ((site (org-demo--section-site))) (when (org-demo--site-p site) (push site sites)))))
+    (when (save-excursion (goto-char (point-min)) (re-search-forward ":demo\\_>" nil t))
+      (org-element-map (org-element-parse-buffer 'element) org--switch-block-types
+        (lambda (block)
+          (let ((site (org--block-switch-site block)))
+            (when (org-demo--site-p site) (push site sites)))))
+      (org-map-entries (lambda ()
+                         (let ((site (org-demo--section-site))) (when (org-demo--site-p site) (push site sites))))))
     (setq sites (sort sites (lambda (a b) (> (car a) (car b)))))
     (if (not outermost) sites
       (--remove (let ((inner it)) (--some (and (< (car it) (car inner)) (<= (nth 1 inner) (nth 1 it))) sites)) sites))))
@@ -407,11 +409,10 @@ Its other switches then apply to that showing; e.g., :folded t folds the demo aw
 An inner :demo block is part of its outer's source, so it is shown within the outer's rendering.
 We run first of all the rewrites, on the block as written; and again later, for the blocks of #+INCLUDE: files."
   (setq backend (org--base-backend backend))
-  (when (save-excursion (goto-char (point-min)) (re-search-forward ":demo\\_>" nil t))
-    (dolist (site (org-demo--sites t))
-      ;; Org prunes a commented subtree only later, so we spare rendering its demos, which would show nowhere.
-      (unless (save-excursion (goto-char (car site)) (org-in-commented-heading-p))
-        (org-demo--rewrite site backend)))))
+  (dolist (site (org-demo--sites t))
+    ;; Org prunes a commented subtree only later, so we spare rendering its demos, which would show nowhere.
+    (unless (save-excursion (goto-char (car site)) (org-in-commented-heading-p))
+      (org-demo--rewrite site backend))))
 
 (provide 'org-demo)
 ;;; org-demo.el ends here
