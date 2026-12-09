@@ -86,17 +86,18 @@ nor \\eqref.  A line's later tags are aliases of its first, PRIMARY, whose label
           ;; Its affiliated keywords, #+name: among them, are the lines just above it.
           (while (and (zerop (forward-line -1)) (looking-at "[ \t]*#\\+\\([[:alnum:]_]+\\):[ \t]*\\(.*?\\)[ \t]*$"))
             (when (equal (downcase (match-string 1)) "name") (push (list (match-string 2) nil) names))))
-        (let ((start (point)) (end (save-excursion (and (re-search-forward "^[ \t]*#\\+end_math\\b" nil t) (point))))
-              eol primary)
+        (let ((from (point)) (end (save-excursion (and (re-search-forward "^[ \t]*#\\+end_math\\b" nil t) (point))))
+              (open 0) eol primary)
           (while (and end (re-search-forward org--math-tag-re end t))
             (let ((name (match-string 1)) (at (match-beginning 0)))
               ;; The first tag of a line is its equation's; the rest, aliases citing it.
               (unless (and eol (<= at eol)) (setq eol (line-end-position) primary name))
-              ;; Nested: within a \[ that no \] has closed yet; a \\[ is a line break, not one.
-              (push (cl-list* name (< (how-many "\\(?:^\\|[^\\]\\)\\\\\\]" start at)
-                                     (how-many "\\(?:^\\|[^\\]\\)\\\\\\[" start at))
-                              primary)
-                    names)))
+              ;; Nested: within a \[ that no \] has closed yet; a \\[ is a line break, not one.  Counted since the
+              ;; last tag, whose first character, a letter or <, is no backslash of a delimiter.
+              (setq open (- (+ open (how-many "\\(?:^\\|[^\\]\\)\\\\\\[" from at))
+                            (how-many "\\(?:^\\|[^\\]\\)\\\\\\]" from at))
+                    from at)
+              (push (cl-list* name (< 0 open) primary) names)))
           (when end (goto-char end))))
       names)))
 

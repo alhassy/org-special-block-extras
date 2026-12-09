@@ -371,6 +371,90 @@ A doc buffer, for a completion popup's documentation pane, holds the block's sig
 
 ;;;;; The mode
 
+(defconst org--mode-hooks
+  '(;; https://orgmode.org/manual/Advanced-Export-Configuration.html
+    (org-export-before-parsing-functions org--rewrite-special-blocks-by-handlers)
+    ;; [[NAME]] cites a math block's tag NAME: while the tags are still to be read, ere the blocks are rewritten.
+    (org-export-before-parsing-functions org--math-cite -20)
+    ;; A display needing a math block's rows, tags, or hints is one, ere its tags are read.
+    (org-export-before-processing-functions org--math-displays-as-blocks -35 -65)
+    ;; Ere `org--rewrite-demos', first of all, so a demo's [[NAME]] cites a math block beside it.
+    (org-export-before-processing-functions org--math-ref-names-record -30)
+    (org-execute-file-search-functions org--math-ref-follow)
+    ;; Switches on any block not of ours ---src, quote, any #+begin_𝒳---, before our own blocks are rewritten;
+    ;; and before Babel too, so a src block's :let reaches the code it runs, and its :noexport stops it running.
+    (org-export-before-processing-functions org--rewrite-any-block-switches 0 -10)
+    ;; Switches on sections, by property drawer, ere those of the blocks within: a heading's :let reaches them.
+    (org-export-before-processing-functions org--rewrite-heading-switches -5 -15)
+    ;; Demos before all else: each renders its block as written, in a document of its own; see `org-demo'.
+    (org-export-before-processing-functions org--rewrite-demos -20 -70)
+    (org-export-before-processing-functions org--html-export-style-setup)
+    ;; A [[(name)]] link lights its coderef's line, on hover.
+    (org-export-filter-final-output-functions org--coderef-script)
+    ;; Adjacent :parallel, :tile, and :tab blocks, gathered into rows and tabsets, wherever their blocks came from.
+    (org-export-filter-final-output-functions org--gather-runs)
+    (org-export-filter-options-functions org--footnotes-in-margin)
+    (org-export-filter-final-output-functions org--load-latex-head)
+    (org-export-filter-final-output-functions org--load-html-head)
+    (org-export-filter-final-output-functions org--resolve-section-links)
+    ;; After the MathJax config is in the head, whichever filter put it there.
+    (org-export-filter-final-output-functions org--math-max-buffer 90)
+    ;; A math block's \\def is known to the formulas above it too, as MathJax reads the page top to bottom.
+    (org-export-filter-final-output-functions org--math-hoist-definitions 80)
+    ;; TAB on a hint folds it to ={…}, as TAB folds a heading.
+    (org-tab-first-hook org--math-fold-hint)
+    ;; In C-c ' buffers too; and eldoc tells of a hint at point.
+    (org-special-block-edit-functions org--math-edit-setup)
+    (eldoc-documentation-functions org--math-hint-eldoc)
+    ;; Before the rewrite, which consumes the documentation blocks this reads.
+    (org-export-before-parsing-functions org--docs-prepare -60)
+    (eldoc-documentation-functions org--special-block-eldoc)
+    (org-mode-hook org--special-block-capf-setup))
+  "Each (HOOK FUNCTION DEPTH PARSING-DEPTH) that `org-special-block-extras-mode' hooks, in order; DEPTH is 0 if absent.
+A PARSING-DEPTH hooks FUNCTION a second time, in `org-export-before-parsing-functions': a rewrite run before
+processing, on the buffer as written, runs again there for the text of #+INCLUDE: files, which expand between.")
+
+(defconst org--mode-advice
+  '(;; A block's :highlight lights its lines.
+    (org-html-src-block :around org--highlight-src-block)
+    (org-html-example-block :around org--highlight-src-block)
+    (org-export-format-code :around org--highlight-code-line)
+    (org-html-footnote-reference :around org--footnote-as-tooltip)
+    ;; In HTML, <<X>> is a permalink #X to itself; <<<X>>> keeps Org's look, yet is #X too.
+    (org-html--reference :around org--target-readable-reference)
+    (org-html-target :override org--target-as-permalink)
+    ;; Each mention of a <<<X>>> is a tooltip of X's paragraph, its glossary entry.
+    (org-html-link :around org--radio-link-as-tooltip)
+    ;; #+print_glossary: lists the page's citations, as #+print_bibliography: its works.
+    (org-html-keyword :around org--docs-glossary)
+    (org-latex-keyword :around org--docs-glossary)
+    (org-fontify-meta-lines-and-blocks :around osbe--fontify-blocks-as-org)
+    (org-remove-font-lock-display-properties :after org--undisplay)
+    ;; C-c C-x C-l, and #+startup: latexpreview, show our math blocks as Org's own maths.
+    (org--latex-preview-region :after org--math-preview-region)
+    (org-latex-latex-fragment :around org--math-inline)
+    (org-html-latex-fragment :around org--math-inline)
+    ;; M-q within a math block fills its hint at point alone, never its maths.
+    (org-fill-paragraph :before-until org--math-fill-hint)
+    ;; org-cdlatex-mode reads a math block's contents as maths, as it reads $…$.
+    (org-inside-LaTeX-fragment-p :around org--math-inside-fragment)
+    (texmathp :around org--math-texmathp))
+  "Each (SYMBOL HOW FUNCTION) that `org-special-block-extras-mode' advises, as `advice-add' takes them.")
+
+(defconst org--mode-font-lock
+  '(;; Appended, so a block's :fontify face lands atop Org's own fontification of its contents.
+    (org--fontify-blocks . append)
+    ;; Appended, so a :code block's tagged section shows as its language alone, sans Org's markup.
+    (org--fontify-tagged-sections . append)
+    ;; Prepended, so Org's own fontification lands atop a block's :language.
+    (org--fontify-block-languages)
+    ;; Appended, so the link point is in shows in full after Org hides its brackets.
+    (org--reveal-link-at-point . append)
+    ;; On a block's #+begin_ and #+end_, C-h, C-n, and C-p act as they do on a link; see `org-defblock-map'.
+    (org--activate-block-delimiters . append))
+  "Each (MATCHER . HOW) that `org-special-block-extras-mode' adds to Org's font-lock keywords; HOW, as
+`font-lock-add-keywords' takes it.")
+
 ;;;###autoload
 (define-minor-mode org-special-block-extras-mode
   "Toggle the blocks, links, and tags of `org-defblock', and every block's switches, in Org.
@@ -390,142 +474,26 @@ HTML exports carry our tooltips' CSS and JS, inlined; see `org-special-block-add
   :lighter " OSBE"
   (if org-special-block-extras-mode
       (progn
-        ;; https://orgmode.org/manual/Advanced-Export-Configuration.html
-        (add-hook 'org-export-before-parsing-functions #'org--rewrite-special-blocks-by-handlers)
-        ;; [[NAME]] cites a math block's tag NAME: while the tags are still to be read, ere the blocks are rewritten.
-        (add-hook 'org-export-before-parsing-functions #'org--math-cite -20)
-        ;; Ere `org--rewrite-demos', first of all, so a demo's [[NAME]] cites a math block beside it.
-        ;; A display needing a math block's rows, tags, or hints is one, ere its tags are read; the second pass serves
-        ;; #+INCLUDE: files, which expand between the two.
-        (add-hook 'org-export-before-processing-functions #'org--math-displays-as-blocks -35)
-        (add-hook 'org-export-before-parsing-functions #'org--math-displays-as-blocks -65)
-        (add-hook 'org-export-before-processing-functions #'org--math-ref-names-record -30)
-        (add-hook 'org-execute-file-search-functions #'org--math-ref-follow)
-        ;; Switches on any block not of ours ---src, quote, any #+begin_𝒳---, before our own blocks are rewritten;
-        ;; and before Babel too, so a src block's :let reaches the code it runs, and its :noexport stops it running.
-        ;; The second pass serves the blocks of #+INCLUDE: files, which expand between the two.
-        (add-hook 'org-export-before-processing-functions #'org--rewrite-any-block-switches)
-        (add-hook 'org-export-before-parsing-functions #'org--rewrite-any-block-switches -10)
-        ;; Switches on sections, by property drawer, ere those of the blocks within: a heading's :let reaches them.
-        (add-hook 'org-export-before-processing-functions #'org--rewrite-heading-switches -5)
-        (add-hook 'org-export-before-parsing-functions #'org--rewrite-heading-switches -15)
-        ;; Demos before all else: each renders its block as written, in a document of its own; see `org-demo'.
-        (add-hook 'org-export-before-processing-functions #'org--rewrite-demos -20)
-        (add-hook 'org-export-before-parsing-functions #'org--rewrite-demos -70)
-        (add-hook 'org-export-before-processing-functions #'org--html-export-style-setup)
-        ;; A block's :highlight lights its lines; a [[(name)]] link lights its coderef's line, on hover.
-        (advice-add 'org-html-src-block :around #'org--highlight-src-block)
-        (advice-add 'org-html-example-block :around #'org--highlight-src-block)
-        (advice-add 'org-export-format-code :around #'org--highlight-code-line)
-        (add-hook 'org-export-filter-final-output-functions #'org--coderef-script)
-        ;; Adjacent :parallel, :tile, and :tab blocks, gathered into rows and tabsets, wherever their blocks came from.
-        (add-hook 'org-export-filter-final-output-functions #'org--gather-runs)
-        (advice-add 'org-html-footnote-reference :around #'org--footnote-as-tooltip)
-        ;; In HTML, <<X>> is a permalink #X to itself; <<<X>>> keeps Org's look, yet is #X too.
-        (advice-add 'org-html--reference :around #'org--target-readable-reference)
-        (advice-add 'org-html-target :override #'org--target-as-permalink)
-        ;; Each mention of a <<<X>>> is a tooltip of X's paragraph, its glossary entry.
-        (advice-add 'org-html-link :around #'org--radio-link-as-tooltip)
-        ;; #+print_glossary: lists the page's citations, as #+print_bibliography: its works.
-        (advice-add 'org-html-keyword :around #'org--docs-glossary)
-        (advice-add 'org-latex-keyword :around #'org--docs-glossary)
-        (add-hook 'org-export-filter-options-functions #'org--footnotes-in-margin)
-        (add-hook 'org-export-filter-final-output-functions #'org--load-latex-head)
-        (add-hook 'org-export-filter-final-output-functions #'org--load-html-head)
-        (add-hook 'org-export-filter-final-output-functions #'org--resolve-section-links)
-        ;; After the MathJax config is in the head, whichever filter put it there.
-        (add-hook 'org-export-filter-final-output-functions #'org--math-max-buffer 90)
-        ;; A math block's \\def is known to the formulas above it too, as MathJax reads the page top to bottom.
-        (add-hook 'org-export-filter-final-output-functions #'org--math-hoist-definitions 80)
-        (advice-add 'org-fontify-meta-lines-and-blocks :around #'osbe--fontify-blocks-as-org)
-        (advice-add 'org-remove-font-lock-display-properties :after #'org--undisplay)
-        ;; C-c C-x C-l, and #+startup: latexpreview, show our math blocks as Org's own maths.
-        (advice-add 'org--latex-preview-region :after #'org--math-preview-region)
-        (advice-add 'org-latex-latex-fragment :around #'org--math-inline)
-        (advice-add 'org-html-latex-fragment :around #'org--math-inline)
-        ;; M-q within a math block fills its hint at point alone, never its maths.
-        (advice-add 'org-fill-paragraph :before-until #'org--math-fill-hint)
-        ;; org-cdlatex-mode reads a math block's contents as maths, as it reads $…$.
-        (advice-add 'org-inside-LaTeX-fragment-p :around #'org--math-inside-fragment)
-        (advice-add 'texmathp :around #'org--math-texmathp)
-        ;; TAB on a hint folds it to ={…}, as TAB folds a heading.
-        (add-hook 'org-tab-first-hook #'org--math-fold-hint)
-        ;; In C-c ' buffers too; and eldoc tells of a hint at point.
-        (add-hook 'org-special-block-edit-functions #'org--math-edit-setup)
-        (add-hook 'eldoc-documentation-functions #'org--math-hint-eldoc)
+        (pcase-dolist (`(,hook ,function ,depth ,parsing-depth) org--mode-hooks)
+          (add-hook hook function depth)
+          (when parsing-depth (add-hook 'org-export-before-parsing-functions function parsing-depth)))
+        (pcase-dolist (`(,symbol ,how ,function) org--mode-advice) (advice-add symbol how function))
         ;; C-TAB within a math block folds, or unfolds, all its hints; elsewhere, Org leaves it unbound, so it is as ever.
         (define-key org-mode-map (kbd "C-<tab>")
                     `(menu-item "" org--math-cycle-hints :filter ,(lambda (command) (and (org--math-block-contents-start) command))))
-        ;; Appended, so a block's :fontify face lands atop Org's own fontification of its contents.
-        (font-lock-add-keywords 'org-mode '((org--fontify-blocks)) 'append)
-        ;; Appended, so a :code block's tagged section shows as its language alone, sans Org's markup.
-        (font-lock-add-keywords 'org-mode '((org--fontify-tagged-sections)) 'append)
-        ;; Prepended, so Org's own fontification lands atop a block's :language.
-        (font-lock-add-keywords 'org-mode '((org--fontify-block-languages)))
-        ;; Appended, so the link point is in shows in full after Org hides its brackets.
-        (font-lock-add-keywords 'org-mode '((org--reveal-link-at-point)) 'append)
-        ;; On a block's #+begin_ and #+end_, C-h, C-n, and C-p act as they do on a link; see `org-defblock-map'.
-        (font-lock-add-keywords 'org-mode '((org--activate-block-delimiters)) 'append)
-        ;; Before the rewrite, which consumes the documentation blocks this reads.
-        (add-hook 'org-export-before-parsing-functions #'org--docs-prepare -60)
-        (add-hook 'eldoc-documentation-functions #'org--special-block-eldoc)
-        (add-hook 'org-mode-hook #'org--special-block-capf-setup)
+        (pcase-dolist (`(,matcher . ,how) org--mode-font-lock) (font-lock-add-keywords 'org-mode `((,matcher)) how))
         (dolist (buffer (buffer-list))
           (with-current-buffer buffer (when (derived-mode-p 'org-mode) (org--special-block-capf-setup))))
         ;; Ensure user's documentation libraries have loaded
         (unless org--docs-libraries-loaded
           (setq org--docs-libraries-loaded t)
           (org-docs-load-libraries)))
-    (remove-hook 'org-export-before-parsing-functions #'org--rewrite-special-blocks-by-handlers)
-    (remove-hook 'org-export-before-parsing-functions #'org--math-cite)
-    (remove-hook 'org-export-before-processing-functions #'org--math-ref-names-record)
-    (remove-hook 'org-export-before-processing-functions #'org--math-displays-as-blocks)
-    (remove-hook 'org-export-before-parsing-functions #'org--math-displays-as-blocks)
-    (remove-hook 'org-execute-file-search-functions #'org--math-ref-follow)
-    (remove-hook 'org-export-before-processing-functions #'org--rewrite-any-block-switches)
-    (remove-hook 'org-export-before-parsing-functions #'org--rewrite-any-block-switches)
-    (remove-hook 'org-export-before-processing-functions #'org--rewrite-heading-switches)
-    (remove-hook 'org-export-before-parsing-functions #'org--rewrite-heading-switches)
-    (remove-hook 'org-export-before-processing-functions #'org--rewrite-demos)
-    (remove-hook 'org-export-before-parsing-functions #'org--rewrite-demos)
-    (advice-remove 'org-html-footnote-reference #'org--footnote-as-tooltip)
-    (advice-remove 'org-html--reference #'org--target-readable-reference)
-    (advice-remove 'org-html-target #'org--target-as-permalink)
-    (advice-remove 'org-html-link #'org--radio-link-as-tooltip)
-    (advice-remove 'org-html-keyword #'org--docs-glossary)
-    (advice-remove 'org-latex-keyword #'org--docs-glossary)
-    (remove-hook 'org-export-filter-options-functions #'org--footnotes-in-margin)
-    (remove-hook 'org-export-filter-final-output-functions #'org--load-latex-head)
-    (remove-hook 'org-export-filter-final-output-functions #'org--load-html-head)
-    (remove-hook 'org-export-filter-final-output-functions #'org--resolve-section-links)
-    (remove-hook 'org-export-filter-final-output-functions #'org--math-max-buffer)
-    (remove-hook 'org-export-filter-final-output-functions #'org--math-hoist-definitions)
-    (remove-hook 'org-export-before-processing-functions #'org--html-export-style-setup)
-    (advice-remove 'org-html-src-block #'org--highlight-src-block)
-    (advice-remove 'org-html-example-block #'org--highlight-src-block)
-    (advice-remove 'org-export-format-code #'org--highlight-code-line)
-    (remove-hook 'org-export-filter-final-output-functions #'org--coderef-script)
-    (remove-hook 'org-export-filter-final-output-functions #'org--gather-runs)
-    (advice-remove 'org-fontify-meta-lines-and-blocks #'osbe--fontify-blocks-as-org)
-    (advice-remove 'org-remove-font-lock-display-properties #'org--undisplay)
-    (advice-remove 'org--latex-preview-region #'org--math-preview-region)
-    (advice-remove 'org-latex-latex-fragment #'org--math-inline)
-    (advice-remove 'org-html-latex-fragment #'org--math-inline)
-    (advice-remove 'org-fill-paragraph #'org--math-fill-hint)
-    (advice-remove 'org-inside-LaTeX-fragment-p #'org--math-inside-fragment)
-    (advice-remove 'texmathp #'org--math-texmathp)
-    (remove-hook 'org-tab-first-hook #'org--math-fold-hint)
-    (remove-hook 'org-special-block-edit-functions #'org--math-edit-setup)
-    (remove-hook 'eldoc-documentation-functions #'org--math-hint-eldoc)
+    (pcase-dolist (`(,hook ,function ,_ ,parsing-depth) org--mode-hooks)
+      (remove-hook hook function)
+      (when parsing-depth (remove-hook 'org-export-before-parsing-functions function)))
+    (pcase-dolist (`(,symbol ,_ ,function) org--mode-advice) (advice-remove symbol function))
     (define-key org-mode-map (kbd "C-<tab>") nil)
-    (font-lock-remove-keywords 'org-mode '((org--fontify-blocks)))
-    (font-lock-remove-keywords 'org-mode '((org--fontify-tagged-sections)))
-    (font-lock-remove-keywords 'org-mode '((org--fontify-block-languages)))
-    (font-lock-remove-keywords 'org-mode '((org--reveal-link-at-point)))
-    (font-lock-remove-keywords 'org-mode '((org--activate-block-delimiters)))
-    (remove-hook 'org-export-before-parsing-functions #'org--docs-prepare)
-    (remove-hook 'eldoc-documentation-functions #'org--special-block-eldoc)
-    (remove-hook 'org-mode-hook #'org--special-block-capf-setup)
+    (pcase-dolist (`(,matcher . ,_) org--mode-font-lock) (font-lock-remove-keywords 'org-mode `((,matcher))))
     (dolist (buffer (buffer-list))
       (with-current-buffer buffer
         (remove-hook 'completion-at-point-functions #'org--special-block-capf t)
