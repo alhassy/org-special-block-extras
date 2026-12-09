@@ -96,18 +96,19 @@ whose source shows as written, is left be."
       (save-excursion
         (goto-char (point-min))
         (while (re-search-forward "^[ \t]*\\(\\\\\\[\\)" nil t)
-          (let* ((open (match-beginning 1)) (fragment (save-excursion (goto-char open) (org-element-context)))
-                 (value (org-element-property :value fragment))
-                 (close (and value (+ (org-element-property :begin fragment) (length value)))))
-            (when (and (eq (org-element-type fragment) 'latex-fragment)
-                       (= open (org-element-property :begin fragment))
-                       (string-match org--math-delimited-re value) (equal (match-string 1 value) "\\[")
-                       (org--math-display-needs-block-p (match-string 2 value))
+          ;; Org's display ends at the first \], as here; so the text alone tells most displays apart, cheaply,
+          ;; ere we parse to confirm it is a display at all, not, say, text within a src block.
+          (let* ((open (match-beginning 1)) (close (save-excursion (and (search-forward "\\]" nil t) (point)))))
+            (when (and close
+                       (org--math-display-needs-block-p (buffer-substring-no-properties (+ open 2) (- close 2)))
                        (save-excursion (goto-char close) (looking-at-p "[ \t]*$"))
+                       (let ((fragment (save-excursion (goto-char open) (org-element-context))))
+                         (and (eq (org-element-type fragment) 'latex-fragment)
+                              (= open (org-element-property :begin fragment))
+                              (= close (+ open (length (org-element-property :value fragment))))))
                        (not (save-excursion (goto-char open) (org--math-block-contents-start)))
                        ;; Last, as reading the demos parses the buffer.
-                       (not (--some (and (<= (nth 0 it) open) (< open (nth 1 it)))
-                                    (if (eq demos 'unread) (setq demos (org-demo--sites t)) demos))))
+                       (not (org--span-at open (if (eq demos 'unread) (setq demos (org-demo--sites t)) demos))))
               (push (list open close (current-indentation)) displays)
               (goto-char close)))))
       ;; Last first, so the earlier positions stay put.

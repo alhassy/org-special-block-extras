@@ -335,7 +335,7 @@ The block begins after its #+begin_math line; or, in its C-c ' buffer, which has
 (defun org--math-hint-at-point ()
   "↦ (REL BRACE END) of the hint at point, “REL{ HINT }” of `org--math-hint-spans', as buffer positions; else nil.
 Point is at the hint when it is on its relation, or within its braces."
-  (--first (and (<= (car it) (point)) (< (point) (nth 2 it))) (org--math-hint-spans-here)))
+  (org--span-at (point) (org--math-hint-spans-here) (-partial #'nth 2)))
 
 (defun org--math-hint-fold (brace end)
   "↦ the overlay folding the hint whose { is at BRACE, its } before END, to “{…}”, if it is folded; else nil."

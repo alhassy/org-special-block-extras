@@ -73,12 +73,12 @@ is the hint's own, a list of terms; see `org--math-hint-lines'."
   (with-temp-buffer
     (insert math)
     ;; The hints' prose, as markers, which stay put as the cases before them are rewritten.
-    (let ((prose (--map (cons (copy-marker (1+ (car it))) (copy-marker (1+ (cadr it))))
+    (let ((prose (--map (list (copy-marker (1+ (car it))) (copy-marker (1+ (cadr it))))
                         (org--math-hint-prose-spans math))))
       (goto-char (point-min))
       (while (re-search-forward (concat "^\\(?:" org--math-case-re "\\(?:\n\\|\\'\\)\\)+") nil t)
         (let ((start (match-beginning 0)))
-          (unless (--any? (and (<= (car it) start) (< start (cdr it))) prose)
+          (unless (org--span-at start prose)
             (let ((cases (--map (progn (string-match (concat "\\`" org--math-case-re "\\'") it)
                                        (let ((condition (or (match-string 2 it) "")))
                                          (format "%s & %s" (match-string 1 it)

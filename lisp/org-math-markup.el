@@ -34,6 +34,12 @@
 (declare-function org--tooltip-template "org-links")
 (declare-function org--latex-margin-note "org-margin-blocks")
 
+(defun org--span-at (pos spans &optional end)
+  "Returns the first of SPANS, each a list (BEGIN END …), that POS lies within, BEGIN ≤ POS < END; else nil.
+END, if given, reads a span's end in place of its second item; e.g., for a hint's (REL BRACE END),
+(-partial #\='nth 2)."
+  (--first (and (<= (car it) pos) (< pos (funcall (or end #'cadr) it))) spans))
+
 ;;;; Atoms ---what red:ATOM colors, and what an ATOM[fn::…] tip hovers over
 
 (defconst org--math-syntax
