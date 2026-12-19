@@ -66,9 +66,9 @@
 
 (eval-and-compile ;; `org-defblock' reads this as it expands.
 (defcustom org-defblock-links-and-tags t
-  "Whether each `org-defblock' also makes a link and a tag of the same name.
+  "Whether each `org-defblock' also makes a link, a tag, and a keyword of the same name.
 
-With the default t, (org-defblock note …) gives three ways to use it:
+With the default t, (org-defblock note …) gives four ways to use it:
 
   #+begin_note \"Heads up\"           ;; the block
   Mind the gap.
@@ -78,14 +78,17 @@ With the default t, (org-defblock note …) gives three ways to use it:
 
   * Mind the gap.  :note_Heads_up:   ;; the tag, on a section
 
-A block's own `:link' and `:tag' options override this; e.g., (org-defblock note
+  #+note: \"Heads up\"                ;; the keyword, on the one element beneath
+  Mind the gap.
+
+A block's own `:link', `:tag', and `:keyword' options override this; e.g., (org-defblock note
 (&optional title :tag nil) …).  Since blocks read this when they are defined, set
 it before loading `org-special-block-extras', whose own blocks are defined then.
 
 The costs are slight: per block, one function and one link type or export hook;
 and each export scans once for each tag, walking the headings only when the tag
 appears.  The real concern is namespacing: every block claims the link type
-NAME: and the tag :NAME:.  By way of example, the built-in color blocks claim
+NAME:, the tag :NAME:, and the keyword #+NAME:.  By way of example, the built-in color blocks claim
 :red:, :blue:, … ; so, with this on, a section you have tagged :red: for your
 own reasons exports in red.  Set this to nil to make blocks only, then make
 links with `org-deflink' and tags with `org-deftag' just where wanted."
@@ -371,6 +374,12 @@ KWDS may also carry options, which are not arguments:
   whole subtree to the block as its contents, as a graph's nodes.
   The link and tag default to `org-defblock-links-and-tags'; for just one of
   them, see `org-deflink' and `org-deftag'.
++ `:keyword nil' declines the keyword form: otherwise #+NAME: ARGS, atop one
+  element ---a paragraph, a list, a table, a src block, another block---
+  exports as a NAME block around it, as #+begin_NAME ARGS would.  A blank
+  line, or a heading, beneath it leaves it a plain keyword.  It defaults to
+  `org-defblock-links-and-tags' too; `graph' declines it, since its own
+  contents use #+graph: lines.  See `org--rewrite-block-keywords'.
 + `:edit-indirect-mode MODE' makes C-c \=' edit the block in MODE.
 + `:latex-head (ITEM …)' is what a LaTeX document using the block, or its link, needs in its preamble, added once:
   a package name, or any preamble line; e.g., unquoted,
@@ -509,6 +518,7 @@ Three example uses:
          (block?  (org--defblock-option options :block))
          (link    (org--defblock-option options :link)) ;; nil, t, or a display vector
          (tag?    (org--defblock-option options :tag))  ;; nil, t, or [:subsections MODE]
+         (keyword? (and block? (org--defblock-option options :keyword) t))
          (fontify (plist-get options :fontify)))
     `(progn
        ;; NOTE: We register the support at run-time and not earlier at macro-expansion time,
@@ -533,6 +543,8 @@ Three example uses:
        (put ',handler 'org-example ,(plist-get options :example))
        ;; ⇨ What C-c C-v C-j says of each keyword, and the shapes of value it offers.
        (put ',handler 'org-arguments ',(plist-get options :arguments))
+       ;; ⇨ Whether #+NAME: args, atop one element, is a NAME block around it; see `org--rewrite-block-keywords'.
+       (put ',handler 'org-defblock-keyword ,keyword?)
        ;; ⇨ The link type support, unless declined via `:link nil'
        ,@(when link (list (org--defblock-link-form name docstring link)))
        ;; ⇨ Auto-generate C-c ' handler when :edit-indirect-mode is specified.
