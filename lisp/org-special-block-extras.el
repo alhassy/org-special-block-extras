@@ -374,6 +374,8 @@ A doc buffer, for a completion popup's documentation pane, holds the block's sig
 (defconst org--mode-hooks
   '(;; https://orgmode.org/manual/Advanced-Export-Configuration.html
     (org-export-before-parsing-functions org--rewrite-special-blocks-by-handlers)
+    ;; #+NAME: atop one element is a NAME block around it, first of all: every later pass sees the block alone.
+    (org-export-before-processing-functions org--rewrite-block-keywords -40 -75)
     ;; [[NAME]] cites a math block's tag NAME: while the tags are still to be read, ere the blocks are rewritten.
     (org-export-before-parsing-functions org--math-cite -20)
     ;; A display needing a math block's rows, tags, or hints is one, ere its tags are read.
@@ -465,7 +467,8 @@ On a #+begin_NAME line, or a NAME: link, eldoc shows the block's arguments and g
 on its #+begin_NAME or #+end_NAME, as on the link, C-h shows its docs and C-n/C-p go to the next/previous one;
 C-c ' edits any special block's contents in an Org buffer, or one of its `:edit-indirect-mode';
 C-c C-v C-d splits any special block in two at point; C-c C-v C-j inserts one of its arguments;
-and a heading tagged :red:, or :details_Hint:, exports as that block around its text.
+a heading tagged :red:, or :details_Hint:, exports as that block around its text;
+and #+details: Hint, atop one element ---a paragraph, a list, a src block---, exports as that block around it.
 
 HTML exports carry our tooltips' CSS and JS, inlined; see `org-special-block-add-html-extra'.
 "

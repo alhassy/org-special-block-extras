@@ -130,6 +130,54 @@ Note: This function mutates the current buffer."
                  (org-eval-replace-block (org-special-block-after-point blk) backend)
                (forward-line 1)))))
 
+;;;; #+NAME: args, a block around the one element beneath it
+
+(defun org--block-keyword-body-end (bol)
+  "Returns where the element beneath the keyword line at BOL ends, sans its trailing blank lines; nil when that line
+is no keyword of its own ---say, text within a src block--- or when a blank line, a heading, or nothing lies beneath."
+  (goto-char bol)
+  (let ((here (org-element-at-point)))
+    (when (or (eq (org-element-type here) 'keyword)
+              ;; An affiliated keyword that a block overrides, say #+caption:, which Org reads as the element's own.
+              (< bol (org-element-property :post-affiliated here)))
+      (forward-line 1)
+      (unless (or (eobp) (looking-at-p "[ \t]*$") (org-at-heading-p))
+        (goto-char (org-element-property :end (org-element-at-point)))
+        (skip-chars-backward " \t\n")
+        (line-end-position)))))
+
+(defun org--keyword-blocks ()
+  "Returns the names of the blocks that take the keyword form #+NAME:, as strings; see `org--rewrite-block-keywords'."
+  (--keep (and (get (intern (format "org--%s-block" it)) 'org-defblock-keyword) (format "%s" it))
+          org--supported-blocks))
+
+(defun org--rewrite-block-keywords (&rest _)
+  "Rewrites each #+NAME: line of a block NAME, and the one element beneath it, as a NAME block around that element:
+
+  #+details: Hint                #+begin_details Hint
+  Try induction.       becomes   Try induction.
+                                 #+end_details
+
+The element is whatever Org parses as one: a paragraph, a whole list, a table, a src block with its #+name:, or a
+block, even one written #+OTHER: in turn; hence we rewrite from the bottom up, so an inner keyword is a block by the
+time the one above it looks.  A #+NAME: of no block of ours, or followed by a blank line or a heading, stays a
+keyword; one a block overrides, such as #+results:, is the block's.  Blocks decline the form by `:keyword nil'."
+  (-when-let (names (org--keyword-blocks))
+    (let ((case-fold-search t)
+          (keyword-re (format "^\\([ \t]*\\)#\\+\\(%s\\):[ \t]*\\(.*?\\)[ \t]*$" (regexp-opt names))))
+      (goto-char (point-max))
+      (while (re-search-backward keyword-re nil t)
+        (let ((bol (match-beginning 0)) (eol (match-end 0))
+              (indent (match-string 1)) (name (match-string 2)) (args (match-string 3)))
+          (-when-let (end (save-excursion (org--block-keyword-body-end bol)))
+            ;; The end first, so BOL and EOL stay where they are.
+            (goto-char end)
+            (insert "\n" indent "#+end_" name)
+            (goto-char bol)
+            (delete-region bol eol)
+            (insert indent "#+begin_" name (if (string-empty-p args) "" (concat " " args))))
+          (goto-char bol))))))
+
 ;;;; LaTeX packages, loaded as needed
 
 (defvar-local org--latex-head-used nil

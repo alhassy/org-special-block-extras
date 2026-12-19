@@ -427,7 +427,9 @@ within its own box rather than the page.  A click on a node's link, or tooltip, 
           (replace-regexp-in-string "\\`<\\(svg\\|img\\)\\_>" "\\& style=\"max-width: 100%; height: auto\"" image t)))
 
 (org-defblock graph (&optional title &key file &allow-other-keys :edit-indirect-mode org-graph-edit-mode
-                    :manual "#Graphs" :tag [:subsections contents] &context backend raw-contents args anchor)
+                    :manual "#Graphs" :tag [:subsections contents]
+                    ;; Its own contents, and :graph: sections, hold #+graph: lines of settings, never graph blocks.
+                    :keyword nil &context backend raw-contents args anchor)
   "Render an Org list, and tables, as a Graphviz graph: each item a node, nesting an arc from parent to child.
 
   #+begin_graph :direction right
