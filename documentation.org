@@ -1,8 +1,8 @@
 #+title: Musa Al-hassy's Personal Glossary
 # +OPTIONS: broken-links:auto
-#+HTML_HEAD: <link href="https://alhassy.com/resources/org-notes-style.css" rel="stylesheet" type="text/css" />
-#+HTML_HEAD: <link href="https://alhassy.com/resources/floating-toc.css" rel="stylesheet" type="text/css" />
-#+HTML_HEAD: <link href="https://alhassy.com/resources/blog-banner.css" rel="stylesheet" type="text/css" />
+#+HTML_HEAD: <link href="https://alhassy.com/org-notes-style.css" rel="stylesheet" type="text/css" />
+#+HTML_HEAD: <link href="https://alhassy.com/floating-toc.css" rel="stylesheet" type="text/css" />
+#+HTML_HEAD: <link href="https://alhassy.com/blog-banner.css" rel="stylesheet" type="text/css" />
 # The last one has the styling for lists.
 
 #+begin_quote
