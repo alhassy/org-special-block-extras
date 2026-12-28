@@ -211,7 +211,7 @@ See an *[[green:][aesthetically pleasing style]]* online and seek to reproduce i
 #+html_head: <style>
 #+html_head: .spoiler {color: pink; background-color:pink;}
 #+html_head: .spoiler:hover {color: black; background-color:white;}
-#+html_head: <style>
+#+html_head: </style>
 # Example use: <span class="spoiler"> test </span>
 
 #+begin_spoiler
