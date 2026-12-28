@@ -5,7 +5,7 @@
 //     <abbr class="tooltip" tabindex="0">Category Theory<template><p>A theory of composition.</p></template></abbr>
 //
 // and we show the <template>'s HTML in one shared box, positioned beside the word.  The box is ordinary HTML, so its
-// links are clickable: hovering from the word into the box keeps it open.
+// links are clickable, as are its bare URLs: hovering from the word into the box keeps it open.
 //
 // We replace tooltipster ---and the jQuery it needs--- since it opened only on mouseenter, which no phone fires, and
 // fetched its bundle cross-origin per page; see https://github.com/alhassy/org-special-block-extras/issues/53.
@@ -36,6 +36,7 @@ document.addEventListener('DOMContentLoaded', () => {
     close();
     owner = word;
     box.innerHTML = tipOf(word)?.innerHTML ?? '';
+    linkUrls(box);
     box.hidden = false;
     box.scrollTop = 0; // The previous word's tip may have been scrolled.
     place(word);
@@ -47,6 +48,20 @@ document.addEventListener('DOMContentLoaded', () => {
   // osbe-tip-ID class names, beside them: \class{tooltip osbe-tip-g1}{x} … <template id="osbe-tip-g1">.
   const tipOf = (word) => word.querySelector(':scope > template')
     ?? document.getElementById([...word.classList].find((c) => c.startsWith('osbe-tip-')));
+
+  // Makes a link of each URL typed as mere text within the element; e.g., “See www.alhassy.com.”, sans its full stop.
+  // A URL may have balanced parentheses, as Wikipedia's do: https://en.wikipedia.org/wiki/Root_(linguistics)
+  const url = /\b((?:https?:\/\/|www\.)(?:\([^\s()<>]*\)|[^\s()<>"“”])*(?:\([^\s()<>]*\)|[^\s()<>"“”.,;:!?'’\]}]))/;
+  const linkUrls = (element) => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT), texts = [];
+    while (walker.nextNode()) texts.push(walker.currentNode);
+    for (const text of texts) {
+      if (text.parentElement.closest('a') || !url.test(text.data)) continue;
+      // Splitting by a captured group alternates: prose, URL, prose, …
+      text.replaceWith(...text.data.split(url).map((part, i) =>
+        i % 2 ? Object.assign(document.createElement('a'), { href: part.replace(/^www/, 'https://www'), textContent: part }) : part));
+    }
+  };
 
   // Above the word when there is room, else below; centred on it, yet never past the screen's edges ---a phone's
   // screen being narrower than most tooltips.
