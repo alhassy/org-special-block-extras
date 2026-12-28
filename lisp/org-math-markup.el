@@ -340,11 +340,14 @@ DESC, the heading shows, as text; Markdown's maths has no links, so there DESC a
                                         "\\(\\([*/_+=~]\\)\\([^[:space:]]\\|[^[:space:]].*?[^[:space:]]\\)\\2\\)"
                                         "\\(?:[-[:space:].,:!?;'\")}^_\\[$]\\|$\\)")
                                 nil t)
-        (replace-match (format (cdr (assoc (match-string 2) (if (org--math-text-p (match-beginning 1)) org--math-text-emphasis
-                                                             org--math-emphasis)))
-                               (match-string 3))
-                       t t nil 1)
-        (goto-char (match-beginning 1)))
+        ;; Markers with mere spacing between them are one operator, drawn tightly; e.g., +\!+ is catenation, “++”.
+        (if (save-match-data (string-match-p "\\`\\(?:\\\\[!,:;]\\)+\\'" (match-string 3)))
+            (goto-char (match-end 1))
+          (replace-match (format (cdr (assoc (match-string 2) (if (org--math-text-p (match-beginning 1)) org--math-text-emphasis
+                                                               org--math-emphasis)))
+                                 (match-string 3))
+                         t t nil 1)
+          (goto-char (match-beginning 1))))
       (org--math-pad-operators)
       (buffer-string))))
 

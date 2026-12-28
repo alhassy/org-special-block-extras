@@ -45,6 +45,10 @@
   (should (equal (org--math-markup "*f(a)* + /g/ + _h_ + (+i+) + =j= + ~k~" 'latex)
                  "\\boldsymbol{f(a)} + \\mathit{g} + \\underline{h} + (\\cancel{i}) + \\text{j} + \\texttt{k}")))
 
+(deftest "in maths, markers with mere spacing between them are one operator, not emphasis; e.g., +\\\\!+ is catenation"
+  (dolist (operator '("+\\!+" "+\\!\\!+" "=\\!=" "/\\,/"))
+    (should (equal (org--math-markup (format "(A, %s, *e*)" operator) 'latex) (format "(A, %s, \\boldsymbol{e})" operator)))))
+
 (deftest "in maths, =words= are prose, as \\\\text{…} is, and ~code~ keeps its spaces; in a hint's prose, =words= are as is"
   (should (equal (org--math-markup "=heard l= ≠ ~heard m~" 'latex) "\\text{heard l} ≠ \\texttt{heard m}"))
   (should (equal (org--math-markup "\\text{by =the= ~heard x~}" 'latex) "\\text{by the $\\texttt{heard x}$}")))
