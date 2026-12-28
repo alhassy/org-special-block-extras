@@ -18,6 +18,7 @@
 // | Tap, or click, a word                    | Open; again to close      |
 // | Tap, or click, anywhere else; or Escape  | Close                     |
 // | Tab onto a word                          | Open; Escape to close     |
+// | ↑ or ↓, on a word whose tip is too long  | Scroll the box            |
 document.addEventListener('DOMContentLoaded', () => {
   const box = document.createElement('div');
   box.className = 'tooltip-box';
@@ -36,6 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
     owner = word;
     box.innerHTML = tipOf(word)?.innerHTML ?? '';
     box.hidden = false;
+    box.scrollTop = 0; // The previous word's tip may have been scrolled.
     place(word);
   };
 
@@ -84,7 +86,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const word = wordAt(e.target);
     if (word?.matches(':focus-visible')) open(word);
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+    const step = { ArrowDown: 40, ArrowUp: -40 }[e.key];
+    if (step && owner && owner === document.activeElement && box.scrollHeight > box.clientHeight) {
+      box.scrollTop += step;
+      e.preventDefault(); // Lest the page scroll too.
+    }
+  });
   // A phone resizes the page whenever its address bar slides away mid-scroll; so we follow the word, not close.
   addEventListener('resize', () => owner && place(owner));
 });

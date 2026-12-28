@@ -11,6 +11,8 @@ mjx-container .tooltip { color: inherit; }
   /* Beside a word scrolled far right ---in a graph wider than the screen--- an absolute box would shrink to the
      sliver of the screen left of its `left'; so it takes its content's width, up to the max-width. */
   width: max-content;
+  /* A long tip, such as a docstring, scrolls; and at under half the screen, the box fits above its word or below it. */
+  max-height: min(26em, calc(50vh - 3em)); overflow-y: auto; overscroll-behavior: contain;
   padding: 8px 16px; border-radius: 5px; border-bottom: 3px solid #f71169;
   background: #2a2a2a; color: #fff; font-size: 0.9em; line-height: 1.4;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); overflow-wrap: anywhere;

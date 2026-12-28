@@ -175,6 +175,9 @@ Save with the menu, often.")))
   (should (s-contains-p "addEventListener('click'" (org--tooltip-html-head)))
   (should-not (string-match-p "<script[^>]* src=\\|<link " (org--tooltip-html-head))))
 
+(deftest "a long tip scrolls within a box of bounded height, rather than running off the screen" [tooltip]
+  (should (string-match-p "\\.tooltip-box {[^}]*max-height:[^}]*overflow-y: auto" (org--tooltip-html-head))))
+
 (deftest "a package lacking the tooltips' files reads them from where we fetched them once, else warns; issue #62" [tooltip]
   (let* ((empty (make-temp-file "osbe-package" t))
          (org-special-block-tooltip-cache-directory (file-name-as-directory (make-temp-file "osbe-cache" t)))
