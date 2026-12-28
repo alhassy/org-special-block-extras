@@ -92,7 +92,9 @@ SEE ALSO
 
   Org's own [fn::…] are such remarks too, hovering in HTML.  For a note cited many times, declare it once by a
   documentation block, and cite it by doc:LABEL."
-              (let ((marker (org-inline (org-string-nw-p marker))))
+              (let (;; A link's description reaches us exported; exporting it anew would escape its HTML.
+                    (exported? (and link? (not (equal raw-contents marker)) (not (org-export-markdown-p))))
+                    (marker (org-inline (org-string-nw-p marker))))
                 (pcase backend
                   ((guard (org-export-beamer-p)) (format "%s\\footnote{%s}" (or marker "") (s-trim contents)))
                   (`latex
@@ -109,7 +111,10 @@ SEE ALSO
                                              (s-trim contents))
                                            (format "\\refstepcounter{%s}" counter))))
                   ;; HTML has no margin per se, so the note is a tooltip on its marker.
-                  (_ (concat (org--html-tooltip raw-contents (or marker "°")) "&emsp13;")))))
+                  ;; A link sits amid prose, whose own spacing it keeps.
+                  (_ (concat (if exported? (org--tooltip-abbr (or marker "°") (format "<p>\n%s</p>" raw-contents))
+                               (org--html-tooltip raw-contents (or marker "°")))
+                             (if link? "" "&emsp13;"))))))
 
 ;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.
 (org-defblock-attribute margin :arguments

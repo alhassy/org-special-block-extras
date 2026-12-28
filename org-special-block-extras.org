@@ -4157,7 +4157,7 @@ attention, and so a tooltip via [[doc:org--remark-block][remark]] suffices.
    
    <p>
    <i><abbr class="tooltip" tabindex="0">Allah<template><p>
-   The God of Abraham; known as Elohim in the Bible</p></template></abbr>&emsp13; does not burden a
+   The God of Abraham; known as Elohim in the Bible</p></template></abbr> does not burden a
        soul beyond what it can bear.</i> &mdash; Quran 2:286
    </p>
    
@@ -4167,7 +4167,7 @@ attention, and so a tooltip via [[doc:org--remark-block][remark]] suffices.
    
    <p>
    <i>Allah<abbr class="tooltip" tabindex="0">°<template><p>
-   The God of Abraham; known as Elohim in the Bible</p></template></abbr>&emsp13; does not
+   The God of Abraham; known as Elohim in the Bible</p></template></abbr> does not
        burden a soul beyond what it can bear.</i> &mdash; Quran 2:286
    </p>
    #+end_export

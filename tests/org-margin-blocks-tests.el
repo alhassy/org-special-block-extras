@@ -38,6 +38,13 @@ note
   (should (org-link-get-parameter "tooltip" :export))
   (should (s-contains-p "An alias of" (documentation 'org--tooltip-block t))))
 
+(deftest "a tooltip: link's tip is exported once, so its markup is not shown as HTML; and the link adds no space" [link]
+  (cl-flet ((html (org) (string-trim (org-export-string-as org 'html t '(:with-toc nil)))))
+    (should (equal (html "Hi [[tooltip:x][a /tip/ ---R & D, in =C#=]], there.")
+                   "<p>\nHi <abbr class=\"tooltip\" tabindex=\"0\">x<template><p>\na <i>tip</i> &mdash;R &amp; D, in <code>C#</code></p></template></abbr>, there.</p>"))
+    ;; Sans description, the label is the tip.
+    (should (s-contains-p "<p>\nR &amp; D</p></template></abbr>." (html "[[tooltip:R & D]].")))))
+
 (deftest "a footnote reference is a tooltip of its definition, exported as the rest of the page is; the id stays" [footnote]
   (let ((html (org-export-string "
 A remark[fn::An /aside/ with a [[https://x.y][link]].] and another[fn:two].
