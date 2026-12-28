@@ -7236,6 +7236,7 @@ Hush, *now*.
 
 * Colors
   :PROPERTIES:
+  :DESCRIPTION: Color text, inline or by the block, for HTML and LaTeX alike; e.g., brown:Friends.
   :CUSTOM_ID: colours
   :END:
 
@@ -7561,6 +7562,7 @@ Let's have some sanity tests...
   
 *  :fire: HTML Export Styles ---=#+html_export_style: THEME=
   :PROPERTIES:
+  :DESCRIPTION: Pick a theme for an exported page by name, with one #+html_export_style: line, sans writing any HTML.
   :CUSTOM_ID: html-export-styles-as-links
   :END:
 
@@ -7577,6 +7579,7 @@ Let's have some sanity tests...
 
 * Editor Comments
   :PROPERTIES:
+  :DESCRIPTION: Top-level, first-class comments in an article: inline with its text, yet drawing attention.
   :CUSTOM_ID: editor-comments
   :END:
 
@@ -7974,6 +7977,7 @@ Completely lost one's train of thought…
 
 * Permalinks ---Org's own =<<X>>=, made visible---
   :PROPERTIES:
+  :DESCRIPTION: Org's own <<X>> targets, made visible: a clickable 🔗 for readers to copy.
   :CUSTOM_ID: permalinks
   :END:
 
@@ -8033,6 +8037,7 @@ The =:permalink= switch gives a block, or a section, a permalink sans writing =<
 
 * Badge Links
   :PROPERTIES:
+  :DESCRIPTION: Quick, colorful summaries of a project's key features, via an Emacs interface to shields.io.
   :CUSTOM_ID: badge-links
   :END:
 
@@ -8813,6 +8818,7 @@ may be useful to color the =|=-separated fields of a badge link.
 # This would make the interface more welcoming to new users.
 * Tooltips for Glossaries, Dictionaries, and Documentation
   :PROPERTIES:
+  :DESCRIPTION: Define a term once, then cite it anywhere with doc:𝒳, which shows its meaning as a tooltip.
   :CUSTOM_ID: tooltips-for-glossaries-dictionaries-and-documentation
   :END:
 
