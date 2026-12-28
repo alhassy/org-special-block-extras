@@ -16,9 +16,6 @@ Foundations of Algebraic Specification and Formal Software Development Authors:
 Donald Sannella, Andrzej Tarlecki
 http://link.springer.com/book/10.1007%2F978-3-642-17336-3
 
-(You can access this via the McMaster library using you MacID login:
-  http://catalogue.mcmaster.ca/catalogue/Record/1950176 )
-
 
 :template:
 
