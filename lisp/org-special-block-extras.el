@@ -94,6 +94,7 @@
 (require 'org-defblock)
 (require 'org-thread-blockcall)
 (require 'org-links)
+(require 'org-emphasis-by-quotes)
 (require 'org-color-links)
 (require 'org-details-block)
 (require 'org-box-block)
@@ -396,6 +397,8 @@ A doc buffer, for a completion popup's documentation pane, holds the block's sig
     ;; Adjacent :parallel, :tile, and :tab blocks, gathered into rows and tabsets, wherever their blocks came from.
     (org-export-filter-final-output-functions org--gather-runs)
     (org-export-filter-options-functions org--footnotes-in-margin)
+    ;; The --- of ---/italics/ is a dash too.
+    (org-export-filter-plain-text-functions org--dash-before-markup)
     (org-export-filter-final-output-functions org--load-latex-head)
     (org-export-filter-final-output-functions org--load-html-head)
     (org-export-filter-final-output-functions org--resolve-section-links)
@@ -432,6 +435,9 @@ processing, on the buffer as written, runs again there for the text of #+INCLUDE
     (org-latex-keyword :around org--docs-glossary)
     (org-fontify-meta-lines-and-blocks :around osbe--fontify-blocks-as-org)
     (org-remove-font-lock-display-properties :after org--undisplay)
+    ;; “~x~” is code within quotes, as "~x~" is.
+    (org-element--parse-generic-emphasis :around org--emphasis-parse-by-quotes)
+    (org-do-emphasis-faces :around org--emphasis-fontify-by-quotes)
     ;; C-c C-x C-l, and #+startup: latexpreview, show our math blocks as Org's own maths.
     (org--latex-preview-region :after org--math-preview-region)
     (org-latex-latex-fragment :around org--math-inline)
@@ -469,6 +475,8 @@ C-c ' edits any special block's contents in an Org buffer, or one of its `:edit-
 C-c C-v C-d splits any special block in two at point; C-c C-v C-j inserts one of its arguments;
 a heading tagged :red:, or :details_Hint:, exports as that block around its text;
 and #+details: Hint, atop one element ---a paragraph, a list, a src block---, exports as that block around it.
+
+Emphasis may hug curly quotes, “~x~”, as it may Org's own quotes; and in HTML, a --- right before markup is a dash.
 
 HTML exports carry our tooltips' CSS and JS, inlined; see `org-special-block-add-html-extra'.
 "
