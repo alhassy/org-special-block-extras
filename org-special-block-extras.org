@@ -7234,7 +7234,7 @@ Hush, *now*.
   block's name beside the first line of its docstring, and Org's own blocks beside them; a popup's
   documentation pane shows the block's whole docstring.
 
-* Colors
+* Colors :draft:
   :PROPERTIES:
   :DESCRIPTION: Color text, inline or by the block, for HTML and LaTeX alike; e.g., brown:Friends.
   :CUSTOM_ID: colours
@@ -7560,7 +7560,7 @@ Let's have some sanity tests...
  generalisation would be when rendering text in multiple languages; e.g., use red
  and blue to interleave Arabic poetry with its English translation.
   
-*  :fire: HTML Export Styles ---=#+html_export_style: THEME=
+*  :fire: HTML Export Styles ---=#+html_export_style: THEME= :draft:
   :PROPERTIES:
   :DESCRIPTION: Pick a theme for an exported page by name, with one #+html_export_style: line, sans writing any HTML.
   :CUSTOM_ID: html-export-styles-as-links
@@ -7577,7 +7577,7 @@ Let's have some sanity tests...
     =#+HTML_HEAD:=, is inserted for us.
     + For live examples of many of the themes, see https://olmon.gitlab.io/org-themes/.
 
-* Editor Comments
+* Editor Comments :draft:
   :PROPERTIES:
   :DESCRIPTION: Top-level, first-class comments in an article: inline with its text, yet drawing attention.
   :CUSTOM_ID: editor-comments
@@ -7975,7 +7975,7 @@ Completely lost one's train of thought…
 
  #+bind: org-hide-editor-comments nil
 
-* Permalinks ---Org's own =<<X>>=, made visible---
+* Permalinks ---Org's own =<<X>>=, made visible--- :draft:
   :PROPERTIES:
   :DESCRIPTION: Org's own <<X>> targets, made visible: a clickable 🔗 for readers to copy.
   :CUSTOM_ID: permalinks
@@ -8035,7 +8035,7 @@ The =:permalink= switch gives a block, or a section, a permalink sans writing =<
 #+end_src
 #+end_details
 
-* Badge Links
+* Badge Links :draft:
   :PROPERTIES:
   :DESCRIPTION: Quick, colorful summaries of a project's key features, via an Emacs interface to shields.io.
   :CUSTOM_ID: badge-links
@@ -8816,7 +8816,7 @@ wish to use; e.g.,
 the LaTeX backend. {{{newline}}} [[remark:Author][That is why no examples are shown in the PDF]] It
 may be useful to color the =|=-separated fields of a badge link.
 # This would make the interface more welcoming to new users.
-* Tooltips for Glossaries, Dictionaries, and Documentation
+* Tooltips for Glossaries, Dictionaries, and Documentation :draft:
   :PROPERTIES:
   :DESCRIPTION: Define a term once, then cite it anywhere with doc:𝒳, which shows its meaning as a tooltip.
   :CUSTOM_ID: tooltips-for-glossaries-dictionaries-and-documentation
