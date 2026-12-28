@@ -83,7 +83,7 @@ click it for its section below:
   + labels :: [[*Markup makes rich labels][*bold* /italic/ =code=]] :topic:
 
     Org's markup, entities, and sub- and superscripts make a rich label; the id stays plain text.
-    + lines :: [[*\\ breaks a line, :wrap fills][a label,]] \\ broken in two :syntax:
+    + lines :: [[#breaks-a-line-wrap-fills][a label,]] \\ broken in two :syntax:
 
       A \\ breaks a label, mid-line too; :wrap N fills every label to N characters.
   + asides :: [[*Footnotes are tooltips][footnotes]] [fn::A footnote leaves the label and becomes the node's tooltip, as this one does.] :topic:
@@ -740,6 +740,9 @@ markup for, a ~@@dot:…@@~ export snippet is raw label HTML; a snippet for any 
   error, rather than silently dropped. Comments, and footnote definitions, are fine.
 
 ** \\ breaks a line, :wrap fills
+:PROPERTIES:
+:CUSTOM_ID: breaks-a-line-wrap-fills
+:END:
 
 A long label makes a wide node, and a wide node a sprawling graph. In Org, a ~\\~ ending a line is a hard
 line break; in a graph, it breaks the node's label. Since a label seldom wants a literal ~\\~, it may sit
@@ -1277,7 +1280,7 @@ off the left lifeline, and a ~reply~ template turns its arrow back:
 
 The ~moment~ template styles the arc /into/ each point, by its ~:edge.KEY~ rows, being a node's template;
 ~reply~ styles an arc itself, being a description term's, so its keys are plain. For a long conversation,
-~#+begin_image mermaid~ or ~plantuml~ says it more tersely; see [[https://alhassy.com/org-special-block-extras#images][Images]].
+~#+begin_image mermaid~ or ~plantuml~ says it more tersely; see [[https://alhassy.com/org-special-block-extras-blocks-and-links#images][Images]].
 
 * Graphs in their document
 
