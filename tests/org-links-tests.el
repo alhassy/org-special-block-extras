@@ -64,6 +64,10 @@ See the subroutine ‘basic-save-buffer’ for more information.
   :call (org--badge-link "key|value|blue" nil 'html)
   :returns "<img src=\"https://img.shields.io/badge/key-value-blue\">")
 
+(define-org-call-test "badge link trims, then URL-encodes, its color."
+  :call (org--badge-link "key|value| my color" nil 'html)
+  :returns "<img src=\"https://img.shields.io/badge/key-value-my%20color\">")
+
 (define-org-call-test "badge link returns empty string for LaTeX."
   :call (org--badge-link "key|value|blue" nil 'latex)
   :returns "")

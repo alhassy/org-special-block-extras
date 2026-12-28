@@ -5578,7 +5578,7 @@ any graphs at all to prove it.
 
 For more on Graph Theory, [[https://ptwiddle.github.io/MAS341-Graph-Theory-2017/][here]] are some lecture notes. )
 
-+ [[http://homepage.tudelft.nl/64a8q/papers/handshake.pdf][The power of shaking hands]] has a few non-trivial applications of this lemma.
++ [[https://web.archive.org/web/20190424201029/http://homepage.tudelft.nl/64a8q/papers/handshake.pdf][The power of shaking hands]] has a few non-trivial applications of this lemma.
 #+end_details
 #+begin_details ★ Rational root equivales perfect power :title-color orange
 <<rational-root-equivales-perfect-power>>
@@ -8785,7 +8785,7 @@ wish to use; e.g.,
 + {{{withsrc([[badge:license|GNU_3|informational|https://www.gnu.org/licenses/gpl-3.0.en.html|read-the-docs][gnu 3 license badge]])}}}
 + {{{withsrc(badge:issue_tracking|github|informational||github)}}}
 + {{{withsrc(badge:help_forum|discourse|informational||discourse)}}}
-+ {{{withsrc(badge:social_chat|gitter|informational|https://gitter.im/explore|gitter)}}}
++ {{{withsrc(badge:social_chat|gitter|informational|https://gitter.im|gitter)}}}
 + {{{withsrc(badge:Maintained?|yes|success)}}}
   {{{withsrc(badge:Maintained?|no|critical)}}}
   {{{withsrc(badge:No_Maintenance_Intended|×|critical|http://unmaintained.tech/)}}}
@@ -8988,7 +8988,7 @@ They just happen to be referring to the same /named/ entry.
 #+end_src
 #+end_details
 
-** Implementation Details: =doc= link, ~documentation~ block, and [[https://iamceege.github.io/tooltipster/#triggers][tooltipster]]
+** Implementation Details: =doc= link, ~documentation~ block, and [[https://calebjacob.github.io/tooltipster/#triggers][tooltipster]]
    :PROPERTIES:
    :CUSTOM_ID: the-doc-link-type
    :END:
@@ -9358,7 +9358,7 @@ Documentation blocks are not shown upon export."
 
 #+end_details
 
-# #  [[https://iamceege.github.io/tooltipster/#triggers][Tooltipster]] ---Fast, Sleek, & Beautiful Tooltips
+# #  [[https://calebjacob.github.io/tooltipster/#triggers][Tooltipster]] ---Fast, Sleek, & Beautiful Tooltips
 Thus far, Org entities are converted into HTML tags such as =<i>= for italicised
 text. However, HTML's default tooltip utility ---using ~title="⋯"~ in a ~div~---
 does not render arbitrary HTML elements. Moreover, the default tooltip utility

@@ -315,7 +315,7 @@ Precise details for each argument are shown in the Emacs tooltip for this badge.
                      '(format "<img src=\"https://img.shields.io/badge/%s-%s-%s%s\">"
                               (url-hexify-string (s-replace "-" "--" key))
                               (url-hexify-string (s-replace "-" "--" (or value "")))
-                              (or (org-string-nw-p color) "green")
+                              (url-hexify-string (string-trim (or (org-string-nw-p color) "green")))
                               (if (org-string-nw-p logo) (format "?logo=%s" logo) ""))))
              (target ,(if social-shields-name `(format ,social-url label) 'url)))
          (pcase target
