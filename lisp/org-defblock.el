@@ -218,6 +218,33 @@ So, say, a named block's #+name: and #+caption: label what it begins with."
 the block emits them into the document, before itself, so a [[target]] elsewhere reaches them.  Elsewhere, t: no block
 is there to emit them, so they stay put.  See `org--internal-links'.")
 
+(defun org--replace-outside-literals (regexp replace text)
+  "Returns TEXT with each match of REGEXP replaced by what REPLACE, called with its match data, returns; yet Org shows
+=verbatim=, ~code~, “: ” lines, and src, example, and export blocks as typed, so matches therein stay."
+  (with-temp-buffer
+    (insert text)
+    (goto-char (point-min))
+    (let ((case-fold-search t)
+          ;; Whichever starts first wins, as in Org: [[x][=y=]] is a link, and =[[x]]= is verbatim.
+          (literal (concat org-verbatim-re "\\|^[ \t]*#\\+begin_\\(?6:src\\|example\\|export\\)\\_>\\|^[ \t]*:\\(?: .*\\)?$")))
+      (while (let* ((start (point))
+                    (it    (and (re-search-forward regexp nil t) (match-data)))
+                    (verb  (and (goto-char start) (re-search-forward literal nil t) (match-data))))
+               (cond ((and it (or (not verb) (<= (car it) (car verb))))
+                      (set-match-data it)
+                      (let ((new (save-match-data (funcall replace))))
+                        (goto-char (match-beginning 0))
+                        (delete-region (match-beginning 0) (match-end 0))
+                        (insert new)
+                        t))
+                     (verb
+                      (set-match-data verb)
+                      (if-let ((block (match-string 6)))
+                          (re-search-forward (concat "^[ \t]*#\\+end_" block) nil 'move)
+                        ;; Not past the character after the closing marker, which may open the next =verbatim=.
+                        (goto-char (or (match-end 2) (match-end 0))))))))
+      (buffer-string))))
+
 (defun org--internal-links (text backend)
   "Returns TEXT whose internal links ---[[*Heading][words]], [[#custom-id]], [[id:ID]], [[target]]--- are BACKEND's
 export snippets, which `org--resolve-section-links' points at their destination once the outer export lands; for
@@ -226,10 +253,10 @@ go to `org--inline-targets'.  A nested export knows none of the document, so wou
 targets."
   (let ((html? (org-export-derived-backend-p backend 'html)) (latex? (org-export-derived-backend-p backend 'latex)))
     (if (not (and (or html? latex?) (or (string-search "[[" text) (string-search "<<" text)))) text
-      (let ((linked (replace-regexp-in-string
+      (let ((linked (org--replace-outside-literals
                      org-link-bracket-re
-                     (lambda (match)
-                       (let ((link (match-string 1 match)) (desc (match-string 2 match)))
+                     (lambda ()
+                       (let ((match (match-string 0)) (link (match-string 1)) (desc (match-string 2)))
                          ;; A link sans scheme, such as [[target]], is internal; else, only id:.
                          (if (and (string-match-p org--link-scheme-re link)
                                   (not (string-prefix-p "id:" link)))
@@ -237,11 +264,11 @@ targets."
                            (format (if html? "@@html:<a href=\"osbe-link:%s\">@@%s@@html:</a>@@"
                                      "@@latex:\\hyperref[osbe-link:%s]{@@%s@@latex:}@@")
                                    link (or desc (org--section-link-title link))))))
-                     text t t)))
+                     text)))
         (if (eq org--inline-targets t) linked
-          (replace-regexp-in-string (concat org-target-regexp "[ \t]*")
-                                    (lambda (match) (push (match-string 1 match) org--inline-targets) "")
-                                    linked t t))))))
+          (org--replace-outside-literals (concat org-target-regexp "[ \t]*")
+                                         (lambda () (push (match-string 1) org--inline-targets) "")
+                                         linked))))))
 
 (defun org--export-nested (text backend)
   "Returns the body-only export of Org TEXT along BACKEND, within an export already under way.

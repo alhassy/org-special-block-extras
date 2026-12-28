@@ -111,5 +111,21 @@ See [[qed][the conclusion]]." 'html)))
                    (let ((org--math-tips nil)) (org--math-markup "[[tooltip:x][a tip]]" 'latex))))
     (should (equal (org--math-markup "[[https://orgmode.org][\\oplus]]" 'html) "\\href{https://orgmode.org}{\\oplus}"))))
 
+(deftest "in a tooltip, an internal link shown as =verbatim= or in an example stays as typed, whereas its neighbours are links"
+  [tooltip links]
+  (let ((org--inline-targets nil))
+    (pcase-dolist (`(,text . ,linked)
+                   '(("a =[[N]]= b"               . "a =[[N]]= b")
+                     ("=[[A]]= =[[B]]= ~[[C]]~"   . "=[[A]]= =[[B]]= ~[[C]]~")
+                     ("=[[A]]= [[B][b]] [[C][=c=]]" . "=[[A]]= ⟨B⟩b⟨/⟩ ⟨C⟩=c=⟨/⟩")
+                     (": [[A]]\n[[B][b]]"         . ": [[A]]\n⟨B⟩b⟨/⟩")
+                     ("#+begin_src org\n[[A]] <<t>>\n#+end_src\n[[B][b]]" . "#+begin_src org\n[[A]] <<t>>\n#+end_src\n⟨B⟩b⟨/⟩")
+                     ("=<<t>>= <<u>> x"           . "=<<t>>= x")))
+      (should (equal (s-replace-all '(("@@html:<a href=\"osbe-link:" . "⟨") ("\">@@" . "⟩") ("@@html:</a>@@" . "⟨/⟩"))
+                                    (org--internal-links text 'html))
+                     linked)))
+    (should (equal org--inline-targets '("u"))))
+  (should (s-contains-p "<code>[[N]]</code>" (org--tooltip-html "A figure that =[[N]]= reaches."))))
+
 (provide 'org-markup-everywhere-tests)
 ;;; org-markup-everywhere-tests.el ends here
