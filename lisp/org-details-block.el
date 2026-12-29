@@ -16,12 +16,14 @@
 ;;; Commentary:
 
 ;; The `details' special block: a foldable HTML <details> element,
-;; and a tcolorbox for LaTeX.
+;; and a tcolorbox for LaTeX.  As a tag, it folds a whole section beneath its heading.
 ;;
 ;; Full documentation at https://alhassy.com/org-special-block-extras
 
 ;;; Code:
 
+(require 'cl-lib)
+(require 'ox)
 (require 'org-defblock)
 
 ;;;;;; details
@@ -53,6 +55,17 @@ ALONG EACH BACKEND
   HTML       A <details> element, folded until clicked.
   LaTeX      An indented box, titled, its contents in full, since paper has no clicks.
   Markdown   The <details> element, which GitHub folds too.
+
+AS A SECTION
+
+  A section tagged :details: folds whole, subsections and all, beneath its own heading, which stays in the table of
+  contents; its drawer's :TITLE-COLOR: and :BACKGROUND-COLOR: are the block's arguments.  In LaTeX, it is a section
+  like any other.  A title of its own, as in :details_Hint: or a :TITLE: property, instead folds only the section's
+  text, under that title, beneath the heading.
+
+    * Proof of the lemma :details:
+    Try induction.
+    ** The base case
 
 SEE ALSO
 
@@ -87,6 +100,73 @@ SEE ALSO
 #+begin_details Why does this terminate? :title-color purple
 Each step shrinks the list, and no list is shorter than the empty one.
 #+end_details")
+
+;;;;;; A section tagged :details: folds beneath its own heading
+
+(defconst org--details-mark "<!--osbe-fold-->"
+  "Marks, atop a section's text, the empty details block whose colors its fold takes; see `org--details-fold-headline'.")
+
+(org-deftag details ()
+  "Export each section tagged :details: folded beneath its heading; or, when tagged :details_TITLE:, as a block of that title."
+  (let ((spec (get 'org--details-block 'org-defblock-args)))
+    (if (or o-tag-args (plist-get o-properties :title)
+            (string-match-p ":ignore:" o-heading)) ;; ox-extra axes such a heading, so the fold needs a title of its own.
+        (org--defblock-section-to-block 'details o-heading o-drawer o-tag-args o-properties 'title
+                                        (org--block-declared-keywords spec) o-backend 'ignore (plist-get spec :other-keys))
+      (insert o-heading "\n" (or o-drawer ""))
+      (unless (bolp) (insert "\n"))
+      ;; Paper has no clicks, so elsewhere the section is as any other.
+      (when (equal o-backend 'html)
+        (let ((start (point)))
+          (insert (format "#+begin_details%s\n@@html:%s@@\n#+end_details\n"
+                          (org--section-block-header o-properties nil (org--block-declared-keywords spec))
+                          org--details-mark))
+          (goto-char start)
+          (org-eval-replace-block (org-special-block-after-point 'details) o-backend))))))
+
+(defun org--details-fold-headline (headline _backend _info)
+  "Returns the exported HEADLINE folded beneath its own title, when `org--details-mark' is within; else nil, to leave it be.
+
+  <div><h2>Hint</h2> <details …>MARK</details> Text</div>  ↦  <div><details …><summary><h2>Hint</h2></summary> Text</details></div>
+
+A heading too deep to be one is an item of a list, <li>Hint<br /> … </li>, and is folded likewise."
+  (when (string-search org--details-mark headline)
+    (with-temp-buffer
+      (insert headline)
+      (goto-char (point-min))
+      (search-forward org--details-mark)
+      (-let* ((close (save-excursion (search-forward "</details>") (point)))
+              (open  (search-backward "<details"))
+              (block (delete-and-extract-region open close))
+              (fold  (substring block 0 (1+ (string-search ">" block))))
+              (color (and (string-match "<font[^>]* color=\"\\([^\"]*\\)\"" block) (match-string 1 block)))
+              (md?   (org-export-markdown-p))
+              ;; What precedes our mark is the title: in Markdown, a line; in HTML, an <hN>, or else the start of an <li>.
+              ((start end closer)
+               (cond (md? (list (point-min) (point) "\\'"))
+                     ((re-search-backward "</h\\([1-9]\\)>" nil t)
+                      (let ((end (match-end 0))) (list (search-backward (format "<h%s" (match-string 1))) end "</")))
+                     ((search-backward "<br />" nil t)
+                      (replace-match "")
+                      (let ((end (point))) (re-search-backward "<li[^>]*>") (list (match-end 0) end "</li>"))))))
+        (if (not start) headline ;; An unknown shape: better unfolded than broken.
+          (let ((title (delete-and-extract-region start end)))
+            (goto-char (point-max))
+            (re-search-backward closer)
+            (insert (if md? "\n</details>\n\n" "</details>\n"))
+            (goto-char start)
+            (insert
+             (if md? ;; Only amid blank lines is a heading within HTML still Markdown.
+                 (format "%s\n<summary>\n\n%s\n\n</summary>\n\n" fold (string-trim title))
+               (format "%s\n<summary%s>%s</summary>\n" fold
+                       ;; A click on a heading's link to itself follows it in lieu of unfolding, so we do both.
+                       (if (not (string-search "<a href=\"#" title)) ""
+                         " onclick=\"if (event.target.closest('a[href^=\\'#\\']')) this.parentNode.open = !this.parentNode.open\"")
+                       (replace-regexp-in-string "\\`<h[1-9][^>]*" (format "\\& style=\"display: inline; color: %s\"" color)
+                                                 title t))))
+            (buffer-string)))))))
+
+(add-hook 'org-export-filter-headline-functions #'org--details-fold-headline)
 
 ;;;;;; Toggle all details blocks
 

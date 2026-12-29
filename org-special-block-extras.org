@@ -3781,6 +3781,17 @@ src_latex[:exports code]{\color{blue}} is a nightmare. )
      LaTeX      An indented box, titled, its contents in full, since paper has no clicks.
      Markdown   The &lt;details&gt; element, which GitHub folds too.
    
+   AS A SECTION
+   
+     A section tagged :details: folds whole, subsections and all, beneath its own heading, which stays in the table of
+     contents; its drawer’s :TITLE-COLOR: and :BACKGROUND-COLOR: are the block’s arguments.  In LaTeX, it is a section
+     like any other.  A title of its own, as in :details_Hint: or a :TITLE: property, instead folds only the section’s
+     text, under that title, beneath the heading.
+   
+       ,* Proof of the lemma :details:
+       Try induction.
+       ,** The base case
+   
    SEE ALSO
    
      The :folded switch folds any block in a details, titled as we please; and [[toggle-details:][Unfold all]] is a
@@ -6924,8 +6935,9 @@ sort [3, 1, 2]
   such as =:TITLE:=, and lastly the heading. A main argument that is no title, such as =parallel='s
   column count, keeps its default.
 
-  Likewise, the package's own blocks are links and tags too; e.g., =* Hint :details:= folds a
-  section's text away under the title /Hint/. Try tagging a heading =:red:= ---or =:blue:=,
+  Likewise, the package's own blocks are links and tags too; e.g., =* Hint :details:= folds the
+  whole section away, subsections and all, beneath its heading, which stays in the table of
+  contents. Try tagging a heading =:red:= ---or =:blue:=,
   =:teal:=, … any of the 19 colors--- and its text exports in that color.
 
   Should we not want all four, the options =:link nil=, =:tag nil=, and =:keyword nil=
