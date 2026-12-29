@@ -24,6 +24,26 @@
 (require 'org-defblock)
 
 ;;;;;; spoiler
+(defun org--spoiler-replace (f text left right)
+  "Returns TEXT with each phrase between LEFT and RIGHT, delimiters included, replaced by F of that phrase.
+A phrase may wrap over many lines, but stays within its paragraph, or list item: no HTML span may cross those."
+  (with-temp-buffer
+    (insert text)
+    (goto-char (point-min))
+    (let ((case-fold-search nil))
+      (while (search-forward left nil t)
+        (let ((start (match-beginning 0))
+              (from (point))
+              (limit (save-excursion
+                       (if (re-search-forward "\n[ \t]*\\(?:$\\|[-+] \\|[0-9]+[.)] \\|#\\+\\)" nil t)
+                           (match-beginning 0)
+                         (point-max)))))
+          (when (search-forward right limit t)
+            (let ((phrase (buffer-substring from (match-beginning 0))))
+              (delete-region start (point))
+              (insert (funcall f phrase)))))))
+    (buffer-string)))
+
 (org-defblock spoiler (&optional (color "grey") &key (left "((") (right "))") &allow-other-keys :manual "#Boxed-Text"
                       &context backend raw-contents contents)
               "Hide each ((phrase)) as a spoiler: in HTML, until hovered; in LaTeX, a blank, its answer in a footnote.
@@ -31,6 +51,8 @@
   #+begin_spoiler
   The capital of Canada is ((Ottawa)); of Australia, ((Canberra)).
   #+end_spoiler
+
+A phrase may wrap over many lines, within its paragraph.
 
 A fuller example: phrases hidden in pink, delimited by {{ and }} instead, boxed by the :boxed switch.
 
@@ -52,20 +74,21 @@ ALONG EACH BACKEND
               (cond
                ((org-export-markdown-p)
                 (let* ((answers nil)
-                       (blanked (replace-regexp-in-string
-                                 (concat (regexp-quote left) "\\(.*?\\)" (regexp-quote right))
-                                 (lambda (it)
-                                   (push (match-string 1 it) answers)
+                       (blanked (org--spoiler-replace
+                                 (lambda (phrase)
+                                   ;; An answer is an item of a list, so it goes on one line.
+                                   (push (s-collapse-whitespace (s-trim phrase)) answers)
                                    (format "@@html:<ins>&emsp;%s&emsp;</ins>@@" (length answers)))
-                                 raw-contents t t)))
+                                 raw-contents left right)))
                   (org-parse (format "%s\n\n#+html: <details><summary>Answers</summary>\n\n%s\n\n#+html: </details>"
                                      blanked
                                      (s-join "\n" (--map-indexed (format "%s. %s" (1+ it-index) it) (reverse answers)))))))
                ((equal backend 'latex)
-                (s-replace-regexp
-                 (concat (regexp-quote left) "\\(.*?\\)" (regexp-quote right))
-                 "@@latex:\\\\fbox{\\\\phantom{\\1}}\\\\footnote{\\1}@@"
-                 contents))
+                (org--spoiler-replace
+                 (lambda (phrase)
+                   (let ((phrase (s-replace-regexp "[ \t]*\n[ \t]*" " " phrase)))
+                     (format "@@latex:\\fbox{\\phantom{%s}}\\footnote{%s}@@" phrase phrase)))
+                 contents left right))
                (t
                 ;; The styling depends only on COLOR, so a class per color serves every spoiler of that color.
                 (-let [class (format "spoiler-%s" color)]
@@ -73,10 +96,10 @@ ALONG EACH BACKEND
                    ;; In HTML, a ‘style’ can be, technically, almost anywhere...
                    (format "<style> .%s {color: %s; background-color:%s;} .%s:hover {color: black; background-color:white;} </style>\n"
                            class color color class)
-                   (s-replace-regexp
-                    (concat (regexp-quote left) "\\(.*?\\)" (regexp-quote right))
-                    (format "@@html:<span class=\"%s\"> \\1 </span>@@" class)
-                    contents))))))
+                   (org--spoiler-replace
+                    ;; The phrase sits between export snippets, so that its own Org markup is also exported.
+                    (lambda (phrase) (format "@@html:<span class=\"%s\">@@ %s @@html:</span>@@" class (s-trim phrase)))
+                    contents left right))))))
 
 ;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.
 (org-defblock-attribute spoiler :arguments

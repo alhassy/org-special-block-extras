@@ -2814,6 +2814,13 @@ in the footnotes."
 | :export | (lambda (label description backend) (s-replace-all `((@@ . )) (org--spoiler backend (or description label) label :o-link? t))) | :help-echo | (lambda (window object position) (save-excursion (goto-char position) (-let* (((&plist :path :format :raw-link :contents-begin :contents-end) (cadr (org-element-context))) (description (when (equal format 'bracket) (copy-region-as-kill contents-begin contents-end) (substring-no-properties (car kill-ring))))) (format %s |
 
 
+Its regular expression hides phrases on a single line only. The package's [[doc:org--spoiler-block][spoiler]] instead searches for the closing
+delimiter up to the paragraph's end, so a phrase may wrap over many lines:
+#+begin_spoiler
+He saw them prostrating to him: ((eleven stars, along with the sun and
+the moon, all of which he told his father about)).
+#+end_spoiler
+
 There's actually a problem with this ‘solution’; can you find it?
 #+begin_spoiler
 Hint: ((Try the link form and see how it breaks!))
