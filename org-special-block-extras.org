@@ -3427,6 +3427,7 @@ Mind the gap.
   | =graph=                     | Draw nested Org lists as Graphviz diagrams --- =C-c C-c= renders a PNG in place.      |
   | =smartdiagram=              | Typeset an Org list as LaTeX's smartdiagram: a planet amid satellites, a flow, …      |
   | =image LANG=                | LaTeX, HTML, SVG, dot, PlantUML, Mermaid, D2, or p5.js: itself, else a picture.       |
+  | =showcase FILE=             | A picture of a whole Org file, beside a page of the PDF or web page it becomes.       |
   | =note=, =tip=, =warning=, … | GitHub-style callouts ---a colored rule and a titled heading.                         |
   | =highlight=                 | Color a paragraph's background, rather than its text.                                 |
   # | =documentation=      | Define glossary/tooltips --- enrich your articles with inline help.                   |
@@ -3511,6 +3512,7 @@ block ---an Org list, colored by ~#+name:~ tables folded in its ~:TEMPLATES:~ dr
     + [[#math][Maths & proofs]] \\ math · tree [fn::Display maths wherein =red:𝒳= colors a symbol, aligned at =&=, with colored tags that =[[𝒳]]= cites; calculational proofs, their hints folded by =TAB=; and proof trees, as Org lists.] :glance_write:
     + [[#graphs][Graphs]] \\ graph · smartdiagram [fn::Org lists drawn by Graphviz ---this very map is one--- or typeset by LaTeX's smartdiagram.] :glance_write:
     + [[#images][Images]] \\ image [fn::LaTeX, HTML, SVG, dot, PlantUML, Mermaid, D2, or a p5.js sketch: itself where read natively, else a picture; a sketch runs in the page, and atop the block upon C-c C-c.] :glance_write:
+    + [[#showcases][Showcases]] \\ showcase [fn::A picture of a whole Org file, beside a page of the PDF or web page it becomes; for a README, say.] :glance_write:
     + [[#glossaries][Glossaries]] \\ documentation [fn::Define a term once ---even as Org's own =<<<radio target>>>=, whose every mention is then a tooltip--- and cite it everywhere with =doc:𝒳=; =#+print_glossary:= lists every citation.] :glance_write:
   + Links to cite :glance_read:
     + [[#glossaries][=doc:𝒳=]] [fn::A term's definition as a tooltip.] :glance_read:
@@ -6490,6 +6492,48 @@ Hi *there*
   \emph{italics} and twicetwice
   #+end_export
   :end:
+
+** Showcases ---a whole Org file, beside the document it becomes
+  :PROPERTIES:
+  :CUSTOM_ID: showcases
+  :END:
+
+  A [[#demos][demo]] shows a block beside what it exports to; a showcase shows a whole /file/ so, as one picture
+  ---say, for a project's README. Pressing =C-c C-c= within
+
+  #+begin_src org
+,#+begin_showcase karate.org :as latex :file karate.png
++ Stances
+,#+end_showcase
+  #+end_src
+
+  exports =karate.org= to a PDF and draws =karate.png=: on the left, parts of the file, colored as
+  Org is; on the right, the PDF's first page. A link to it is then put beneath the block:
+
+  #+begin_src org
+# Picture 3f1c0a92be, of the showcase above; C-c C-c there retakes it.
+[[file:karate.png]]
+  #+end_src
+
+  The block itself exports to nothing, so readers see the link's picture alone, along every backend
+  ---and on GitHub, which runs no Lisp. We may dress the link up, as =[[https://…][file:karate.png]]=
+  or with an =#+attr_html:= line; =C-c C-c= keeps it so.
+
+  - *Which sections:* the body lists them, each by how its heading starts: =+ Stances= is
+    =* Stances ---Dachi=. Any bullet will do, though a =*= at the start of a line would end the block, as any heading
+    does, so indent it. An empty body shows the file from its beginning. Whatever is too long for the
+    picture fades out.
+  - *Which keywords:* the =#+title:=, and those of the backend, such as =#+latex_class:= for =latex=; else, just those we
+    say, =:keywords "title author"=, or =:keywords nil= for none.
+  - *Never shown:* comments, drawers, and =:noexport:= sections.
+  - *What it becomes:* =:as= is =latex=, by default; else =html=, =beamer=, or any backend with a
+    command =org-AS-export-to-pdf=, or =-to-html=. =:page 2= shows the PDF's second page.
+  - *Captions:* =:write "We write Org …"= and =:get "… and get this"=.
+  - *Out of date?* The stamp's hash is of the block and the file shown. When either changes, an
+    export warns, and =C-c C-c= retakes the picture; an export never draws, since that would export
+    the other file, running its src blocks.
+
+  We need Chrome, or Chromium, to draw; and, for a PDF, LaTeX and =pdftocairo=; see [[#images][Images]].
 
 ** Callouts ---Note, tip, important, warning, caution
   :PROPERTIES:

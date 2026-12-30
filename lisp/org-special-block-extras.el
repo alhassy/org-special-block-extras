@@ -109,6 +109,7 @@
 (require 'org-demo)
 (require 'org-display-switches)
 (require 'org-image-block)
+(require 'org-showcase-block)
 (require 'org-substitution-blocks)
 (require 'org-spoiler-block)
 (require 'org-remark-block)
@@ -394,6 +395,8 @@ A doc buffer, for a completion popup's documentation pane, holds the block's sig
     ;; Demos before all else: each renders its block as written, in a document of its own; see `org-demo'.
     (org-export-before-processing-functions org--rewrite-demos -20 -70)
     (org-export-before-processing-functions org--html-export-style-setup)
+    ;; A showcase draws only upon C-c C-c, so an export tells of a picture out of date.
+    (org-export-before-processing-functions org-showcase--check)
     ;; A [[(name)]] link lights its coderef's line, on hover.
     (org-export-filter-final-output-functions org--coderef-script)
     ;; Adjacent :parallel, :tile, and :tab blocks, gathered into rows and tabsets, wherever their blocks came from.
