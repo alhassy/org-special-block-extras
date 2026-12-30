@@ -158,22 +158,24 @@
 
 ;;; Export file names
 
-(deftest "exporting to a non-HTML backend names the image after the dot source, so re-exports reuse one file"
+(deftest "an unnamed graph's image is a temporary file, named after the dot source, so re-exports reuse one file and the project has none"
   (let* ((default-directory (make-temp-file "org-graph-" t "/"))
          (hash (substring (md5 (org--graph-raw->dot "
 + A" nil)) 0 12))
          (export (lambda (backend) (org--graph-block backend "
 + A" nil nil))))
     (should (equal (funcall export 'ascii) (funcall export 'ascii)))
-    (should (s-contains-p (format ":file graph-%s.png" hash) (funcall export 'ascii)))
-    (should (s-contains-p (format "\\includegraphics{graph-%s.pdf}" hash) (funcall export 'latex)))))
+    (should-not (s-contains-p ":file" (funcall export 'ascii)))
+    (should (s-contains-p (format "\\includegraphics{%s}" (expand-file-name (format "graph-%s.pdf" hash) temporary-file-directory))
+                          (funcall export 'latex)))
+    (should-not (directory-files default-directory nil directory-files-no-dot-files-regexp))))
 
 (deftest "exporting to LaTeX includes the graph as a PDF, by dot, shrunk only when wider than the line"
   (let* ((default-directory (make-temp-file "org-graph-" t "/"))
          (latex (org--graph-block 'latex "
 + A
   + B" nil nil)))
-    (should (string-match "\\\\includegraphics{\\(graph-[0-9a-f]+\\.pdf\\)}" latex))
+    (should (string-match "\\\\includegraphics{\\(/.*/graph-[0-9a-f]+\\.pdf\\)}" latex))
     (should (file-exists-p (match-string 1 latex)))
     (should (s-contains-p "\\ifdim\\wd0>\\linewidth\\resizebox{\\linewidth}{!}{\\box0}" latex))
     (should-not (s-contains-p "digraph" latex))))

@@ -6,7 +6,8 @@
 (defmacro org-image-test--in-temp-directory (&rest body)
   "Runs BODY with `default-directory' a fresh temporary directory, axed afterwards."
   (declare (indent 0))
-  `(let ((default-directory (file-name-as-directory (make-temp-file "osbe-image-test-" t))))
+  `(let* ((default-directory (file-name-as-directory (make-temp-file "osbe-image-test-" t)))
+          (temporary-file-directory (file-name-as-directory (make-temp-file "osbe-image-tmp-" t))))
      (unwind-protect (progn ,@body) (delete-directory default-directory t))))
 
 (defconst org-image-test--tikz "
@@ -27,9 +28,9 @@
 
 ;;; Naming the renderings
 
-(deftest "`org--image-base' names renderings by :file, exactly; else by #+name:, else image, then the block's hash" [image]
+(deftest "`org--image-base' names renderings by :file, exactly; else by #+name:, then the block's hash; else in the temporary directory" [image]
   (let ((org-image-block-directory "images"))
-    (should (string-match-p "\\`images/image-[0-9a-f]\\{10\\}\\'" (org--image-base 'latex "x" nil nil)))
+    (should (string-match-p (format "\\`%sorg-image-[0-9a-f]\\{10\\}\\'" (regexp-quote (expand-file-name temporary-file-directory))) (org--image-base 'latex "x" nil nil)))
     (should (string-match-p "\\`images/arrow-[0-9a-f]\\{10\\}\\'" (org--image-base 'latex "x" nil "arrow")))
     (should (equal "figs/tree" (org--image-base 'latex "x" '(:file "figs/tree.png") "arrow")))
     (should (equal "images/tree" (org--image-base 'latex "x" '(:file tree) "arrow")))
@@ -59,6 +60,24 @@
                             (org-export-string org-image-test--tikz 'md)))
     (should (equal 3 (length (directory-files "images" nil "\\`arrow-"))))))
 
+(deftest "an unnamed image leaves no file in the project, along any backend, nor axes another's; Markdown warns that it's temporary" [image]
+  (skip-unless (and (executable-find "dot") (executable-find "pdftocairo")))
+  (require 'ox-md)
+  (org-image-test--in-temp-directory
+    (let ((two "#+begin_image dot\ndigraph { a }\n#+end_image\n\n#+begin_image dot\ndigraph { b }\n#+end_image") warnings)
+      (cl-letf (((symbol-function 'display-warning) (lambda (_ message &rest _) (push message warnings))))
+        (org-export-string two 'html)
+        (let ((tex (org-export-string two 'latex)) (start 0) files)
+          (while (string-match "includegraphics{\\([^}]*\\)}" tex start)
+            (push (match-string 1 tex) files) (setq start (match-end 0)))
+          (should (equal 2 (length (-uniq files))))
+          (should (-every #'file-exists-p files)))
+        (should-not warnings)
+        (org-export-string two 'md)
+        (should (--every (string-match-p "temporary.*#\\+name:.*:file" it) warnings))
+        (should warnings))
+      (should-not (directory-files default-directory nil directory-files-no-dot-files-regexp)))))
+
 (deftest "an edited image block is rendered afresh, its former renderings axed" [image]
   (skip-unless (and (executable-find "pdflatex") (executable-find "pdftocairo")))
   (org-image-test--in-temp-directory
@@ -72,7 +91,7 @@
 (deftest "an html image block renders, by a headless Chrome, to a PDF that LaTeX includes" [image]
   (skip-unless (and org-image-block-browser (executable-find "pdfcrop") (executable-find "pdftocairo")))
   (org-image-test--in-temp-directory
-    (should (string-match-p "\\\\includegraphics{images/image-[0-9a-f]\\{10\\}\\.pdf}"
+    (should (string-match-p "\\\\includegraphics{/.*/org-image-[0-9a-f]\\{10\\}\\.pdf}"
                             (org-export-string "#+begin_image html\n<b>Bold</b>\n#+end_image" 'latex)))))
 
 (org-deftest "C-c C-c within an image block renders it, and shows its PNG atop the block; again, removes it" [image]
@@ -145,7 +164,7 @@
 (deftest "an image block's :as-image t is an image even along its own backend" [image]
   (org-image-test--in-temp-directory
     (cl-letf (((symbol-function 'org--image-render)
-               (lambda (_language _source _args base)
+               (lambda (_language _source _args base &rest _)
                  (make-directory (file-name-directory base) t)
                  (write-region "" nil (concat base ".pdf")))))
       (should (string-match-p "^\\\\includegraphics{images/arrow-[0-9a-f]\\{10\\}\\.pdf}$"
@@ -191,7 +210,7 @@ A gold bar:
 (deftest "an svg image block, along LaTeX, is a PDF of itself, by rsvg-convert" [image]
   (skip-unless (and (executable-find "rsvg-convert") (executable-find "pdftocairo")))
   (org-image-test--in-temp-directory
-    (should (string-match-p "^\\\\includegraphics{images/image-[0-9a-f]\\{10\\}\\.pdf}$"
+    (should (string-match-p "^\\\\includegraphics{/.*/org-image-[0-9a-f]\\{10\\}\\.pdf}$"
                             (org-export-string org-image-test--svg 'latex)))))
 
 (deftest "a dot image block is an image everywhere: an SVG, inlined, in HTML; a PDF, in LaTeX" [image]
@@ -200,7 +219,7 @@ A gold bar:
     (let ((dot "#+begin_image dot\ndigraph { Org -> HTML; Org -> LaTeX }\n#+end_image"))
       (should (string-match-p "<img class=\"osbe-image\" alt=\"Rendered Graphviz\" src=\"data:image/svg\\+xml;base64,"
                               (org-export-string dot)))
-      (should (string-match-p "^\\\\includegraphics{images/image-[0-9a-f]\\{10\\}\\.pdf}$" (org-export-string dot 'latex))))))
+      (should (string-match-p "^\\\\includegraphics{/.*/org-image-[0-9a-f]\\{10\\}\\.pdf}$" (org-export-string dot 'latex))))))
 
 (deftest "a dot image block's :layout chooses Graphviz's layout engine" [image]
   (let (args)
@@ -319,10 +338,10 @@ function draw() {
 (deftest "a p5js image block renders, by a headless Chrome's screenshot, to a PNG its canvas's size, after draw() runs" [image]
   (skip-unless (and org-image-block-browser (executable-find "rsvg-convert") (executable-find "pdftocairo")))
   (org-image-test--in-temp-directory
-    (should (string-match-p "^\\\\includegraphics{images/image-[0-9a-f]\\{10\\}\\.pdf}$"
+    (should (string-match-p "^\\\\includegraphics{/.*/org-image-[0-9a-f]\\{10\\}\\.pdf}$"
                             (org-export-string org-image-test--p5js 'latex)))
     ;; 200×100 CSS pixels, at 96 per inch, make 300×150 at the default 144.
-    (should (equal '(300 150) (org-image-test--png-size (car (directory-files "images" t "\\.png\\'")))))))
+    (should (equal '(300 150) (org-image-test--png-size (car (directory-files temporary-file-directory t "\\`org-image-.*\\.png\\'")))))))
 
 (deftest "a p5js image block that draws no canvas is an error saying so" [image]
   (skip-unless org-image-block-browser)

@@ -520,7 +520,7 @@ ALONG EACH BACKEND
 
   HTML       An inline <svg>, fitting the page's width, a click toggling its full size; its tooltips hover as
              prose's do, and a node's [[*Section]] link leads there.
-  LaTeX      A PDF, by dot, beside the .tex, shrunk only when wider than the line.
+  LaTeX      A PDF, by dot, beside the .tex if the graph has a #+name: or :file, else a temporary file; shrunk only when wider than the line.
   Markdown   The image file, linked, as a named graph is everywhere.
   Elsewhere, or sans dot, a #+begin_src dot block.
 
@@ -532,13 +532,15 @@ ALONG EACH BACKEND
          (dot     (org--graph-raw->dot raw title args))
          (render  (lambda (kind file) (org-graph--render dot kind file)))
          ;; The header reads :file foo.png as the symbol foo.png; we want its name.
-         (outfile (or (and file (format "%s" file)) (org-graph--named-file anchor)
-                      (format "graph-%s.png" (substring (md5 dot) 0 12)))))
+         (named (or (and file (format "%s" file)) (org-graph--named-file anchor)))
+         ;; Unnamed, a temporary file, as nobody asked for one in their project.
+         (outfile (or named (expand-file-name (format "graph-%s.png" (substring (md5 dot) 0 12)) temporary-file-directory))))
     (pcase backend
       ;; A named graph is a figure: an image link, which the block's #+name: and #+caption: label, as with Babel's results.
       ;; Markdown gets one too, since its renderers strip an inline <svg>.
       ((guard (or anchor (org-export-markdown-p)))
        (funcall render (if (s-ends-with-p ".svg" outfile) "svg" "png") outfile)
+       (when (org-export-markdown-p) (org--image-warn-if-temporary "graph" outfile))
        (org-parse (format "[[file:%s]]" outfile)))
       (`html
        (let ((tmp (make-temp-file "org-graph-" nil ".svg")))
@@ -548,7 +550,7 @@ ALONG EACH BACKEND
                  ;; dot unavailable, or its output sans <svg>: emit the raw dot source in a <pre>, its tooltips as text.
                  (format "<pre>%s</pre>" (s-replace "<" "&lt;" (let (org--graph-tips) (org--graph-raw->dot raw title args)))))
            (delete-file tmp))))
-      ;; A vector PDF, by dot, beside the .tex; shrunk to the line's width only when wider, as HTML fits the page.
+      ;; A vector PDF, by dot, beside the .tex if named; shrunk to the line's width only when wider, as HTML fits the page.
       ((guard (and (org-export-derived-backend-p backend 'latex)
                    (funcall render "pdf" (concat (file-name-sans-extension outfile) ".pdf"))))
        (format (concat "\\begin{center}\\setbox0\\hbox{\\includegraphics{%s}}"
@@ -556,7 +558,7 @@ ALONG EACH BACKEND
                (concat (file-name-sans-extension outfile) ".pdf")))
       (_
        ;; `org-parse' lets Org export the src block, rather than emit its raw syntax into the output.
-       (org-parse (format "#+begin_src dot :file %s\n%s\n#+end_src" outfile dot))))))
+       (org-parse (format "#+begin_src dot%s\n%s\n#+end_src" (if named (format " :file %s" named) "") dot))))))
 
 (org-defblock-attribute graph :hover (concat
   "No need for Graphviz's manual: in a table, C-M-i completes each attribute it may set, beside what it does,\n"

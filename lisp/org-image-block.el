@@ -33,7 +33,8 @@
 ;;
 ;; Above a line of five dashes is the block's own preamble: LaTeX's, before \begin{document}; or HTML's
 ;; <head>.  C-c C-c renders the images, and shows one atop the block ---a p5.js sketch, running, in an Emacs
-;; with xwidgets; export uses them.  Their names hold a hash of the block, so an edited block is rendered
+;; with xwidgets; export uses them.  Sans a #+name: or :file, they're in the temporary directory, away from the
+;; project.  Their names hold a hash of the block, so an edited block is rendered
 ;; afresh ---unless :file names them exactly, a figure to link to; one never rendered is rendered upon export,
 ;; when the tools are at hand, else shown as source with a warning.  :as-image t is an image along its own
 ;; backend too.
@@ -62,7 +63,8 @@
 (declare-function xwidget-live-p "xwidget")
 
 (defcustom org-image-block-directory "images"
-  "The directory, relative to the document, wherein #+begin_image blocks' renderings are written."
+  "The directory, relative to the document, wherein the renderings of #+begin_image blocks with a #+name:, or
+a :file, are written.  Those of a block with neither go to `temporary-file-directory'."
   :type 'directory
   :group 'org-special-block-extras)
 
@@ -391,21 +393,31 @@ it does, it tries again a tenth of a second later, TRIES more times."
   "Returns the path, sans extension, of the renderings of a LANGUAGE block of SOURCE, ARGS, and #+name: ANCHOR;
 within `org-image-block-directory', unless the name has a directory of its own:
 + :file tree  ⇒  images/tree, exactly; a figure we mean to link to, which an edit leaves stale till C-c C-c.
-+ else ANCHOR, else “image”, then the block's hash  ⇒  images/arrow-1a2b3c4d5e, rendered afresh upon each edit."
++ else ANCHOR, then the block's hash  ⇒  images/arrow-1a2b3c4d5e, rendered afresh upon each edit.
++ else  ⇒  /tmp/org-image-1a2b3c4d5e, say, by `temporary-file-directory', as nobody asked for files in their project."
   (let ((name (-if-let (file (plist-get args :file)) (file-name-sans-extension (format "%s" file))
-                (format "%s-%s" (or anchor "image") (org--image-hash language source args)))))
-    (if (file-name-directory name) name (concat (file-name-as-directory org-image-block-directory) name))))
+                (format "%s-%s" (or anchor "org-image") (org--image-hash language source args)))))
+    (cond ((file-name-directory name) name)
+          ((or anchor (plist-get args :file)) (concat (file-name-as-directory org-image-block-directory) name))
+          (t (expand-file-name name temporary-file-directory)))))
 
-(defun org--image-render (language source args base)
+(defun org--image-warn-if-temporary (block file)
+  "Warns that Markdown links to BLOCK's image FILE, should it be a temporary one, which no other machine has."
+  (when (file-equal-p (or (file-name-directory file) default-directory) temporary-file-directory)
+    (display-warning 'org-special-block-extras
+                     (format "Markdown links to a temporary image, %s; give its #+begin_%s a #+name:, or a :file, to keep it"
+                             file block))))
+
+(defun org--image-render (language source args base &optional anchor)
   "Renders a LANGUAGE block of SOURCE and ARGS as BASE.pdf, .svg, and .png; the PNG at ARGS' :resolution, else
-`org-image-block-png-resolution'.  Sans :file, the renderings of its former selves ---BASE with another hash--- are
-axed, so edits leave no stale files behind."
+`org-image-block-png-resolution'.  When named by ANCHOR, sans :file, the renderings of its former selves ---BASE with
+another hash--- are axed, so edits leave no stale files behind; an unnamed block can't tell its own from another's."
   (let ((render (plist-get (or (alist-get language org-image-block-languages)
                                (user-error "#+begin_image knows no %s; see `org-image-block-languages'" language))
                            :render))
         (pdf (expand-file-name (concat base ".pdf"))))
     (make-directory (file-name-directory pdf) t)
-    (unless (plist-get args :file)
+    (when (and anchor (not (plist-get args :file)))
       (dolist (stale (file-expand-wildcards (concat (substring (expand-file-name base) 0 -10) "??????????.*")))
         (unless (string-prefix-p (expand-file-name base) stale) (delete-file stale))))
     (pcase-let ((`(,preamble . ,body) (org--image-split source)))
@@ -422,7 +434,7 @@ need be.  Should the tools be lacking, nil, with a warning, during export; else 
          (file (concat base "." extension)))
     (if (file-exists-p file) file
       (condition-case err
-          (progn (org--image-render language source args base) file)
+          (progn (org--image-render language source args base anchor) file)
         (user-error (if (not org-export-current-backend) (signal (car err) (cdr err))
                       (display-warning 'org-special-block-extras
                                        (format "A #+begin_image %s block is shown as source, unrendered: %s"
@@ -460,7 +472,8 @@ document's preamble; in HTML, PREAMBLE then BODY, as a <style> or <script> works
                      :latex-head ("graphicx") :manual "#images" :fontify [:language #'org--image-fontify :code t]
                      :hover "Above a line of five dashes, -----, is the block's preamble: LaTeX's, or HTML's <head>.
 Naming its renderings, images/NAME.{svg,pdf,png}:
-+ Sans :file, NAME is the #+name:, else image, then the block's hash: an edit renders it afresh, its
++ Sans :file and #+name:, they are temporary files, so the project has none.
++ With a #+name:, NAME is it, then the block's hash: an edit renders it afresh, its
   former renderings axed; yet the name changes with each edit, so link to it from nowhere else.
 + :file tree names them exactly, a figure we mean to link to, from a README, say; yet an edit leaves
   it stale till C-c C-c renders it anew.
@@ -493,8 +506,8 @@ ARGUMENTS
 
   LANGUAGE      latex by default; else html, svg, dot, plantuml, mermaid, d2, or p5js; see
                 `org-image-block-languages'.
-  :file         The renderings' exact name, images/FILE.{svg,pdf,png}; else the #+name:, or image, then the
-                block's hash.
+  :file         The renderings' exact name, images/FILE.{svg,pdf,png}; else the #+name:, then the block's
+                hash; else they are temporary files.
   :width        HTML's width for the image, such as 600px.
   :css          HTML's style for the image.
   :alt          A description, for screen readers; else the #+name:, else “Rendered LANGUAGE”.
@@ -508,17 +521,19 @@ ALONG EACH BACKEND
 
   HTML       An SVG, inlined; an html, svg, mermaid, or p5js block is itself, which the page draws.
   LaTeX      A PDF; a latex block is itself, its preamble joining the document's.
-  Markdown   A PNG; a mermaid block is itself, which GitHub draws.
+  Markdown   A PNG, which a #+name: or :file keeps; a mermaid block is itself, which GitHub draws.
 
 THE PREAMBLE, AND C-c C-c
 
   Above a line of five dashes is the block's preamble: LaTeX's, before \\begin{document}; or HTML's, within
   <head>.  C-c C-c renders the block and shows its PNG atop it, until C-c C-c again; else export renders it,
-  within `org-image-block-directory'.  A p5js block runs atop the block, in an Emacs with xwidgets."
+  within `org-image-block-directory' if it has a #+name: or :file.  A p5js block runs atop the block, in an Emacs with xwidgets."
   (let* ((language (intern (downcase (format "%s" language))))
          (source (string-trim raw-contents))
          (args (list :file file :css css :width width :layout layout :theme theme :sketch sketch :resolution resolution))
          (markdown? (org-export-markdown-p))
+         ;; A name of ours is relative to the document; a temporary file is where it is.
+         (link (lambda (path) (if (or file anchor) (file-relative-name path) path)))
          (alt (or alt (format "%s" (or anchor (format "Rendered %s" (pcase language ('latex "LaTeX") ('dot "Graphviz") ('plantuml "PlantUML")
                                                              ('mermaid "Mermaid") ('d2 "D2") ('p5js "p5.js") (_ (upcase (symbol-name language)))))))))
          (extension (cond (markdown? "png") ((eq backend 'html) "svg") ((eq backend 'latex) "pdf") (t "png"))))
@@ -533,9 +548,10 @@ THE PREAMBLE, AND C-c C-c
                            (org-html-encode-plain-text alt)
                            (with-temp-buffer (insert-file-contents-literally path)
                                              (base64-encode-region (point-min) (point-max) t) (buffer-string))))
-            ("pdf" (format "\\includegraphics{%s}" (file-relative-name path)))
-            (_ (if markdown? (format "<img alt=\"%s\" src=\"%s\">" (org-html-encode-plain-text alt) (file-relative-name path))
-                 (org-parse (format "[[file:%s]]" (file-relative-name path))))))
+            ("pdf" (format "\\includegraphics{%s}" (funcall link path)))
+            (_ (if (not markdown?) (org-parse (format "[[file:%s]]" (funcall link path)))
+                 (org--image-warn-if-temporary "image" path)
+                 (format "<img alt=\"%s\" src=\"%s\">" (org-html-encode-plain-text alt) (funcall link path)))))
         (org-parse (format "#+begin_example\n%s\n#+end_example" (org-escape-code-in-string raw-contents)))))))
 
 ;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.
@@ -588,7 +604,7 @@ renders nothing, since export renders what it needs; unless :file names its rend
             (overlay (make-overlay beg end)))
         (when (or (not live) (plist-get args :file))
           (message "Rendering this %s block …" language)
-          (org--image-render language source args base))
+          (org--image-render language source args base anchor))
         (overlay-put overlay 'org-image-preview t)
         (overlay-put overlay 'evaporate t)
         (overlay-put overlay 'modification-hooks (list (lambda (o after &rest _) (when after (org--image-unpreview o)))))

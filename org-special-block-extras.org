@@ -5950,8 +5950,12 @@ Hence, by [[Geometric]], $\Sn = {1 - r^n \over 1 - r}$ whenever $red:r ≠ 1$.
   naming them has its price:
   | Naming       | =NAME=                                  | Upon an edit                     | Link to it from elsewhere? |
   |--------------+-----------------------------------------+----------------------------------+----------------------------|
-  | Sans =:file= | =#+name:=, else =image=, then its hash  | rendered afresh; the former axed | No: the name changes       |
+  | Neither      | a temporary file, outside the project   | rendered afresh                  | No: it's temporary         |
+  | =#+name: tree= | =tree=, then its hash                 | rendered afresh; the former axed | No: the name changes       |
   | =:file tree= | =tree=, exactly                         | stale, till =C-c C-c=            | Yes: an intentional figure |
+  HTML inlines its images, and a PDF holds its own, so neither needs the files afterwards. Markdown links to
+  them, so there an unnamed image comes with a warning to name it.
+
   A block never rendered is rendered upon export, when the tools are at hand; else it is shown
   as source, with a warning.
 
@@ -6763,7 +6767,7 @@ Honoured are emphasis, links, and =@@html: …@@= snippets. Code with a link tha
     | =:demo=                 | the source as a code block, then its rendering                    |
     | =doc=, =tooltip=, =kbd= | =<abbr>= with a plain-text =title=, as there is no tooltipster    |
     | =math=                  | a fenced math block, its definitions within                       |
-    | =graph=                 | its image, written to its =:file= (else =graph-HASH.png=), linked |
+    | =graph=                 | its image, written to its =:file=, else its =#+name:=, else a temporary file; linked |
 
   + Plain HTML :: every other block emits the HTML it always does, which a given Markdown
     renderer may not honour; e.g., on GitHub, colors ---=red:𝒳=, =#+begin_color=--- and
