@@ -68,6 +68,10 @@ See the subroutine ‘basic-save-buffer’ for more information.
   :call (org--badge-link "key|value| my color" nil 'html)
   :returns "<img src=\"https://img.shields.io/badge/key-value-my%20color\">")
 
+(define-org-call-test "melpa-downloads link shows MELPA's live count, and links to the package's page."
+  :call (org--melpa-downloads-link "some-pkg" nil 'html)
+  :returns "<a href=\"https://melpa.org/#/some-pkg\"><img alt=\"MELPA downloads\" src=\"https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fmelpa.org%2Fdownload_counts.json&amp;query=%24%5B%22some-pkg%22%5D&amp;label=MELPA%20downloads&amp;style=social&amp;logo=gnuemacs\"></a>")
+
 (define-org-call-test "badge link returns empty string for LaTeX."
   :call (org--badge-link "key|value|blue" nil 'latex)
   :returns "")

@@ -15,7 +15,7 @@
 
 ;;; Commentary:
 
-;; Built-in link types: melpa, kbd, badge, tweet, reddit, github-*, doc; the
+;; Built-in link types: melpa, melpa-downloads, kbd, badge, tweet, reddit, github-*, doc; the
 ;; documentation block; and the #+html_export_style: and #+print_glossary: keywords.  In HTML, each <<X>> exports
 ;; as a permalink to itself, and each mention of a <<<X>>> as a tooltip of X's paragraph.
 ;; Also houses the org-docs-* glossary system and `org--html-tooltip'.
@@ -349,6 +349,14 @@ Precise details for each argument are shown in the Emacs tooltip for this badge.
               ("github/forks" "https://www.github.com/%s/fork"))
          for name′ = (or name (s-replace "/" "-" social))
          do (eval `(org-make-badge ,name′ ,social ,url)))
+
+;; Shields.io has no badge for MELPA's downloads, so we have it read them from MELPA's own JSON; the page we link to
+;; shows the same count.  The `%%' are literal percents: the query is $["PACKAGE"], since a name may have hyphens.
+(org-make-badge
+ "melpa-downloads"
+ "melpa-downloads"
+ "https://melpa.org/#/%s"
+ "<img alt=\"MELPA downloads\" src=\"https://img.shields.io/badge/dynamic/json?url=https%%3A%%2F%%2Fmelpa.org%%2Fdownload_counts.json&amp;query=%%24%%5B%%22%s%%22%%5D&amp;label=MELPA%%20downloads&amp;style=social&amp;logo=gnuemacs\">")
 
 ;;;;;; Doc
 

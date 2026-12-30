@@ -8267,6 +8267,8 @@ reddit-subscribe-to:exact-name-of-a-subreddit
 
 github-stars:user-name/repository-name
 
+melpa-downloads:package-name
+
 github-watchers:user-name/repository-name
 
 github-forks:user-name/repository-name
@@ -8569,6 +8571,10 @@ Here are some examples.
   github-watchers:alhassy/CheatSheet
   github-forks:alhassy/CheatSheet
   tweet:https://github.com/alhassy/org-special-block-extras
+
++ How often my packages are downloaded from MELPA:
+  melpa-downloads:org-special-block-extras
+  melpa-downloads:lf
 
 + My profile:
   github-followers:alhassy
@@ -9610,7 +9616,7 @@ Let =𝒞= be any of the following: =black=, =blue=, =brown=, =cyan=, =darkgray=
 Other fun stuff: [[doc:org--solution-block][solution]], [[#demos][:demo]], [[doc:org--stutter-block][stutter]], [[doc:org--rename-block][rename]], [[doc:org--spoiler-block][spoiler]], [[doc:org--tree-block][tree]] :grin:
 
 There are also the social badge links:
-=reddit-subscribe-to=, =github-followers=, =github-forks=, =github-stars, github-watchers=, and =tweet=.
+=reddit-subscribe-to=, =github-followers=, =github-forks=, =github-stars=, =github-watchers=, =melpa-downloads=, and =tweet=.
 
 # [[color:orange][Going forward,]] it'd be nice to a centralised ‘user manual’ which may be
 # consulted rather than reading the literate implementation above.
