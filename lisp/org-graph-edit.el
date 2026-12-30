@@ -215,7 +215,7 @@ table, or on a #+graph:, #+node:, #+edge:, or #+name: line, as `org-graph--direc
 
 (defconst org-graph--smartdiagram-header-key-docs
   '((":type"       . "The diagram: circular, flow, descriptive, priority-descriptive, bubble, constellation, …")
-    (":file"       . "The name of the images it renders to, images/NAME.{svg,pdf,png}, exactly; see #+begin_image.")
+    (":file"       . "The path of the images it renders to, such as figs/tree.png, exactly; see #+begin_image.")
     (":resolution" . "The PNG's pixels per inch; else org-image-block-png-resolution.")
     (":as-image"   . "With t, an image along LaTeX too, rather than typeset in place."))
   "The #+begin_smartdiagram keys ↦ what they do; shown by completion and eldoc.")

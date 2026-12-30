@@ -5946,13 +5946,12 @@ Hence, by [[Geometric]], $\Sn = {1 - r^n \over 1 - r}$ whenever $red:r ≠ 1$.
 
   =C-c C-c= within the block renders it, and shows its PNG atop the block; again, to remove it.
   A p5.js sketch, in an Emacs built with xwidgets, is shown running instead.
-  The renderings are =images/NAME.{svg,pdf,png}=, by ~org-image-block-directory~; each way of
-  naming them has its price:
-  | Naming       | =NAME=                                  | Upon an edit                     | Link to it from elsewhere? |
-  |--------------+-----------------------------------------+----------------------------------+----------------------------|
-  | Neither      | a temporary file, outside the project   | rendered afresh                  | No: it's temporary         |
-  | =#+name: tree= | =tree=, then its hash                 | rendered afresh; the former axed | No: the name changes       |
-  | =:file tree= | =tree=, exactly                         | stale, till =C-c C-c=            | Yes: an intentional figure |
+  The renderings are =NAME.{svg,pdf,png}=, relative to the document; each way of naming them has its price:
+  | Naming                 | =NAME=                                | Upon an edit                     | Link to it from elsewhere? |
+  |------------------------+---------------------------------------+----------------------------------+----------------------------|
+  | Neither                | a temporary file, outside the project | rendered afresh                  | No: it's temporary         |
+  | =#+name: tree=         | =tree=, then its hash                 | rendered afresh; the former axed | No: the name changes       |
+  | =:file figs/tree.png=  | =figs/tree=, exactly                  | stale, till =C-c C-c=            | Yes: an intentional figure |
   HTML inlines its images, and a PDF holds its own, so neither needs the files afterwards. Markdown links to
   them, so there an unnamed image comes with a warning to name it.
 

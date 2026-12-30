@@ -62,12 +62,6 @@
 (declare-function xwidget-resize "xwidget.c")
 (declare-function xwidget-live-p "xwidget")
 
-(defcustom org-image-block-directory "images"
-  "The directory, relative to the document, wherein the renderings of #+begin_image blocks with a #+name:, or
-a :file, are written.  Those of a block with neither go to `temporary-file-directory'."
-  :type 'directory
-  :group 'org-special-block-extras)
-
 (defcustom org-image-block-browser
   (or (executable-find "chromium") (executable-find "google-chrome") (executable-find "chrome")
       (-first #'file-executable-p '("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
@@ -390,23 +384,23 @@ it does, it tries again a tenth of a second later, TRIES more times."
              0 10))
 
 (defun org--image-base (language source args anchor)
-  "Returns the path, sans extension, of the renderings of a LANGUAGE block of SOURCE, ARGS, and #+name: ANCHOR;
-within `org-image-block-directory', unless the name has a directory of its own:
-+ :file tree  ⇒  images/tree, exactly; a figure we mean to link to, which an edit leaves stale till C-c C-c.
-+ else ANCHOR, then the block's hash  ⇒  images/arrow-1a2b3c4d5e, rendered afresh upon each edit.
+  "Returns the path, sans extension, of the renderings of a LANGUAGE block of SOURCE, ARGS, and #+name: ANCHOR:
++ :file figs/tree.png  ⇒  figs/tree, exactly where the user says, relative to the document; a figure we mean to link
+  to, which an edit leaves stale till C-c C-c.
++ else ANCHOR, then the block's hash  ⇒  arrow-1a2b3c4d5e, beside the document, rendered afresh upon each edit.
 + else  ⇒  /tmp/org-image-1a2b3c4d5e, say, by `temporary-file-directory', as nobody asked for files in their project."
-  (let ((name (-if-let (file (plist-get args :file)) (file-name-sans-extension (format "%s" file))
-                (format "%s-%s" (or anchor "org-image") (org--image-hash language source args)))))
-    (cond ((file-name-directory name) name)
-          ((or anchor (plist-get args :file)) (concat (file-name-as-directory org-image-block-directory) name))
-          (t (expand-file-name name temporary-file-directory)))))
+  (-if-let (file (plist-get args :file))
+      ;; Only an image's extension is dropped, so v1.2 is not v1.
+      (replace-regexp-in-string "\\.\\(svg\\|pdf\\|png\\)\\'" "" (format "%s" file))
+    (let ((hash (org--image-hash language source args)))
+      (if anchor (format "%s-%s" anchor hash)
+        (expand-file-name (concat "org-image-" hash) temporary-file-directory)))))
 
-(defun org--image-warn-if-temporary (block file)
-  "Warns that Markdown links to BLOCK's image FILE, should it be a temporary one, which no other machine has."
-  (when (file-equal-p (or (file-name-directory file) default-directory) temporary-file-directory)
-    (display-warning 'org-special-block-extras
-                     (format "Markdown links to a temporary image, %s; give its #+begin_%s a #+name:, or a :file, to keep it"
-                             file block))))
+(defun org--image-warn-temporary (block file)
+  "Warns that Markdown links to an unnamed BLOCK's image FILE, a temporary one, which no other machine has."
+  (display-warning 'org-special-block-extras
+                   (format "Markdown links to a temporary image, %s; give its #+begin_%s a #+name:, or a :file, to keep it"
+                           file block)))
 
 (defun org--image-render (language source args base &optional anchor)
   "Renders a LANGUAGE block of SOURCE and ARGS as BASE.pdf, .svg, and .png; the PNG at ARGS' :resolution, else
@@ -471,11 +465,11 @@ document's preamble; in HTML, PREAMBLE then BODY, as a <style> or <script> works
 (org-defblock image (&optional (language "latex") &key file css width layout theme sketch alt resolution as-image
                      :latex-head ("graphicx") :manual "#images" :fontify [:language #'org--image-fontify :code t]
                      :hover "Above a line of five dashes, -----, is the block's preamble: LaTeX's, or HTML's <head>.
-Naming its renderings, images/NAME.{svg,pdf,png}:
+Naming its renderings, NAME.{svg,pdf,png}, relative to the document:
 + Sans :file and #+name:, they are temporary files, so the project has none.
 + With a #+name:, NAME is it, then the block's hash: an edit renders it afresh, its
   former renderings axed; yet the name changes with each edit, so link to it from nowhere else.
-+ :file tree names them exactly, a figure we mean to link to, from a README, say; yet an edit leaves
++ :file figs/tree.png names them exactly, figs/tree.{svg,pdf,png}, a figure we mean to link to, from a README, say; yet an edit leaves
   it stale till C-c C-c renders it anew.
 :as-image t is an image even along its own backend: its preamble, such as a heavy package, stays out
 of the document's; yet a PDF picture's text is not searchable, nor in the document's font, and an
@@ -492,7 +486,7 @@ For LaTeX's smartdiagram drawn from an Org list, rather than written by hand, se
   #+end_image
 
 A fuller example: a LaTeX picture, its package in the block's preamble, above a line of five dashes; named, so
-its renderings are images/pipeline.{svg,pdf,png}; 600px wide in HTML, described for screen readers, and centered,
+its renderings are pipeline-HASH.{svg,pdf,png}, beside the document; 600px wide in HTML, described for screen readers, and centered,
 by the :centered switch.
 
   #+name: pipeline
@@ -506,8 +500,8 @@ ARGUMENTS
 
   LANGUAGE      latex by default; else html, svg, dot, plantuml, mermaid, d2, or p5js; see
                 `org-image-block-languages'.
-  :file         The renderings' exact name, images/FILE.{svg,pdf,png}; else the #+name:, then the block's
-                hash; else they are temporary files.
+  :file         Where the renderings go, exactly, such as figs/tree.png, whose SVG and PDF are beside it;
+                else the #+name:, then the block's hash, beside the document; else they are temporary files.
   :width        HTML's width for the image, such as 600px.
   :css          HTML's style for the image.
   :alt          A description, for screen readers; else the #+name:, else “Rendered LANGUAGE”.
@@ -526,8 +520,7 @@ ALONG EACH BACKEND
 THE PREAMBLE, AND C-c C-c
 
   Above a line of five dashes is the block's preamble: LaTeX's, before \\begin{document}; or HTML's, within
-  <head>.  C-c C-c renders the block and shows its PNG atop it, until C-c C-c again; else export renders it,
-  within `org-image-block-directory' if it has a #+name: or :file.  A p5js block runs atop the block, in an Emacs with xwidgets."
+  <head>.  C-c C-c renders the block and shows its PNG atop it, until C-c C-c again; else export renders it.  A p5js block runs atop the block, in an Emacs with xwidgets."
   (let* ((language (intern (downcase (format "%s" language))))
          (source (string-trim raw-contents))
          (args (list :file file :css css :width width :layout layout :theme theme :sketch sketch :resolution resolution))
@@ -550,7 +543,7 @@ THE PREAMBLE, AND C-c C-c
                                              (base64-encode-region (point-min) (point-max) t) (buffer-string))))
             ("pdf" (format "\\includegraphics{%s}" (funcall link path)))
             (_ (if (not markdown?) (org-parse (format "[[file:%s]]" (funcall link path)))
-                 (org--image-warn-if-temporary "image" path)
+                 (unless (or file anchor) (org--image-warn-temporary "image" path))
                  (format "<img alt=\"%s\" src=\"%s\">" (org-html-encode-plain-text alt) (funcall link path)))))
         (org-parse (format "#+begin_example\n%s\n#+end_example" (org-escape-code-in-string raw-contents)))))))
 
@@ -559,7 +552,7 @@ THE PREAMBLE, AND C-c C-c
   ((:language "What the block is written in"
               ("latex" "LaTeX; the default") ("html" "a page's HTML") ("svg") ("dot" "Graphviz") ("plantuml")
               ("mermaid") ("d2") ("p5js" "a p5.js sketch, running in HTML"))
-   (:file "The renderings' exact name, images/FILE.{svg,pdf,png}" ("pipeline" "a name of your own"))
+   (:file "Where the renderings go, exactly; the SVG, PDF, and PNG are side by side" ("figs/pipeline.png" "a path of your own"))
    (:width "HTML's width for the image" ("600px") ("80%"))
    (:css "HTML's style for the image" ("\"border: 1px solid gray\""))
    (:alt "A description, for screen readers" ("\"A pipeline, from Org to HTML\"" "words of your own"))

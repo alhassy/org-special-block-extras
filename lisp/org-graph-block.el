@@ -540,7 +540,7 @@ ALONG EACH BACKEND
       ;; Markdown gets one too, since its renderers strip an inline <svg>.
       ((guard (or anchor (org-export-markdown-p)))
        (funcall render (if (s-ends-with-p ".svg" outfile) "svg" "png") outfile)
-       (when (org-export-markdown-p) (org--image-warn-if-temporary "graph" outfile))
+       (unless named (org--image-warn-temporary "graph" outfile))
        (org-parse (format "[[file:%s]]" outfile)))
       (`html
        (let ((tmp (make-temp-file "org-graph-" nil ".svg")))

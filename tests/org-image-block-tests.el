@@ -28,12 +28,13 @@
 
 ;;; Naming the renderings
 
-(deftest "`org--image-base' names renderings by :file, exactly; else by #+name:, then the block's hash; else in the temporary directory" [image]
-  (let ((org-image-block-directory "images"))
+(deftest "`org--image-base' names renderings by :file, exactly where it says; else by #+name:, then the block's hash; else in the temporary directory" [image]
+  (progn
     (should (string-match-p (format "\\`%sorg-image-[0-9a-f]\\{10\\}\\'" (regexp-quote (expand-file-name temporary-file-directory))) (org--image-base 'latex "x" nil nil)))
-    (should (string-match-p "\\`images/arrow-[0-9a-f]\\{10\\}\\'" (org--image-base 'latex "x" nil "arrow")))
+    (should (string-match-p "\\`arrow-[0-9a-f]\\{10\\}\\'" (org--image-base 'latex "x" nil "arrow")))
     (should (equal "figs/tree" (org--image-base 'latex "x" '(:file "figs/tree.png") "arrow")))
-    (should (equal "images/tree" (org--image-base 'latex "x" '(:file tree) "arrow")))
+    (pcase-dolist (`(,file . ,base) '((X/Y/Z.png . "X/Y/Z") (./Z.png . "./Z") (Z.png . "Z") (tree . "tree") ("/a/Z.svg" . "/a/Z") (v1.2 . "v1.2")))
+      (should (equal base (org--image-base 'latex "x" (list :file file) "arrow"))))
     (should-not (equal (org--image-base 'latex "x" nil nil) (org--image-base 'latex "y" nil nil)))
     (should (equal (org--image-base 'html "x" '(:file "a") nil) (org--image-base 'html "x" '(:file "a") nil)))))
 
@@ -56,9 +57,9 @@
   (org-image-test--in-temp-directory
     (should (string-match-p "<img class=\"osbe-image\" alt=\"arrow\" src=\"data:image/svg\\+xml;base64,"
                             (org-export-string org-image-test--tikz)))
-    (should (string-match-p "<img alt=\"arrow\" src=\"images/arrow-[0-9a-f]\\{10\\}\\.png\">"
+    (should (string-match-p "<img alt=\"arrow\" src=\"arrow-[0-9a-f]\\{10\\}\\.png\">"
                             (org-export-string org-image-test--tikz 'md)))
-    (should (equal 3 (length (directory-files "images" nil "\\`arrow-"))))))
+    (should (equal 3 (length (directory-files "." nil "\\`arrow-"))))))
 
 (deftest "an unnamed image leaves no file in the project, along any backend, nor axes another's; Markdown warns that it's temporary" [image]
   (skip-unless (and (executable-find "dot") (executable-find "pdftocairo")))
@@ -78,13 +79,24 @@
         (should warnings))
       (should-not (directory-files default-directory nil directory-files-no-dot-files-regexp)))))
 
+(deftest "an image's :file, on its own header line, is where its files go, and what a page links to; no images/ appears" [image]
+  (skip-unless (and (executable-find "dot") (executable-find "pdftocairo")))
+  (require 'ox-md)
+  (pcase-dolist (`(,file . ,link) '(("X/Y/Z.png" . "X/Y/Z") ("./Z.png" . "Z") ("Z.png" . "Z")))
+    (org-image-test--in-temp-directory
+      (let ((org (format "#+begin_image dot :file %s\ndigraph { a }\n#+end_image" file)))
+        (should (string-search (format "src=\"%s.png\"" link) (org-export-string org 'md)))
+        (should (string-search (format "\\includegraphics{%s.pdf}" link) (org-export-string org 'latex)))
+        (should (file-exists-p file))
+        (should-not (file-exists-p "images"))))))
+
 (deftest "an edited image block is rendered afresh, its former renderings axed" [image]
   (skip-unless (and (executable-find "pdflatex") (executable-find "pdftocairo")))
   (org-image-test--in-temp-directory
     (org-export-string org-image-test--tikz)
-    (let ((before (directory-files "images" nil "\\`arrow-")))
+    (let ((before (directory-files "." nil "\\`arrow-")))
       (org-export-string (s-replace "(2,1)" "(1,2)" org-image-test--tikz))
-      (let ((after (directory-files "images" nil "\\`arrow-")))
+      (let ((after (directory-files "." nil "\\`arrow-")))
         (should (equal 3 (length after)))
         (should-not (-intersection before after))))))
 
@@ -165,9 +177,8 @@
   (org-image-test--in-temp-directory
     (cl-letf (((symbol-function 'org--image-render)
                (lambda (_language _source _args base &rest _)
-                 (make-directory (file-name-directory base) t)
                  (write-region "" nil (concat base ".pdf")))))
-      (should (string-match-p "^\\\\includegraphics{images/arrow-[0-9a-f]\\{10\\}\\.pdf}$"
+      (should (string-match-p "^\\\\includegraphics{arrow-[0-9a-f]\\{10\\}\\.pdf}$"
                               (org-export-string (s-replace "#+begin_image latex" "#+begin_image latex :as-image t"
                                                             org-image-test--tikz)
                                                  'latex))))))
