@@ -135,8 +135,9 @@ AS A SECTION
                 (concat
                  (and preamble (org-parse preamble))
                  (pcase backend
-                  ('latex (format (concat "\\par \\setlength{\\columnseprule}{%s pt}\n"
-                                          "\\begin{minipage}[t]{\\linewidth}\n"
+                  ('latex (format (concat "\\par \\begin{minipage}[t]{\\linewidth}\n"
+                                          ;; Within the minipage, lest a two-column page be ruled too.
+                                          "\\setlength{\\columnseprule}{%s pt}\n"
                                           "\\begin{multicols}{%s}\n%s\n"
                                           "\\end{multicols}\\end{minipage}")
                                   (if bar 2 0)

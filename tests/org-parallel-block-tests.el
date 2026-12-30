@@ -38,8 +38,8 @@ text
 (define-org-call-test "parallel block uses the multicols environment for LaTeX."
   :call (org--parallel-block 'latex "text" "2")
   :returns "#+begin_export latex
-\\par \\setlength{\\columnseprule}{0 pt}
-\\begin{minipage}[t]{\\linewidth}
+\\par \\begin{minipage}[t]{\\linewidth}
+\\setlength{\\columnseprule}{0 pt}
 \\begin{multicols}{2}
 
 #+end_export
@@ -52,8 +52,8 @@ text
 (define-org-call-test "parallel block converts #+columnbreak: to \\columnbreak in LaTeX."
   :call (org--parallel-block 'latex "a\n#+columnbreak:\nb" "2")
   :returns "#+begin_export latex
-\\par \\setlength{\\columnseprule}{0 pt}
-\\begin{minipage}[t]{\\linewidth}
+\\par \\begin{minipage}[t]{\\linewidth}
+\\setlength{\\columnseprule}{0 pt}
 \\begin{multicols}{2}
 
 #+end_export

@@ -95,6 +95,7 @@
 (require 'org-thread-blockcall)
 (require 'org-links)
 (require 'org-emphasis-by-quotes)
+(require 'org-title-markup)
 (require 'org-color-links)
 (require 'org-details-block)
 (require 'org-box-block)
@@ -397,6 +398,8 @@ A doc buffer, for a completion popup's documentation pane, holds the block's sig
     ;; Adjacent :parallel, :tile, and :tab blocks, gathered into rows and tabsets, wherever their blocks came from.
     (org-export-filter-final-output-functions org--gather-runs)
     (org-export-filter-options-functions org--footnotes-in-margin)
+    ;; A \\ in the title is a line break.
+    (org-export-filter-options-functions org--title-break-lines)
     ;; The --- of ---/italics/ is a dash too.
     (org-export-filter-plain-text-functions org--dash-before-markup)
     (org-export-filter-final-output-functions org--load-latex-head)
@@ -425,6 +428,8 @@ processing, on the buffer as written, runs again there for the text of #+INCLUDE
     (org-html-example-block :around org--highlight-src-block)
     (org-export-format-code :around org--highlight-code-line)
     (org-html-footnote-reference :around org--footnote-as-tooltip)
+    ;; A browser's tab shows the title sans markup.
+    (org-html--build-meta-info :around org--title-plain-in-tab)
     ;; In HTML, <<X>> is a permalink #X to itself; <<<X>>> keeps Org's look, yet is #X too.
     (org-html--reference :around org--target-readable-reference)
     (org-html-target :override org--target-as-permalink)
@@ -477,6 +482,7 @@ a heading tagged :red:, or :details_Hint:, exports as that block around its text
 and #+details: Hint, atop one element ---a paragraph, a list, a src block---, exports as that block around it.
 
 Emphasis may hug curly quotes, “~x~”, as it may Org's own quotes; and in HTML, a --- right before markup is a dash.
+A \\\\ in a document's title is a line break, and a browser's tab shows the title sans markup.
 
 HTML exports carry our tooltips' CSS and JS, inlined; see `org-special-block-add-html-extra'.
 "

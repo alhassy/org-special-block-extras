@@ -4999,8 +4999,8 @@ from∘to m = {! try it! }
      
      \noindent\rule{\textwidth}{0.5pt}
      
-     \par \setlength{\columnseprule}{0 pt}
-     \begin{minipage}[t]{\linewidth}
+     \par \begin{minipage}[t]{\linewidth}
+     \setlength{\columnseprule}{0 pt}
      \begin{multicols}{2}
      \textbf{“Soft Columns”:} Writing \texttt{\#+begin\_parallel 𝓃 :bar BAR} will produce
      𝒏-many parallel columns, possibly separated by solid rules, or a
@@ -5013,8 +5013,8 @@ from∘to m = {! try it! }
      
      \noindent\rule{\textwidth}{0.5pt}
      
-     \par \setlength{\columnseprule}{2 pt}
-     \begin{minipage}[t]{\linewidth}
+     \par \begin{minipage}[t]{\linewidth}
+     \setlength{\columnseprule}{2 pt}
      \begin{multicols}{3}
      \textbf{“Hard Columns”:} Alternatively, \emph{for non-uniform column widths, 𝓃 may
      instead be a specification of the widths of the columns.}
@@ -6696,6 +6696,28 @@ the fundamental notions of number, order, and function.
   For the reader who would rather pick the page's background color themself,
   =[[palette:][Pick a background]]= is a button that unfolds a palette of pale colors,
   ~org-palette-colors~; clicking one makes it the background ---try it: [[palette:][Pick a background]].
+
+** Titles ---Markup and line breaks in =#+title:=
+:PROPERTIES:
+:CUSTOM_ID: titles
+:END:
+
+By way of example, consider a title with emphasis and a line break:
+#+begin_example org
+,#+title: Go /Ju/ \\ *Cheat* Sheet
+#+end_example
+
+| Where                | With this package           | Without it                   |
+|----------------------+-----------------------------+------------------------------|
+| Atop the HTML page   | Go /Ju/, then *Cheat* Sheet below | Go /Ju/, a literal =\\=, *Cheat* Sheet |
+| The browser's tab    | =Go Ju Cheat Sheet=         | =Go /Ju/ \\ *Cheat* Sheet=   |
+
+Titles have other homes, such as an index of articles or an RSS feed. For those, ~org-title-html~ and ~org-title-plain-text~ render a title as
+HTML, or as text sans markup:
+#+begin_src emacs-lisp :eval never
+(org-title-html       "Go /Ju/ \\\\ *Cheat* Sheet") ;; ⇒ "Go <i>Ju</i> <br> <b>Cheat</b> Sheet"
+(org-title-plain-text "Go /Ju/ \\\\ *Cheat* Sheet") ;; ⇒ "Go Ju Cheat Sheet"
+#+end_src
 
 ** Markdown export ---What survives GitHub, and how to change it
   :PROPERTIES:
