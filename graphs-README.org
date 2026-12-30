@@ -197,7 +197,7 @@ next one, unconsumed; two arcs, one stream:
   + /peeks at/ :: token stream
 #+end_graph
 
-- The term may be marked up, as ~/peeks at/~ is; it is then an HTML-like label.
+- The term may be marked up, as =/peeks at/= is; it is then an HTML-like label.
 - It is the terse spelling of ~| :edge.label | consumes |~, met [[*An arc's table: :edge.KEY][below]]; an explicit ~:edge.label~ row wins.
 - A top-level item has no arc into it, so a term there is an error ---except for a legend entry, met
   [[*Legends: a glossary of templates][later]].
@@ -209,7 +209,7 @@ next one, unconsumed; two arcs, one stream:
 A tree gives each node one parent; grammars are not so tidy. An ~expr~ is made of ~term~'s, a ~term~ of
 ~factor~'s, and a ~factor~ is a number ---or a whole ~expr~ again, in parentheses. That last arc goes back
 /up/ the tree, so it must reach a node declared elsewhere. Org already names places and points at them:
-~<<expr>>~ is a place we can link to, and ~[[expr]]~ points there. In a graph, the target is the node's
+~<<expr>>~ is a place we can link to, and =[[expr]]= points there. In a graph, the target is the node's
 id, and the link is an arc to it. Moreover, ~C-c C-o~ on the link jumps to its node:
 #+begin_graph :demo live
 + <<expr>> expression
@@ -219,11 +219,11 @@ id, and the link is an arc to it. Moreover, ~C-c C-o~ on the link jumps to its n
 #+end_graph
 
 - The target and links vanish from the label; ~factor~ above is labelled just ~factor~.
-- ~[[T][L]]~ labels the arc ~L~; an item may have any number of links. As in Org, an item's text is its
+- =[[T][L]]= labels the arc ~L~; an item may have any number of links. As in Org, an item's text is its
   whole first paragraph, so a long line of links may wrap onto the lines below it, before its table.
-- Inside a graph block, Org shows links in full: we see ~[[expr][( … )]]~, not just ~( … )~, since both
+- Inside a graph block, Org shows links in full: we see =[[expr][( … )]]=, not just ~( … )~, since both
   parts matter here. Links elsewhere in the buffer keep Org's usual display.
-- Only links to nodes are arcs; ~[[https://orgmode.org][Org]]~ makes its node clickable, and stays ~Org~ in
+- Only links to nodes are arcs; =[[https://orgmode.org][Org]]= makes its node clickable, and stays ~Org~ in
   the label. See [[*Web links are URLs, image links are images][Web links]].
 
 ** A child that is just a link: references
@@ -241,11 +241,11 @@ description term labels it, exactly as for any other child:
 
 - A reference never declares its target: the target's own item names and labels it, even when that
   item comes later. Node attributes on a reference are an error; they belong on the target's item.
-- ~+ [[expr][in parentheses]]~ is a reference too, its arc labelled ~in parentheses~; tags ending the
-  description style the arc, ~+ [[expr][in parentheses :dashed:]]~, and alone leave it unlabelled,
-  ~+ [[expr][:dashed:]]~. Tags /after/ a reference are an error, since its node is declared elsewhere.
+- =+ [[expr][in parentheses]]= is a reference too, its arc labelled ~in parentheses~; tags ending the
+  description style the arc, =+ [[expr][in parentheses :dashed:]]=, and alone leave it unlabelled,
+  =+ [[expr][:dashed:]]=. Tags /after/ a reference are an error, since its node is declared elsewhere.
 - Two references to one target are two parallel arcs, each styled on its own.
-- A reference may name a record's port, ~[[node::left]]~, or a container; both are met [[*Layout: ranks, boxes, and records][below]].
+- A reference may name a record's port, =[[node::left]]=, or a container; both are met [[*Layout: ranks, boxes, and records][below]].
 
 ** Radio targets: arcs from every mention
 
@@ -290,7 +290,7 @@ gives the label:
   + [[term]]
 #+end_graph
 
-- The id is the ~<<target>>~, else the text ---sans markup, links, footnotes, and tags. So ~[[1]]~ reaches
+- The id is the ~<<target>>~, else the text ---sans markup, links, footnotes, and tags. So =[[1]]= reaches
   ~+ 1~, and ~C-c C-o~ on it jumps there, sans a ~<<1>>~; a target earns its place only when the id should
   differ from the text, or the text is long.
 - The label is the ~label~ row, else the text; markup makes it an HTML-like one.
@@ -500,7 +500,7 @@ template could apply to; in a link's description, or a description term, a tag s
 | Line                                     | What its tags style                                           |
 |------------------------------------------+---------------------------------------------------------------|
 | ~+ NUMBER 1 :token:~                     | the node                                                      |
-| ~+ [[expr][:recursion:]]~                | the arc to the reference; so too a link's mid-text           |
+| =+ [[expr][:recursion:]]=                | the arc to the reference; so too a link's mid-text           |
 | ~+ reduces :rule-arc: :: expr :rule:~    | the arc, by the description term's tags; the node, by its own |
 | ~#+node: :token:~                        | every node; likewise ~#+edge:~ and ~#+graph:~                 |
 | ~#+name: keyword :token:~                | the template ~keyword~, which inherits ~token~                |
@@ -710,7 +710,7 @@ Again, Org already has the syntax.
 
 ** Markup makes rich labels
 
-~*bold*~, ~/italic/~, ~_underline_~, ~+strike+~, ~=code=~, and =~pre~= in an item's text make its label an
+=*bold*=, =/italic/=, =_underline_=, =+strike+=, ~=code=~, and =~pre~= in an item's text make its label an
 HTML-like one, while its id stays the plain text:
 #+begin_graph :direction right :demo live
 + *expr* is =term= /op/ =term=
@@ -726,7 +726,7 @@ monospace. A record's cells keep their markup too. Names such as ~a_b~, ~C++~, a
 
 Org's entities are their characters, and braced sub- and superscripts are Graphviz's own; as under Org's
 ~#+options: ^:{}~, an unbraced ~a_b~ stays text, so ~snake_case~ ids are safe. For whatever Org has no
-markup for, a ~@@dot:…@@~ export snippet is raw label HTML; a snippet for any other backend vanishes:
+markup for, a =@@dot:…@@= export snippet is raw label HTML; a snippet for any other backend vanishes:
 #+begin_graph :direction right :demo live
 + x^{2} \to pow(x, 2)
 + parse : String \to Tree \times String
@@ -854,7 +854,7 @@ fixed ~width~ and ~height~, fits each picture to its node.
 
 ** Section links make a map of the document
 
-A link to a section, ~[[*Heading]]~, is a URL too ---not an arc, since nodes are named without a star.
+A link to a section, =[[*Heading]]=, is a URL too ---not an arc, since nodes are named without a star.
 In an HTML export it leads to that section's anchor, which only Org knows; and in Emacs, a click on the
 rendered node opens the section. So a graph may be a map of its own document; click a node below:
 #+begin_org :ignore t :demo live
@@ -876,7 +876,7 @@ Characters become tokens.
 Tokens become trees.
 #+end_org
 
-~[[*Heading]]~, ~[[#custom-id]]~, and ~[[id:…]]~ links work alike; a bare one, as ~[[#parsing]]~ above,
+=[[*Heading]]=, =[[#custom-id]]=, and =[[id:…]]= links work alike; a bare one, as =[[#parsing]]= above,
 labels its node with the heading's title.
 
 * Layout: ranks, boxes, and records
@@ -950,7 +950,7 @@ table styles the box, and its ~#+node:~ and ~#+edge:~ set defaults within it:
 - A container is a child of its parent: above, ~compiler~ has an arc to ~Front end~. An arc to or from a
   container lands on its first member, clipped at its border.
 - A reference among its children is an arc from the box, rather than a member; by way of example,
-  ~+ uses :: [[T]]~.
+  =+ uses :: [[T]]=.
 - A box holds only the nodes declared within it: a member's reference to a node elsewhere draws the arc
   without pulling that node inside, though Graphviz would draw a node in the first box mentioning it.
 - An item of tags alone, ~+ :container:~, is an untitled box, with no label and no name to draw arcs to.
@@ -987,9 +987,9 @@ tags of other kinds color the node in stripes, as above:
 Some nodes have insides: an AST node has a left operand, an operator, and a right operand, and each arc
 should leave from its own field. A record is a node drawn as a table, and Org already has tables: an
 item's table is its label, laid out exactly as written ---unless it is the ~| key | value |~ rows of
-[[*A node's table, and two kinds of keys][a node's table]]. A cell's ~[[link]]~ is an arc from that cell, its
+[[*A node's table, and two kinds of keys][a node's table]]. A cell's =[[link]]= is an arc from that cell, its
 /port/, named by its text; a ~<<target>>~ makes any cell a port; and an arc reaches a port by
-~record::port~ ---just as Org's ~[[file:notes.org::target]]~ reaches into a file:
+~record::port~ ---just as Org's =[[file:notes.org::target]]= reaches into a file:
 #+begin_graph Our expression, as an AST :demo live
 + minus
   | left [[plus]] | - | right [[4]] |
@@ -1043,14 +1043,14 @@ markup:
   and templates apply as usual; ~color~, ~fillcolor~, and ~fontcolor~ color the table. An item may carry
   both tables, a blank line between, since Org reads adjacent rows as one table.
 - A record is ~shape=plain~, the table being its whole outline; an explicit ~shape~ row wins.
-- A port's name is its cell's text sans links, spaces as underscores: ~[[minus::left operand]]~ reaches
-  ~| left operand [[plus]] |~. A ~<<target>>~ names a cell sans link, or gives a long one a terse name:
-  ~| <<x>> where the parse resumes |~ is ~[[rec::x]]~.
+- A port's name is its cell's text sans links, spaces as underscores: =[[minus::left operand]]= reaches
+  =| left operand [[plus]] |=. A ~<<target>>~ names a cell sans link, or gives a long one a terse name:
+  ~| <<x>> where the parse resumes |~ is =[[rec::x]]=.
 - Ports belong to their record, so all three records above have a ~left~ port: ~minus::left~, ~plus::left~.
-- A link's tags style its arc, as in an item's text: ~| left [[plus][:dashed:]] |~ draws a dashed
+- A link's tags style its arc, as in an item's text: =| left [[plus][:dashed:]] |= draws a dashed
   arc. A cell's trailing tags are an error; write ~=:x:=~ for literal text.
 - ~a::b~ names a port only when ~a~ names a record; otherwise it is an ordinary node, such as
-  ~std::vector~. Record and port names may contain dots: ~[[org.el::v1.2]]~.
+  ~std::vector~. Record and port names may contain dots: =[[org.el::v1.2]]=.
 - Graphviz spells ports ~record:port~; that is the spelling in the generated dot.
 
 ** Mind maps: :layout twopi
@@ -1290,7 +1290,7 @@ machinery reaches graphs too.
 ** #+name: and #+caption: make a figure
 
 We want to write “as Figure 1 shows”, and have the number stay right. In Org, ~#+name:~ is what
-~[[links]]~ reach, and ~#+caption:~ captions a table or an image. A graph is an image, so both mean what
+=[[links]]= reach, and ~#+caption:~ captions a table or an image. A graph is an image, so both mean what
 they always do. Its point is an image file beside our document, so we show it as source alone:
 #+begin_src org
 As [[parse-tree]] shows, =*= binds tighter than =+=.
@@ -1307,7 +1307,7 @@ As [[parse-tree]] shows, =*= binds tighter than =+=.
 #+end_src
 
 - The graph renders to ~parse-tree.png~ ---both on ~C-c C-c~ and on export--- and exports as that image,
-  numbered and captioned: ~[[parse-tree]]~ reads “Figure 1” in HTML, and ~\ref~ in LaTeX.
+  numbered and captioned: =[[parse-tree]]= reads “Figure 1” in HTML, and ~\ref~ in LaTeX.
 - An explicit ~:file~ still wins: ~#+begin_graph :file elsewhere.png~ renders there, and the ~#+name:~
   still labels it; its extension picks the format, so ~:file parse-tree.svg~ makes the figure an SVG.
 - An unnamed graph exports as before: inlined into HTML, or as dot source elsewhere.
@@ -1362,7 +1362,7 @@ Every left cell is a block's spelling; the right, what a section says instead.
 |----------------------------------------------------+-----------------------------------------------------------------------|
 | ~#+begin_graph TITLE :direction right~             | ~* TITLE :graph:~, its drawer holding ~:DIRECTION: right~             |
 | ~+ child~ nested under ~+ parent~                  | ~** child~ under ~* parent~                                           |
-| item text: markup, ~<<id>>~, ~[[T]]~, ~[fn::…]~    | the heading's title: the very same text                               |
+| item text: markup, ~<<id>>~, =[[T]]=, ~[fn::…]~    | the heading's title: the very same text                               |
 | trailing ~:t₁:t₂:~ tags                            | the heading's own tags ---the very same spelling                      |
 | ~+ LABEL :: CHILD~, labelling the arc into ~CHILD~ | ~** LABEL :: CHILD~                                                   |
 | an item's ~shape~ / ~box~ row                      | ~:SHAPE: box~ in its drawer; the table still works too                |
@@ -1494,10 +1494,10 @@ Every LaTeX incantation it needed has an Org counterpart that we already write d
 |-----------------------------------------------------------+-------------------------------------------------|
 | ~\smartdiagram[constellation diagram]{…}~                 | ~:type constellation~, over a nested list       |
 | ~\smartdiagramset{planet color=black!75, …}~              | a ~#+graph:~ table, one row a key               |
-| ~\newcommand{\old}[1]{\textcolor{black!70}{\texttt{#1}}}~ | ~#+macro: old [[color:gray][=$1=]]~             |
-| ~\texttt{(:k plist)}~, ~\textbf{…}~                       | ~=(:k plist)=~, ~*…*~                           |
+| ~\newcommand{\old}[1]{\textcolor{black!70}{\texttt{#1}}}~ | =#+macro: old [[color:gray][=$1=]]=             |
+| ~\texttt{(:k plist)}~, ~\textbf{…}~                       | ~=(:k plist)=~, =*…*=                           |
 | ~\mbox{\texttt{…}}~, lest code break mid-circle           | nothing: code never breaks                      |
-| ~\textcolor{black!70}{replaces}~                          | ~[[color:gray][replaces]]~                      |
+| ~\textcolor{black!70}{replaces}~                          | =[[color:gray][replaces]]=                      |
 | ~{\color{white}…}~ on the planet                          | a ~fontcolor~ row of ~white~                    |
 | ~\centering{One syntax … \\ …}~ above the diagram         | the block's title                               |
 | ~\vspace{1em}{\textcolor{black!44}\hrule}\vspace{1em}~    | ~-----~                                         |
@@ -1517,7 +1517,7 @@ Some pictures resist an outline: a whiteboard sketch, a doodle with arrows where
 we would rather place than describe. For those, we put the keyboard down and pick up a pen.
 
 - [[https://excalidraw.com/][Excalidraw]] is a lovely online tool for drawing diagrams easily: boxes, arrows, and text, in a
-  hand-drawn style, with nothing to install. It exports to PNG or SVG, which ~[[file:sketch.svg]]~ then
+  hand-drawn style, with nothing to install. It exports to PNG or SVG, which =[[file:sketch.svg]]= then
   shows in our Org file like any other image.
 - Screenbrush, a macOS app, draws on top of whatever is on screen. When presenting ---say, while screen
   sharing--- we use it to highlight things, or to draw arrows and boxes around stuff.
@@ -1571,14 +1571,14 @@ Graphviz has 177 attributes, and nobody remembers them. So the block helps as we
    ~org-graph--header-key-docs~.
 
 5. When the picture is wrong, we want to see what we built. ~C-u C-c C-c~ shows the generated dot in a
-   ~*org-graph dot*~ buffer instead of rendering a PNG, and inserts ---or replaces--- a ~#+RESULTS:~
+   =*org-graph dot*= buffer instead of rendering a PNG, and inserts ---or replaces--- a ~#+RESULTS:~
    holding it as a ~#+begin_src dot~ block, so the source is preserved. For a block where we always want
    dot, ~:C-c_C-c dot~ in its header makes plain ~C-c C-c~ show dot, and ~C-u C-c C-c~ toggles back to PNG:
    the prefix always flips whatever the block's default is.
 
 6. The image ~C-c C-c~ renders is clickable. Hovering over a node or cluster shows its tooltip ---its
    footnotes and notes--- and a click follows it: to its link's target, when its item has a web, file, or
-   ~[[*Heading]]~ link; else to the item itself, in the ~#+begin_graph~ block. Graphviz writes an image map
+   =[[*Heading]]= link; else to the item itself, in the ~#+begin_graph~ block. Graphviz writes an image map
    (~-Tcmapx~) beside the PNG, from the same layout, and its areas become the image's ~:map~; it is scaled
    as the image is, say by ~org-image-actual-width~. The map lives only as long as the image does: an image
    Org redisplays itself, say on reopening the file, is clickable again after another ~C-c C-c~.
@@ -1609,7 +1609,7 @@ Once the demo is over, this is the page we keep open.
 | ~:dashed:~ ~:pink:~ ~:large:~ ~:size_N:~, … | everyday templates every graph has; see [[*Everyday tags every graph has][Everyday tags]]                                  |
 | ~#+begin_graph :theme NAME~                 | the theme ~NAME~ of ~org-graph-themes~, beneath all else; ~nil~ for Graphviz's look    |
 | ~#+begin_graph :theme mindmap~              | an arrowless ~twopi~ layout, radiating from the first item, nodes filled by depth      |
-| ~#+name: N~ above ~#+begin_graph~           | renders to ~N.png~: a figure that ~[[N]]~ reaches, and ~#+caption:~ captions           |
+| ~#+name: N~ above ~#+begin_graph~           | renders to ~N.png~: a figure that =[[N]]= reaches, and ~#+caption:~ captions           |
 | ~* HEADING :graph:~, with ~:PROPERTIES:~    | subheadings are nodes, drawers their attributes; the root's drawer, the header line    |
 | ~:NAME:~ … ~:END:~ drawer                   | the directives inside, folded away                                                     |
 | ~#+graph:~ table                            | ~graph [ … ]~                                                                          |
@@ -1629,23 +1629,23 @@ Once the demo is over, this is the page we keep open.
 | ~1. A~, ~2. B~ under ~+ PARENT~             | edges PARENT → A, B; ~{ rank=same; A; B }~, in that order                              |
 | ~+ <<ID>> NAME~                             | node ~ID~, labelled ~NAME~                                                             |
 | ~+ <<<NAME>>>~                              | node ~NAME~; every item mentioning ~NAME~ arcs to it                                   |
-| ~+ NAME [[T]]~, ~+ NAME [[T][L]]~           | edge NAME → T, labelled ~L~                                                            |
-| ~+ NAME [[T][L :S:]]~                       | edge NAME → T, labelled ~L~, with template ~S~; ~L~ is optional                        |
+| =+ NAME [[T]]=, =+ NAME [[T][L]]=           | edge NAME → T, labelled ~L~                                                            |
+| =+ NAME [[T][L :S:]]=                       | edge NAME → T, labelled ~L~, with template ~S~; ~L~ is optional                        |
 | ~+ NAME :T₁:T₂:~                            | node NAME, with templates ~T₁~ and ~T₂~ spliced in                                     |
 | ~+ NAME :@X:~                               | node NAME, in group ~X~: ~{ rank=same; NAME; … }~                                      |
 | ~+ NAME :@start:~, ~+ NAME :@end:~          | ~{ rank=min; NAME; … }~, ~{ rank=max; NAME; … }~                                       |
 | ~+ NAME [fn::NOTE]~                         | node NAME, with ~tooltip=NOTE~                                                         |
 | a later paragraph of ~+ NAME~               | a note: NAME's tooltip, or beneath its label under ~:notes inline~                     |
 | ~+ NAME \\ MORE~                            | node ~NAME MORE~, its label broken over two lines; likewise in table cells             |
-| ~+ NAME [[https://…]]~, ~[[file:x.png]]~    | node NAME, with ~URL="https://…"~, or ~image="x.png"~                                  |
+| =+ NAME [[https://…]]=, =[[file:x.png]]=    | node NAME, with ~URL~ being =https://…=, or ~image="x.png"~                            |
 | ~+ [X] NAME~, ~[-]~, ~[ ]~                  | node NAME, with template ~checked~, ~partial~, or ~unchecked~, if defined              |
 | ~:inherits:~, ~:state:~, ~:one-to-many:~, … | templates every graph has; see ~org-defgraph-tag~                                      |
 | ~{{{M}}}~, after ~#+macro: M V~             | ~V~, anywhere in the block                                                             |
-| ~*b*~ ~/i/~ ~_u_~ ~+s+~ ~=c=~ =~p~=         | an HTML-like label: ~<B>~, ~<I>~, ~<U>~, ~<S>~, monospace                              |
+| =*b*= =/i/= =_u_= =+s+= ~=c=~ =~p~=         | an HTML-like label: ~<B>~, ~<I>~, ~<U>~, ~<S>~, monospace                              |
 | ~∣ key ∣ value ∣~                           | node attribute; values are quoted for you                                              |
 | ~∣ :edge.KEY ∣ value ∣~                     | attribute of the arc from the parent; each KEY at most once                            |
-| ~+ [[T][L :S:]]~ under ~+ PARENT~           | edge PARENT → T, a node declared elsewhere; ~record::port~ targets a port              |
-| ~∣ :edge[T].KEY ∣ value ∣~                  | attribute of this item's arc to ~T~, from a ~[[T]]~ link; see Strictly tables          |
+| =+ [[T][L :S:]]= under ~+ PARENT~           | edge PARENT → T, a node declared elsewhere; ~record::port~ targets a port              |
+| ~∣ :edge[T].KEY ∣ value ∣~                  | attribute of this item's arc to ~T~, from a =[[T]]= link; see Strictly tables          |
 | ~∣ shape ∣ cluster ∣~                       | ~subgraph cluster_ID { … }~ around the children; see Strictly tables                   |
 | any other table under ~+ NAME~              | node NAME, labelled by that table, a record; ~<<P>>~ in a cell is port ~P~             |
 
@@ -1655,7 +1655,7 @@ Some of us prefer every attribute in a key-value table, never in the list's shap
 that taste; the examples above avoid them, but they are fully supported.
 
 An inline link's arc is styled by ~:edge[T].KEY~, naming the arc by where it goes; its tags,
-~[[T][L :S:]]~, apply a template to it. A row with no ~[[T]]~ link in the item's text is an error:
+=[[T][L :S:]]=, apply a template to it. A row with no =[[T]]= link in the item's text is an error:
 #+begin_graph :demo live
 + <<expr>> expression
   + term
@@ -1704,7 +1704,7 @@ The chance node is tags alone, so it needs no name, and its template's empty ~la
 A chapter of Sönke Ahrens' /How to Take Smart Notes/, as we would outline it while reading. Each
 connective, such as “is an aid for”, sits on its arc, as a description term; when every child of an item
 shares one, an ~#+edge:~ line beneath the item says it once, and a child's own term still wins. Ordered
-steps are numbered arcs; ~:smart_kind:~ marks the three kinds of note; and ~[[Fleeting]]~ arcs back to a
+steps are numbered arcs; ~:smart_kind:~ marks the three kinds of note; and =[[Fleeting]]= arcs back to a
 note met earlier:
 #+begin_graph How to Take Smart Notes ---Sönke Ahrens :direction right :wrap 24 :demo live
 #+graph: fontname=Helvetica

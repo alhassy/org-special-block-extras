@@ -667,7 +667,7 @@ I think we should do …
 *Corwin 💌 Org/Terse*
 #+begin_parallel 2 :bar yes
 #+ATTR_REVEAL: :frag (appear)
-~[[feedback:Corwin][Guys, let's wrap up already!]]~
+=[[feedback:Corwin][Guys, let's wrap up already!]]=
 
 #+html: <hr>
 [[remark:Corwin][Guys, let's wrap up already!]]

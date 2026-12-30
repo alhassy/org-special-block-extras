@@ -28,6 +28,7 @@
 (require 'org-element)
 (require 'ox-html)
 (require 'cl-lib)
+(require 'org-code-markup)
 (require 'subr-x)
 
 (defun org-title-break-lines (title)
@@ -43,7 +44,7 @@ Sub- and superscripts stay as typed, as a title is likelier to have a snake_case
   (substring-no-properties
    (org-export-data-with-backend
     (org-title-break-lines
-     (org-element-parse-secondary-string
+     (org--parse-only
       (org-element-interpret-data title)
       '(bold code entity export-snippet italic line-break link strike-through underline verbatim)))
     (org-export-create-backend :parent parent :transcoders transcoders)
@@ -59,7 +60,7 @@ It suits where tags show as text, such as a browser's tab, or an RSS feed; so an
      (org-title--transcode
       title
       `((bold . ,#'contents) (italic . ,#'contents) (strike-through . ,#'contents) (underline . ,#'contents)
-        (code . ,#'value) (verbatim . ,#'value) (export-snippet . ,#'space) (line-break . ,#'space)
+        (code . ,(lambda (code _ info) (or (org--code-contents code #'identity info) (value code nil nil)))) (verbatim . ,#'value) (export-snippet . ,#'space) (line-break . ,#'space)
         (entity . ,(lambda (entity _ _) (org-element-property :utf-8 entity)))
         (link . ,#'org-title--link-text))))))
 

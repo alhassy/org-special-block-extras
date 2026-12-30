@@ -95,6 +95,7 @@
 (require 'org-thread-blockcall)
 (require 'org-links)
 (require 'org-emphasis-by-quotes)
+(require 'org-code-markup)
 (require 'org-title-markup)
 (require 'org-color-links)
 (require 'org-details-block)
@@ -443,6 +444,9 @@ processing, on the buffer as written, runs again there for the text of #+INCLUDE
     ;; “~x~” is code within quotes, as "~x~" is.
     (org-element--parse-generic-emphasis :around org--emphasis-parse-by-quotes)
     (org-do-emphasis-faces :around org--emphasis-fontify-by-quotes)
+    ;; ~f *x*~ has a bold x, for those who opt in.
+    (org-html-code :around org--code-honour-in-html)
+    (org-latex-code :around org--code-honour-in-latex)
     ;; C-c C-x C-l, and #+startup: latexpreview, show our math blocks as Org's own maths.
     (org--latex-preview-region :after org--math-preview-region)
     (org-latex-latex-fragment :around org--math-inline)
@@ -483,6 +487,7 @@ and #+details: Hint, atop one element ---a paragraph, a list, a src block---, ex
 
 Emphasis may hug curly quotes, “~x~”, as it may Org's own quotes; and in HTML, a --- right before markup is a dash.
 A \\\\ in a document's title is a line break, and a browser's tab shows the title sans markup.
+With `org-code-honours-markup', ~code~ may have Org markup within it.
 
 HTML exports carry our tooltips' CSS and JS, inlined; see `org-special-block-add-html-extra'.
 "

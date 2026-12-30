@@ -1040,7 +1040,7 @@ this, we use Org's link mechanism./
 #+end_center
 
 #+begin_box "What would I use links for?" :background-color custard
-+ Buttons :: ~[[elisp:(find-file user-init-file)][Go to my init!]]~ is a nice
++ Buttons :: =[[elisp:(find-file user-init-file)][Go to my init!]]= is a nice
   clickable-/actionable/ button within Emacs. The =elisp= link is part of Emacs.
 
   #+html: <br>
@@ -1063,12 +1063,12 @@ this, we use Org's link mechanism./
 
   #+html: <br>
 
-+ Definitions / Personal Glossary :: ~doc:thread-first, doc:family, doc:Hussain~
++ Definitions / Personal Glossary :: =doc:thread-first, doc:family, doc:Hussain=
   export as the link labels but with tooltips for the Lisp function
   doc:thread-first, for the English definition of doc:family, and my personal
   documentation for the phrase doc:Hussain.
 
-  Similarly, ~[[kbd:M-s h .]]~ becomes [[kbd:M-s h .]], which has a tooltip for
+  Similarly, =[[kbd:M-s h .]]= becomes [[kbd:M-s h .]], which has a tooltip for
   the Lisp function associated with the keybinding.
 
   # (org-docs-load-libraries (list "~/org-special-block-extras/documentation.org"))
@@ -1179,7 +1179,7 @@ consistent with doc:defun--- and so let's take a look at it first.
     - If the type already exists, update it with the given arguments.
 
     The syntax for a raw link is =example:path=
-    and for the bracketed descriptive form ~[[example:path][description]]~.
+    and for the bracketed descriptive form =[[example:path][description]]=.
 
     - Some of my intended uses for links including coloring text and doing
       nothing else, as such the terminology ‘path’ is not sufficiently generic and
@@ -1661,7 +1661,7 @@ The link text appears as red bold in both Emacs and in HTML export."
 *pink:Exercise* Here's a useful link we might want: ~melpa:𝒳~ produces a nice badge
 for the package 𝒳 that links to the associated Melpa page and shows the version
 number of the package, if possible/convenient. For instance,
-~melpa:org-special-block-extras~ and ~<melpa:s>~ become
+=melpa:org-special-block-extras= and =<melpa:s>= become
 melpa:org-special-block-extras and <melpa:s>.
 
 #+begin_details "One possible arcane implementation"
@@ -2724,7 +2724,7 @@ Define a block [[doc:org--spoiler][spoiler]] so that the following examples beha
 #+html_head: <style>
 # Example use: <span class="spoiler"> test </span>
    #+end_example
-3. /Escape/ HTML snippets by enclosing them in ~@@html: … @@~ ---as discussed above
+3. /Escape/ HTML snippets by enclosing them in =@@html: … @@= ---as discussed above
    in the introduction to special blocks.
 4. The functions  doc:s-replace-regexp and doc:regexp-quote /may/ be useful.
 #+end_details
@@ -3929,9 +3929,9 @@ or kbd:C-c_C-e_h_o to export an Org-mode file to HTML,
 or the useful <kbd:M-s h .>.
 
 - ~kbd:𝒳~ will show a tooltip defining 𝒳, as an Emacs Lisp function, if possible.
-  For example, ~kbd:C-h_t~ is kbd:C-h_t; and likewise =<kbd:M-s h .>= is <kbd:M-s h
+  For example, =kbd:C-h_t= is kbd:C-h_t; and likewise =<kbd:M-s h .>= is <kbd:M-s h
   .> (we need to use ~<...>~ since punctuation is not picked up as part of link
-  labels).  In contrast, ~kbd:nope~ renders as kbd:nope /without/ a tooltip (nor a
+  labels).  In contrast, =kbd:nope= renders as kbd:nope /without/ a tooltip (nor a
   red border).
 
   You can also supply explicit tooltip description: =[[kbd:key
@@ -6719,6 +6719,25 @@ HTML, or as text sans markup:
 (org-title-plain-text "Go /Ju/ \\\\ *Cheat* Sheet") ;; ⇒ "Go Ju Cheat Sheet"
 #+end_src
 
+** Code ---Markup within =~code~=, if we opt in
+:PROPERTIES:
+:CUSTOM_ID: code-markup
+:END:
+
+By way of example, once we opt in, =~[[teal:][f]](*x*)~= renders as code whose =f= is teal and whose =x= is bold; whereas code between equal signs
+always shows as typed. This is off by default, as existing documents may quote Org's syntax within =~code~=.
+
+#+begin_src emacs-lisp :eval never
+(setq org-code-honours-markup t)
+#+end_src
+
+Or, for one file and all its readers, start it with:
+#+begin_example org
+# -*- org-code-honours-markup: t -*-
+#+end_example
+
+Honoured are emphasis, links, and =@@html: …@@= snippets. Code with a link that leads nowhere, such as =[[name]]=, shows as typed. All else stays as typed, since code is full of it: =snake_case=, =$HOME=, =\alpha=, =<<x>>=, and =---=.
+
 ** Markdown export ---What survives GitHub, and how to change it
   :PROPERTIES:
   :CUSTOM_ID: markdown-export
@@ -7283,9 +7302,9 @@ Hush, *now*.
 
 Let's develop blocks for coloring text and link types for inline coloring;
 e.g., [[doc:org--color-block][color]] and [[doc:org--teal-block][teal]].
- + E.g., ~[[brown: Hello, World!]]~ ⇒ [[brown: Hello, World!]]
- + E.g., ~brown:Friends!~
-   ⇒ brown:Friends! ( Note the ‘!’ is not colored; use ~[[...]]~ ! )
+ + E.g., =[[brown: Hello, World!]]= ⇒ [[brown: Hello, World!]]
+ + E.g., =brown:Friends!=
+   ⇒ brown:Friends! ( Note the ‘!’ is not colored; use =[[...]]= ! )
 
  #+begin_box :background-color custard
  Use kbd:M-x_list-colors-display to see a list of defined color names in Emacs
@@ -7584,7 +7603,7 @@ Let's have some sanity tests...
    +descriptive text larger in Emacs along with a tooltip explaining why this is
    the case; e.g., =[[color:wombo][hi]]=.+
 
-  ~[[color:#fad][Using Hex color code!]]~ ⇒ [[color:#fad][Using Hex color code!]]  ;-)
+  =[[color:#fad][Using Hex color code!]]= ⇒ [[color:#fad][Using Hex color code!]]  ;-)
   #+end_center
 
  #+latex: \vspace{1em}
@@ -7982,7 +8001,7 @@ Completely lost one's train of thought…
 #+begin_box Example: Terse remarks via links
 
 #+begin_parallel :bar t
-~[[edcomm:Jasim][Hello, where are you?]]~
+=[[edcomm:Jasim][Hello, where are you?]]=
 
 # +html: <br>
 [[remark:Jasim][Hello, where are you?]]
@@ -7990,7 +8009,7 @@ Completely lost one's train of thought…
 -------
 #+begin_parallel :bar t
  The =#+replacewith:= switch ---and usual Org markup--- also works with these
- links: @@html: <br>@@ ~[[remark:Qasim][/‘j’/ #+replacewith: /‘q’/]]~
+ links: @@html: <br>@@ =[[remark:Qasim][/‘j’/ #+replacewith: /‘q’/]]=
 
 #+html: <br>
  [[remark:Qasim][/‘j’/ #+replacewith: /‘q’/]]
@@ -8243,7 +8262,7 @@ Let's have some sanity tests...
 
 The general syntax is as follows, with *only the first 2* are mandatory,
 with the color defaulting to green, and the url and logo both to nil.
-We can thus have ~badge:label|message~
+We can thus have =badge:label|message=
 :Hide:
 #+begin_example org
 # Standard template
@@ -8258,12 +8277,12 @@ badge:||color||logo
 :End:
 
 + <<key>> badge:key|value|informational||Elixir
-  ⇐ ~<<key>> badge:key|value|informational||Elixir~
+  ⇐ =<<key>> badge:key|value|informational||Elixir=
   - Standard template; Org's own target beside it is a permalink to the current location, named =#key=
     ---click on it and look at your browser's URL ;-)
 
 + badge:example_with_spaces,_-,_and_%|points_right_here|orange
- ⇐ ~badge:example_with_spaces,_-,_and_%|points_right_here|orange~
+ ⇐ =badge:example_with_spaces,_-,_and_%|points_right_here|orange=
   #  - Use ‘_’ to denote spaces
 
 + badge:no_color|given
@@ -8278,7 +8297,7 @@ badge:||color||logo
 + badge:||green ⇐ =badge:||green= ( No key; nor value! )
 
   Also: [[badge:]]
-  ⇐ ~[[badge:]]~.
+  ⇐ =[[badge:]]=.
 #+begin_box General Syntax
 #+begin_example org
 badge:your_key|its_neato_value|some_url|a_logo_as_shown_below
@@ -8412,8 +8431,8 @@ Precise details for each argument are shown in the Emacs tooltip for this badge.
 # (Tooltip wont show for Org comments; uncomment previous line to see tooltip!)
 
 Notice that we can have special ~%~-HTML characters in URLs; e.g.,
-~<badge:my key|my value| my
-color|https://www.google.com/search?q=hello%20world|gnu-emacs>~
+=<badge:my key|my value| my
+color|https://www.google.com/search?q=hello%20world|gnu-emacs>=
 ⇒
 <badge:my key|my value| my color|https://www.google.com/search?q=hello%20world|gnu-emacs>.
 
@@ -8676,7 +8695,7 @@ wish to use; e.g.,
  Here are a few free SVG icons for popular brands from https://simpleicons.org/.
 
  To use any of the names below, just write, say,
- ~badge:||grey||SVG-NAME-HERE~.
+ =badge:||grey||SVG-NAME-HERE=.
 
 #+macro: showicon badge:||grey||$1  $1
 
@@ -8814,7 +8833,7 @@ wish to use; e.g.,
    :CUSTOM_ID: common-project-badges
    :END:
 
-#+macro: withsrc  $1 @@html:<details><summary>src</summary>@@ ~$1~ @@html:</details>@@
+#+macro: withsrc  $1 @@html:<details><summary>src</summary>@@ =$1= @@html:</details>@@
 
 # +begin_org-demo :style sequential
 
@@ -8845,7 +8864,7 @@ wish to use; e.g.,
   # Wont show correctly: {{{withsrc(badge:Made_with|Python,_LaTeX,_MathJax,_and_Emacs_Org-mode|1f425)}}}
   badge:Made_with|Python,_LaTeX,_MathJax,_and_Emacs_Org-mode|1f425
   @@html: <details><summary>src</summary>@@
-  ~badge:Made_with|Python,_LaTeX,_MathJax,_and_Emacs_Org-mode|1f425~
+  =badge:Made_with|Python,_LaTeX,_MathJax,_and_Emacs_Org-mode|1f425=
   @@html: </details>@@
 
 # +end_org-demo
@@ -9330,7 +9349,7 @@ instances of Org-markup: Bold, emphasises, code/verbatim, math, and links.
 
 Things look great at the HTML side and on the Emacs side for *consuming*
 documented text.  Besides being inconvenient, we cannot with good conscious
-force the average user to write Lisp as we did for the ~doc:cat~ entry. We turn to
+force the average user to write Lisp as we did for the =doc:cat= entry. We turn to
 the problem of *producing* documentation entries with a block type interface...
 
 #+begin_details ‘documentation’ Implementation: An Example of Mandatory Arguments and Using ‘raw-contents’
