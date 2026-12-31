@@ -28,7 +28,7 @@
 
 ;;;;;; Mathematical Proofs
 ;;;;;;; inference proof tree
-(org-definterpreter tree ()
+(org-definterpreter tree (&key premise)
   "Reads an Org list as proof trees, the :trees of its meaning, each LaTeX: an item is “REASON :: CONCLUSION”, its
 nested items its premises.  A conclusion is maths, and a reason is text, both as typed; text amid the premises, such as
 ⋮, is a premise too."
@@ -44,7 +44,7 @@ nested items its premises.  A conclusion is maths, and a reason is text, both as
                                      (if reason (format "[\\text{%s}]" reason) ""))
                            (car parts))))))
   (t (element)
-    (if (given :premise) (list :trees (list (org-interpret-raw element)))
+    (if premise (list :trees (list (org-interpret-raw element)))
       (user-error "tree: ‘%s’ is outside the list of steps" (s-truncate 40 (org-interpret-raw element))))))
 
 (org-defblock tree (&allow-other-keys :html-head (mathjax) :manual "#Aligned-equations" &context backend meaning)

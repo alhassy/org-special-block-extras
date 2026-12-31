@@ -5,19 +5,18 @@
 ;; The graph block is opt-in, so we ask for it.
 (load-file (expand-file-name "~/org-special-block-extras/lisp/org-graph-block.el"))
 
-(org-definterpreter osbe-test-shout (:text)
+(org-definterpreter osbe-test-shout ()
   "Reads Org as a telegram, its footnotes gathered."
   (plain-text (s) (list :text (upcase s)))
   ((bold italic) (_) (org-interpret-join '(:text "STOP " :loud t) (kids)))
   (code (o) (list :text (org-element-property :value o)))
   (footnote-reference (_) (list :notes (list (plist-get (kids) :text)))))
 
-(org-definterpreter osbe-test-outline (:text)
+(org-definterpreter osbe-test-outline (&key (depth 1))
   "Reads nested lists as numbered depths, and all else as nothing."
   ((org-data section plain-list) (_) (kids))
   (paragraph (p) (list :text (org-interpret-raw p)))
-  (item (_) (let ((depth (1+ (or (given :depth) 0))))
-              (org-interpret-join (list :text (format "[%s]" depth)) (kids :depth depth))))
+  (item (_) (org-interpret-join (list :text (format "[%s]" depth)) (kids :depth (1+ depth))))
   (("rows" "cells") (title name)
    (list :text (format "%s %s %d;" name title (length (org-element-contents (payload 'table))))))
   (t (_) nil))
@@ -44,7 +43,7 @@
     (should (string-search "verbatim" err)))
   (should (equal (org-interpret-org 'osbe-test-outline "| a |\n+ b") '(:text "[1]b"))))
 
-(deftest "what `kids' is given reaches every construct within, and none beside" [interpret]
+(deftest "a keyword argument of `kids' reaches every construct within, and none beside" [interpret]
   (should (equal (org-interpret-org 'osbe-test-outline "+ a\n  + b\n    + c\n+ d") '(:text "[1]a[2]b[3]c[1]d"))))
 
 (deftest "a clause named by a string reads directives of that name, and may take the element right after" [interpret]
@@ -56,7 +55,7 @@
                                      ("#+other: T\n+ a" . "[1]a")))
     (should (equal (org-interpret-org 'osbe-test-outline text) (list :text shown)))))
 
-(org-definterpreter osbe-test-child (:text)
+(org-definterpreter osbe-test-child ()
   "Reads Org as osbe-test-shout does, bar italics, and naming anything else."
   (:inherits osbe-test-shout)
   (t (o) (list :text (format "<%s>" (org-element-type o))))
@@ -67,11 +66,11 @@
                                                               text '(bold italic code verbatim))))))
     (should (equal (funcall read "*a /b/* =c=") '(:text "STOP A ~B <verbatim>" :loud t)))))
 
-(org-definterpreter osbe-test-grandchild (:text)
+(org-definterpreter osbe-test-grandchild (&key low)
   "Reads Org as osbe-test-child does, yet marks bold, and reads its strings by its own clause."
   (:inherits osbe-test-child)
   (bold (o) (org-interpret-join '(:text "{") (inherited) (interpret (org-element-contents o) :low t) '(:text "}")))
-  (plain-text (s) (if (given :low) (list :text s) (inherited))))
+  (plain-text (s) (if low (list :text s) (inherited))))
 
 (deftest "(inherited) is the parent's meaning, read by the child; the nearest t clause is for all else" [interpret]
   (should (equal (org-interpret 'osbe-test-grandchild
@@ -80,10 +79,10 @@
 
 (deftest "a parent's new definition reaches its children at once, sans evaluating them again" [interpret]
   (let ((read (lambda () (plist-get (org-interpret 'osbe-test-young "x") :text))))
-    (eval '(org-definterpreter osbe-test-old (:text) "Old." (plain-text (s) (list :text s))) t)
-    (eval '(org-definterpreter osbe-test-young (:text) "Young." (:inherits osbe-test-old)) t)
+    (eval '(org-definterpreter osbe-test-old () "Old." (plain-text (s) (list :text s))) t)
+    (eval '(org-definterpreter osbe-test-young () "Young." (:inherits osbe-test-old)) t)
     (should (equal (funcall read) "x"))
-    (eval '(org-definterpreter osbe-test-old (:text) "Old." (plain-text (s) (list :text (concat s "!")))) t)
+    (eval '(org-definterpreter osbe-test-old () "Old." (plain-text (s) (list :text (concat s "!")))) t)
     (should (equal (funcall read) "x!"))))
 
 (deftest "drawers fold, and comments and #+RESULTS: are nothing, in every block that inherits org-outline" [interpret]
@@ -109,12 +108,12 @@
     (let ((block "#+begin_osbe-test-outline\n+ a\n  + b\n#+end_osbe-test-outline"))
       (should (string-search "[1]a[2]b" (org-export-string block 'html))))))
 
-(org-definterpreter org-interpret-test-items ()
-  "Reads each item as (TEXT . how many elements follow it), up to a nested list when given :until; and #+all: ARGS as how
+(org-definterpreter org-interpret-test-items (&key until)
+  "Reads each item as (TEXT . how many elements follow it), up to a nested list of type UNTIL, if set; and #+all: ARGS as how
 many tables follow it."
   (:inherits org-outline)
   (plain-list (_) (kids))
-  (item (_) (list :items (list (cons (string-trim (item-text (given :until))) (length (item-body (given :until)))))))
+  (item (_) (list :items (list (cons (string-trim (item-text until)) (length (item-body until))))))
   ("all" (_) (list :tables (list (length (payloads 'table)))))
   (t (_) (list :rest '(t))))
 
@@ -123,7 +122,7 @@ many tables follow it."
     (org-mode)
     (insert "+ a :: b\n\n  c\n  - d\n+ e\n+\n  | t |")
     (let ((read (lambda (until) (plist-get (org-interpret 'org-interpret-test-items (org-element-parse-buffer 'element)
-                                                          (list :until until)) :items))))
+                                                                           :until until) :items))))
       (should (equal '(("a :: b" . 2) ("e" . 0) ("" . 1)) (funcall read nil)))
       (should (equal '(("a :: b\n\n  c" . 1) ("e" . 0) ("| t |" . 0)) (funcall read 'plain-list))))))
 
@@ -131,6 +130,35 @@ many tables follow it."
   (should (equal '(:tables (2) :rest (t t))
                  (org-interpret-org 'org-interpret-test-items "#+all: x\n| a |\n\n| b |\n\nprose\n\n| c |")))
   (should (equal '(:tables (0)) (org-interpret-org 'org-interpret-test-items "#+all: x"))))
+
+(org-definterpreter osbe-test-lambda (&key (low 1) (high (* 10 low)) ((:as name) "x" named?))
+  "Reads an item as its keyword arguments, each as `cl-defun' would have it."
+  (:inherits osbe-test-outline)
+  (paragraph (_) nil)
+  (item (_) (list :args (list (list low high name named?)))))
+
+(org-definterpreter osbe-test-lambda-child (&key extra)
+  "Reads items as osbe-test-lambda does, handing it its own arguments."
+  (:inherits osbe-test-lambda)
+  (plain-list (_) (org-interpret-join (kids :low 5) (list :extra (list extra)))))
+
+(deftest "an arglist is `cl-defun's: defaults, which see earlier parameters; (:KEY VAR); and whether it's supplied" [interpret]
+  (let ((read (lambda (&rest args) (car (plist-get (apply #'org-interpret-org 'osbe-test-lambda "+ a" args) :args)))))
+    (should (equal (funcall read) '(1 10 "x" nil)))
+    (should (equal (funcall read :low 2) '(2 20 "x" nil)))
+    ;; As ever, nil is a value too, not its default.
+    (should (equal (funcall read :low 2 :high nil :as "y") '(2 nil "y" t)))))
+
+(deftest "an interpreter also takes the keywords of those it inherits; any other keyword is an error, naming it" [interpret]
+  (should (equal (org-interpret-org 'osbe-test-lambda-child "+ a" :as "z" :extra 3) '(:args ((5 50 "z" t)) :extra (3))))
+  (let ((err (cadr (should-error (org-interpret-org 'osbe-test-lambda-child "+ a" :lwo 3)))))
+    (should (string-search ":lwo" err))
+    (should (string-search ":extra" err))
+    (should (string-search ":low" err)))
+  (should-error (macroexpand '(org-definterpreter osbe-test-nope (:text) "Not keywords."))))
+
+(deftest "the spaces after an object are kept beside its siblings' text, though it has none itself" [interpret]
+  (should (equal (org-interpret-test--shout "tea[fn::hot]  and ~x~") '(:text "TEA  AND x" :notes ("HOT")))))
 
 (provide 'org-interpret-tests)
 ;;; org-interpret-tests.el ends here

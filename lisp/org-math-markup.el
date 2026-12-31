@@ -364,12 +364,12 @@ By way of example, TeX has _ in maths alone, so \\texttt{a_1} is an error; and M
 It is within $…$, as MathJax reads no macro in \\text{…} sans its textmacros, yet reads $…$."
   (list :latex (format "$%s$" (string-replace "%s" (or (plist-get words :latex) "") template))))
 
-(org-definterpreter math-text (:latex)
+(org-definterpreter math-text (&key code origin)
   "Reads text within maths, such as a hint's “by *induction*”, as the LaTeX that a \\text{…} may hold.  Its $…$ is maths,
-read by `org--math-markup' as ever; and what is no markup is as typed, bar amid ~code~, given :code.  Its [fn::TIP],
+read by `org--math-markup' as ever; and what is no markup is as typed, bar amid ~code~, when CODE is set.  Its [fn::TIP],
 or bare [[tooltip:TIP]], is a mark of its TIP, for `org--math-text' to hover over the atom before it, once all is read;
-a [fn:NAME] is defined in the buffer given as :origin."
-  (plain-text     (s) (list :latex (if (given :code) (s-replace-all org--math-code-escapes s) s)))
+a [fn:NAME] is defined in the buffer ORIGIN."
+  (plain-text     (s) (list :latex (if code (s-replace-all org--math-code-escapes s) s)))
   (bold           (_) (org--math-in-text "\\textbf{%s}" (kids)))
   (italic         (_) (org--math-in-text "\\textit{%s}" (kids)))
   (underline      (_) (org--math-in-text "\\underline{\\text{%s}}" (kids)))
@@ -381,7 +381,7 @@ a [fn:NAME] is defined in the buffer given as :origin."
     (let ((value (org-element-property :value o)))
       (list :latex (if (not (string-match org--math-delimited-re value)) value
                      (let ((open (match-string 1 value)) (math (match-string 2 value)) (close (match-string 3 value)))
-                       (concat open (org--math-markup math org--math-backend (given :origin)) close))))))
+                       (concat open (org--math-markup math org--math-backend origin) close))))))
   ;; A citation that `org--math-cite' made, ere we read it, is maths already.
   (export-snippet (o)
     (pcase (org-element-property :back-end o)
@@ -389,7 +389,7 @@ a [fn:NAME] is defined in the buffer given as :origin."
       (_ (list :latex (org-element-interpret-data o)))))
   (footnote-reference (o)
     (list :latex (org--math-tip-mark (if (org-element-contents o) (org-element-interpret-data (org-element-contents o))
-                                       (org--math-footnote-tip (org-element-property :label o) (given :origin))))))
+                                       (org--math-footnote-tip (org-element-property :label o) origin)))))
   (link (o)
     (let* ((type (org-element-property :type o)) (path (org-element-property :path o))
            (link (org-element-property :raw-link o))
@@ -447,7 +447,7 @@ is the buffer of its footnotes' definitions.  E.g., “by *red:x*” gives “by
         (save-excursion (goto-char start) (insert "@@math:"))))
     (setq text (buffer-string))
     (erase-buffer)
-    (insert (or (plist-get (org-interpret 'math-text (org--math-text-objects text) (list :code code? :origin origin)) :latex) ""))
+    (insert (or (plist-get (org-interpret 'math-text (org--math-text-objects text) :code code? :origin origin) :latex) ""))
     (goto-char (point-min))
     (while (search-forward "\uE000" nil t)
       (let ((tip (get-text-property (1- (point)) 'osbe-tip)) (itself? (get-text-property (1- (point)) 'osbe-itself)))

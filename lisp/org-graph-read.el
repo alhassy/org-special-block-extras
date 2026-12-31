@@ -200,9 +200,9 @@ it =label=."
   (and (eq (org-element-type element) 'table)
        (not (or (org-element-property :name element) (org-element-property :results element)))))
 
-(org-definterpreter graph-scope ()
-  "Reads the elements beneath an item, or a graph's own, as the parts of a SCOPE, given :templates that #+name: adds to;
-and given :any-key, when keys need not be Graphviz's.  What is :within an item or heading is given that.
+(org-definterpreter graph-scope (&key templates any-key within)
+  "Reads the elements beneath an item, or a graph's own, as the parts of a SCOPE.  A #+name: adds to TEMPLATES, a
+hash table; ANY-KEY is set when keys need not be Graphviz's; and WITHIN is the item or heading about us, if any.
 
 A bare table belongs to the directive right above it, as do those right after it: #+graph:, #+node:, #+edge:, or
 #+name: ---Org's own affiliated keyword---; else, it holds the item's own | key | value | rows, or, when it holds
@@ -212,25 +212,25 @@ A #+graph:, #+node:, or #+edge: line may hold rows itself, KEY=VALUE pairs; see 
   (("graph" "node" "edge") (args name)
    (let* ((own    (org--graph-keyword-rows name args))
           (tables (-mapcat #'org--graph-table-rows (payloads #'org--graph-bare-table-p))))
-     (-when-let (row (and (not (given :any-key)) (--first (not (org--graph-attribute-key-p (car it))) tables)))
+     (-when-let (row (and (not any-key) (--first (not (org--graph-attribute-key-p (car it))) tables)))
        (user-error "graph: a #+%s: table sets `%s', which is no Graphviz attribute; a template applies by \
 its tag, `#+%s: :T:'" name (car row) name))
      (list (intern (format ":%s-rows" name)) (append own tables))))
   (("name" "template") (args)
-   (org--graph-read-template args (payloads #'org--graph-bare-table-p) (given :templates)))
+   (org--graph-read-template args (payloads #'org--graph-bare-table-p) templates))
   (table (table)
     (let ((lines (org--graph-table-lines table)))
       (cond ((org-element-property :name table)
              (org--graph-read-template (org-element-property :name table)
                                        (cons table (payloads #'org--graph-bare-table-p))
-                                       (given :templates)))
+                                       templates))
             ((org--graph-attribute-table-p lines) (list :attr-rows (org--graph-table-rows table)))
             (t (list :table lines)))))
   (headline (heading)
     (unless (org--graph-skipped-heading-p heading)
       (-let [(section . subheadings) (org--graph-heading-parts heading)]
         (let ((scope (org--graph-scope (interpret (append section subheadings) :within heading))))
-          (list :items (list (org--graph-heading heading scope (given :any-key))))))))
+          (list :items (list (org--graph-heading heading scope any-key)))))))
   (plain-list (list) (org-interpret-join (list :kinds (list (org-element-property :type list))) (kids)))
   ;; Its text includes its description term, if any.
   (item (item)
@@ -376,8 +376,8 @@ Org parses RAW in a buffer of its own, so the elements' positions are those of R
                     :radio (when org-target-link-regexp
                              (cons org-target-link-regexp
                                    (org-element-map tree 'radio-target (lambda (o) (org-element-property :value o))))))
-              (org--graph-scope (org-interpret (or interpreter 'graph-scope) tree
-                                               (cl-list* :templates templates env)))))))
+              (org--graph-scope (apply #'org-interpret (or interpreter 'graph-scope) tree
+                                             :templates templates env))))))
 
 (defconst org--graph-header-keys '(:file :wrap :notes :unflatten :unknown-tags :theme :C-c_C-c
                                          :contents-occur-as-link-description :exports :results)

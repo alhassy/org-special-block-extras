@@ -114,9 +114,9 @@ we write the line breaks between rows; see `org--math-hint-rows'."
                   (string-join (reverse (cons (string-remove-suffix " \\\\" (car out)) (cdr out))) " ")))
       (car rows))))
 
-(org-definterpreter math-hint ()
+(org-definterpreter math-hint (&key (outer "") (hang ""))
   "Reads a hint's prose as the :rows of its meaning, a line each, (PREFIX . WORDS): PREFIX is the maths before its words,
-whereby an Org list reads as one, given :outer, the prefix of the lists about it, and :hang, of the item about it.  An
+whereby an Org list reads as one, OUTER the prefix of the lists about it, and HANG, of the item about it.  An
 unordered item's bullet is a •, and an ordered one's number stays; each level of nesting is a \\quad further in; a
 checkbox, [ ], [X], or [-], is ☐, ☑, or ◩; a description, “TERM :: WORDS”, is *TERM*: WORDS; and an item's other lines
 hang below its words.  E.g., “- a⏎  b⏎  - c” gives (\"\\\\bullet\\\\ \" . \"a\"), (\"\\\\phantom{\\\\bullet\\\\ }\" . \"b\"), and
@@ -124,8 +124,7 @@ hang below its words.  E.g., “- a⏎  b⏎  - c” gives (\"\\\\bullet\\\\ \" 
   (:inherits org-outline)
   (plain-list (list) (org-interpret-join (kids) (org--math-hint-gaps list)))
   (item (item)
-    (let* ((outer  (or (given :outer) ""))
-           (bullet (string-trim (org-element-property :bullet item)))
+    (let* ((bullet (string-trim (org-element-property :bullet item)))
            (shown  (if (string-match-p "[0-9]" bullet) (format "\\text{%s}\\ " bullet) "\\bullet\\ "))
            (term   (org-element-property :tag item))
            (words  (concat (pcase (org-element-property :checkbox item) ('off "☐ ") ('on "☑ ") ('trans "◩ "))
@@ -142,7 +141,7 @@ hang below its words.  E.g., “- a⏎  b⏎  - c” gives (\"\\\\bullet\\\\ \" 
                         (list :rows (make-list (or (org-element-property :pre-blank heading) 0) '("" . "")))
                         (kids) (org--math-hint-gaps heading)))
   (t (element)
-    (org-interpret-join (list :rows (--map (cons (or (given :hang) "") (string-trim it))
+    (org-interpret-join (list :rows (--map (cons hang (string-trim it))
                                            (split-string (org-interpret-raw element) "\n")))
                         (org--math-hint-gaps element))))
 
