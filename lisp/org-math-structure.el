@@ -69,7 +69,7 @@ e.g., “| a | b |⏎| c | d |” ↦ “\\begin{pmatrix} a & b \\\\ c & d \\end
 description that value's condition, as prose when it is only words, such as “otherwise”; e.g.,
 “- 1 :: n = 0⏎- n · (n-1)! :: otherwise” ↦ “\\begin{cases} 1 & n = 0 \\\\ n · (n-1)! & \\text{otherwise} \\end{cases}”.
 As an Org table is a matrix; a line that begins “- x” sans “ :: ” stays maths.  A description list in a hint's prose
-is the hint's own, a list of terms; see `org--math-hint-lines'."
+is the hint's own, a list of terms; see `org--math-hint-interpreter'."
   (with-temp-buffer
     (insert math)
     ;; The hints' prose, as markers, which stay put as the cases before them are rewritten.

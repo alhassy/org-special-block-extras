@@ -1371,22 +1371,30 @@ See [[Second]].")))
 
 ;;; Lists in hints ---a hint's prose reads Org's lists, as all its markup
 
+(defun org-math-test--hint-lines (prose)
+  "Returns the lines of a hint's PROSE, each (PREFIX . WORDS), as the interpreter math-hint reads them."
+  (plist-get (org-interpret-org 'math-hint prose) :rows))
+
 (deftest "a hint's lines read Org's lists: bullets, numbers, nesting, checkboxes, descriptions, and hanging lines"
-  (should (equal (org--math-hint-lines "because:\n   - first\n     more of it\n     + nested\n   - second")
+  (should (equal (org-math-test--hint-lines "because:\n   - first\n     more of it\n     + nested\n   - second")
                  '(("" . "because:") ("\\bullet\\ " . "first") ("\\phantom{\\bullet\\ }" . "more of it")
                    ("\\quad\\bullet\\ " . "nested") ("\\bullet\\ " . "second"))))
-  (should (equal (org--math-hint-lines "1. one\n2) two")
+  (should (equal (org-math-test--hint-lines "1. one\n2) two")
                  '(("\\text{1.}\\ " . "one") ("\\text{2)}\\ " . "two"))))
-  (should (equal (org--math-hint-lines "- [ ] todo\n- [X] done\n- [-] half")
+  (should (equal (org-math-test--hint-lines "- [ ] todo\n- [X] done\n- [-] half")
                  '(("\\bullet\\ " . "☐ todo") ("\\bullet\\ " . "☑ done") ("\\bullet\\ " . "◩ half"))))
-  (should (equal (org--math-hint-lines "- Leibniz :: equals for equals")
+  (should (equal (org-math-test--hint-lines "- Leibniz :: equals for equals")
                  '(("\\bullet\\ " . "*Leibniz*: equals for equals"))))
   ;; A * at a line's start, unindented, is no bullet, as in Org, where it begins a heading; indented, it is one.
-  (should (equal (org--math-hint-lines "* not an item\n  * an item")
+  (should (equal (org-math-test--hint-lines "* not an item\n  * an item")
                  '(("" . "* not an item") ("\\bullet\\ " . "an item"))))
   ;; A line no further in than the list's bullets ends the list.
-  (should (equal (org--math-hint-lines "  - item\n  then prose")
-                 '(("\\bullet\\ " . "item") ("" . "then prose")))))
+  (should (equal (org-math-test--hint-lines "  - item\n  then prose")
+                 '(("\\bullet\\ " . "item") ("" . "then prose"))))
+  ;; As in Org: an indented paragraph is its item's still; and an item may be empty, or begin beneath its bullet.
+  (should (equal (org-math-test--hint-lines "- a\n\n  more\n- b ::\n-\n  c")
+                 '(("\\bullet\\ " . "a") ("" . "") ("\\phantom{\\bullet\\ }" . "more") ("\\bullet\\ " . "*b*: ")
+                   ("\\bullet\\ " . "c")))))
 
 (deftest "a math block's hint shows an Org list as a list, along LaTeX and HTML alike; issue: lists showed their - as is"
   (let ((src "x\n={ because:\n   - the *first* reason\n     + nested\n   - Leibniz :: equals for equals\n }\ny"))

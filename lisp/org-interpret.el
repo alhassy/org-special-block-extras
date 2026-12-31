@@ -53,6 +53,7 @@
 ;;   └─ org-interpret          folds a table over the parse
 ;;      ├─ graph-label         an item's text is a node's label; its links, arcs and URLs; its footnotes, tooltips
 ;;      └─ org-outline         drawers fold; comments, footnote definitions, clocks, logbooks, and results are nothing
+;;         ├─ math-hint        a line is a row; a list item's hangs from its bullet, which is a •; else, lines as typed
 ;;         ├─ tree             an item is a proof step, “REASON :: CONCLUSION”; its nested items, the premises
 ;;         └─ graph-scope      an item or heading is a node; a table, its attributes; a paragraph or #+begin_note, its
 ;;            │                note; #+graph:, #+node:, #+edge:, and #+name: take the tables beneath them

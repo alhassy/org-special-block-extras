@@ -31,6 +31,7 @@
 
 (require 'cl-lib)
 (require 'dash)
+(require 'org-interpret)
 (require 'org-special-block-at-point)
 (require 'org-math-markup)
 (require 'org-math-structure)
@@ -113,63 +114,66 @@ we write the line breaks between rows; see `org--math-hint-rows'."
                   (string-join (reverse (cons (string-remove-suffix " \\\\" (car out)) (cdr out))) " ")))
       (car rows))))
 
-(defconst org--math-hint-item-re
-  "\\`\\([ \t]*\\)\\([-+*]\\|[0-9]+[.)]\\)[ \t]+\\(?:\\[\\([ X-]\\)\\][ \t]+\\)?\\(.*\\)\\'"
-  "An Org list item's line: group 1 its indentation, 2 its bullet, 3 its checkbox's mark, if any, and 4 its text.")
+(org-definterpreter math-hint ()
+  "Reads a hint's prose as the :rows of its meaning, a line each, (PREFIX . WORDS): PREFIX is the maths before its words,
+whereby an Org list reads as one, given :outer, the prefix of the lists about it, and :hang, of the item about it.  An
+unordered item's bullet is a •, and an ordered one's number stays; each level of nesting is a \\quad further in; a
+checkbox, [ ], [X], or [-], is ☐, ☑, or ◩; a description, “TERM :: WORDS”, is *TERM*: WORDS; and an item's other lines
+hang below its words.  E.g., “- a⏎  b⏎  - c” gives (\"\\\\bullet\\\\ \" . \"a\"), (\"\\\\phantom{\\\\bullet\\\\ }\" . \"b\"), and
+(\"\\\\quad\\\\bullet\\\\ \" . \"c\").  What means nothing special in a hint is its lines, as typed."
+  (:inherits org-outline)
+  (plain-list (list) (org-interpret-join (kids) (org--math-hint-gaps list)))
+  (item (item)
+    (let* ((outer  (or (given :outer) ""))
+           (bullet (string-trim (org-element-property :bullet item)))
+           (shown  (if (string-match-p "[0-9]" bullet) (format "\\text{%s}\\ " bullet) "\\bullet\\ "))
+           (term   (org-element-property :tag item))
+           (words  (concat (pcase (org-element-property :checkbox item) ('off "☐ ") ('on "☑ ") ('trans "◩ "))
+                           (and term (format "*%s*: " term))))
+           (hang   (format "%s\\phantom{%s}" outer shown))
+           (rows   (plist-get (kids :outer (concat outer "\\quad") :hang hang) :rows))
+           ;; The bullet is beside the item's first line, if it begins with any.
+           (first  (and (eq (org-element-type (car (org-element-contents item))) 'paragraph) (cdr (pop rows)))))
+      (org-interpret-join (list :rows (cons (cons (concat outer shown) (concat words first)) rows))
+                          (org--math-hint-gaps item))))
+  ;; An unindented * is Org's heading, yet a mere line here; what is beneath it reads as ever.
+  (headline (heading)
+    (org-interpret-join (list :rows (list (cons "" (car (split-string (org-interpret-raw heading) "\n")))))
+                        (list :rows (make-list (or (org-element-property :pre-blank heading) 0) '("" . "")))
+                        (kids) (org--math-hint-gaps heading)))
+  (t (element)
+    (org-interpret-join (list :rows (--map (cons (or (given :hang) "") (string-trim it))
+                                           (split-string (org-interpret-raw element) "\n")))
+                        (org--math-hint-gaps element))))
 
-(defun org--math-hint-lines (string)
-  "Returns the lines of a hint's prose STRING, each (PREFIX . TEXT): TEXT the line's own words, sans indentation, and
-PREFIX the maths before it, so an Org list reads as one.  An item's bullet, -, +, or an indented *, is a •, and a
-number, 1. or 1), stays; each level of nesting is a \\quad further in; a checkbox, [ ], [X], or [-], is ☐, ☑, or ◩;
-a description, “TERM :: WORDS”, is *TERM*: WORDS; and a line within an item, indented past its bullet, hangs below
-the item's words.  Any other line has no PREFIX.  E.g., “- a⏎  b⏎  - c” gives (\"\\\\bullet\\\\ \" . \"a\"),
-(\"\\\\phantom{\\\\bullet\\\\ }\" . \"b\"), and (\"\\\\quad\\\\bullet\\\\ \" . \"c\")."
-  (let (items)                          ; The open items, innermost first: each (INDENTATION . BULLET).
-    (mapcar
-     (lambda (line)
-       (let ((indent (- (length line) (length (string-trim-left line))))
-             (words (string-trim line)))
-         (cond
-          ((and (string-match org--math-hint-item-re line)
-                (not (and (equal (match-string 2 line) "*") (zerop indent))))
-           (let* ((bullet (match-string 2 line))
-                  (box (match-string 3 line))
-                  (words (match-string 4 line))
-                  (shown (if (string-match-p "[0-9]" bullet) (format "\\text{%s}\\ " bullet) "\\bullet\\ ")))
-             (while (and items (> (caar items) indent)) (pop items))
-             (if (and items (= (caar items) indent)) (setcar items (cons indent shown)) (push (cons indent shown) items))
-             (when (string-match "\\`\\(.*?\\)[ \t]+::\\(?:[ \t]+\\(.*\\)\\)?\\'" words)
-               (setq words (format "*%s*: %s" (match-string 1 words) (or (match-string 2 words) ""))))
-             (cons (concat (apply #'concat (make-list (1- (length items)) "\\quad")) shown)
-                   (concat (pcase box (" " "☐ ") ("X" "☑ ") ("-" "◩ ") (_ "")) words))))
-          ;; Within the innermost item that this line is indented past, it hangs below that item's words.
-          ((and items (not (string-empty-p words))
-                (progn (while (and items (>= (caar items) indent)) (pop items)) items))
-           (cons (concat (apply #'concat (make-list (1- (length items)) "\\quad")) (format "\\phantom{%s}" (cdar items)))
-                 words))
-          (t (setq items nil) (cons "" words)))))
-     ;; Blank lines at either end go; the first line's indentation stays, as nesting is read by it.
-     (split-string (string-trim string "\\(?:[ \t]*\n\\)+" "[ \t\n]+") "\n"))))
+(defun org--math-hint-gaps (element)
+  "Returns the meaning, in a hint, of the blank lines after ELEMENT: a gap each."
+  (let ((blank (or (org-element-property :post-blank element) 0))
+        ;; Org counts the end of an empty item's own line too, as in “- TERM ::”.
+        (empty-item? (and (eq (org-element-type element) 'item) (not (org-element-contents element)))))
+    (list :rows (make-list (if empty-item? (max 0 (1- blank)) blank) '("" . "")))))
 
 (defun org--math-hint-rows (string)
-  "Returns the rows of a hint's prose STRING: each line a \\text{…}, or an environment, as an Org table's matrix is,
-as is; a blank line, \"\", a gap; and a line's closing \\\\\\=[DIM], or a line of only that, (space . \"[DIM]\"), the
-space beneath the row before.  A blank line at either end is a gap too, beside a nested calculation.
+  "Returns the rows of a hint's prose STRING, as `org--math-hint-interpreter' reads it: each line a \\text{…}, or an
+environment, as an Org table's matrix is, as is; a blank line, \"\", a gap; and a line's closing \\\\\\=[DIM], or a line of
+only that, (space . \"[DIM]\"), the space beneath the row before.  A blank line at either end is a gap too, beside a
+nested calculation.
   \"so \\\\\\=[2ex]⏎⏎then\"  ↦  (\"\\\\text{so}\" (space . \"[2ex]\") \"\" \"\\\\text{then}\")"
   (let ((gap-before (string-match-p "\\`[ \t]*\n[ \t]*\n" string))
         (gap-after (string-match-p "\n[ \t]*\n[ \t]*\\'" string))
         (row (lambda (prefix line) (if (string-prefix-p "\\begin{" line) line (format "%s\\text{%s}" prefix line)))))
     (if (string-blank-p string) (and (or gap-before gap-after) (list ""))
       (append (and gap-before (list ""))
-              ;; Each line, its list's bullet or hanging indent before it; see `org--math-hint-lines'.
-              (--mapcat (-let [(prefix . it) it]
-                          (cond ((equal it "") (list ""))
-                                ((string-match "\\`\\(.*?\\)[ \t]*\\\\\\\\\\(\\[[^]]*\\]\\)\\'" it)
-                                 (let ((before (match-string 1 it)) (space (match-string 2 it)))
+              (--mapcat (-let [(prefix . line) it]
+                          (cond ((equal line "") (list ""))
+                                ((string-match "\\`\\(.*?\\)[ \t]*\\\\\\\\\\(\\[[^]]*\\]\\)\\'" line)
+                                 (let ((before (match-string 1 line)) (space (match-string 2 line)))
                                    (append (and (org-string-nw-p before) (list (funcall row prefix before)))
                                            (list (cons 'space space)))))
-                                (t (list (funcall row prefix it)))))
-                        (org--math-hint-lines string))
+                                (t (list (funcall row prefix line)))))
+                        ;; Blank lines at either end go; the first line's indentation stays, as nesting is read by it.
+                        (--> (string-trim string "\\(?:[ \t]*\n\\)+" "[ \t\n]+")
+                             (plist-get (org-interpret-org 'math-hint it) :rows)))
               (and gap-after (list ""))))))
 
 (defconst org--math-hint-html-head
