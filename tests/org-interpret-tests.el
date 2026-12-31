@@ -109,5 +109,28 @@
     (let ((block "#+begin_osbe-test-outline\n+ a\n  + b\n#+end_osbe-test-outline"))
       (should (string-search "[1]a[2]b" (org-export-string block 'html))))))
 
+(org-definterpreter org-interpret-test-items ()
+  "Reads each item as (TEXT . how many elements follow it), up to a nested list when given :until; and #+all: ARGS as how
+many tables follow it."
+  (:inherits org-outline)
+  (plain-list (_) (kids))
+  (item (_) (list :items (list (cons (string-trim (item-text (given :until))) (length (item-body (given :until)))))))
+  ("all" (_) (list :tables (list (length (payloads 'table)))))
+  (t (_) (list :rest '(t))))
+
+(deftest "item-text is an item's opening paragraph, or all before a TYPE; item-body, whatever follows" [interpret]
+  (with-temp-buffer
+    (org-mode)
+    (insert "+ a :: b\n\n  c\n  - d\n+ e\n+\n  | t |")
+    (let ((read (lambda (until) (plist-get (org-interpret 'org-interpret-test-items (org-element-parse-buffer 'element)
+                                                          (list :until until)) :items))))
+      (should (equal '(("a :: b" . 2) ("e" . 0) ("" . 1)) (funcall read nil)))
+      (should (equal '(("a :: b\n\n  c" . 1) ("e" . 0) ("| t |" . 0)) (funcall read 'plain-list))))))
+
+(deftest "payloads takes all that is wanted in a row, and no more" [interpret]
+  (should (equal '(:tables (2) :rest (t t))
+                 (org-interpret-org 'org-interpret-test-items "#+all: x\n| a |\n\n| b |\n\nprose\n\n| c |")))
+  (should (equal '(:tables (0)) (org-interpret-org 'org-interpret-test-items "#+all: x"))))
+
 (provide 'org-interpret-tests)
 ;;; org-interpret-tests.el ends here

@@ -31,9 +31,15 @@
 (require 'org-defblock)
 (require 'org-markup-links)
 (require 'org-braced-links)
+(require 'org-code-markup)
+(require 'org-interpret)
 
 (declare-function org--tooltip-template "org-links")
 (declare-function org--latex-margin-note "org-margin-blocks")
+
+(defconst org--math-delimited-re "\\`\\(\\$\\$?\\|\\\\[[(]\\)\\(\\(?:.\\|\n\\)*\\)\\(\\$\\$?\\|\\\\[])]\\)\\'"
+  "Maths with its delimiters: $…$, $$…$$, \\(…\\), or \\[…\\]; group 1 opens it, group 2 is its inside, and group 3
+closes it.  A bare LaTeX command, such as \\ref{x}, Org also calls a fragment, yet matches not.")
 
 (defun org--span-at (pos spans &optional end)
   "Returns the first of SPANS, each a list (BEGIN END …), that POS lies within, BEGIN ≤ POS < END; else nil.
@@ -153,18 +159,12 @@ follow the maths.  TIP is Org, or PLAIN? text, as for `org--html-tooltip'.
          (meaning (org-markup-link-meaning type path desc)))
     (org--math-meaning meaning (or (plist-get meaning :text) desc path))))
 
-;;;; Emphasis ---Org's markers, as maths' commands, or text's within a \text{…}
+;;;; Emphasis ---Org's markers, as maths' commands
 
 (defconst org--math-emphasis
   '(("*" . "\\boldsymbol{%s}") ("/" . "\\mathit{%s}") ("_" . "\\underline{%s}")
-    ("+" . "\\cancel{%s}") ("=" . "\\text{%s}") ("~" . "\\texttt{%s}"))
-  "Org's emphasis markers, each ↦ its LaTeX in maths: =words= are prose, \\text{words}; ~code~ is code's font.")
-
-(defconst org--math-text-emphasis
-  '(("*" . "$\\textbf{%s}$") ("/" . "$\\textit{%s}$") ("_" . "$\\underline{\\text{%s}}$")
-    ("+" . "$\\cancel{\\text{%s}}$") ("=" . "%s") ("~" . "$\\texttt{%s}$"))
-  "Org's emphasis markers, each ↦ its LaTeX in a \\text{…}'s prose, such as a hint's, where maths' own is an error.
-Each is maths about text, $\\textbf{…}$, as MathJax reads no macro in \\text{…} sans its textmacros, yet reads $…$.")
+    ("+" . "\\cancel{%s}"))
+  "Org's emphasis markers, each ↦ its LaTeX in maths.  As for =words= and ~code~, they are text; see `org--math-texts'.")
 
 (defun org--math-text-p (pos)
   "Whether POS, in the buffer's maths, is within the prose of a \\text{…}, or of a \\textbf{…}, \\textit{…}, or
@@ -236,28 +236,27 @@ either side and maths beside it: not a line's edge, nor a token of `org--math-sp
 
 ;;;; Markup ---Org's footnotes, links, and emphasis, as LaTeX
 
-(defun org--math-footnotes (origin)
-  "Make each ATOM[fn::TIP], ATOM[fn:NAME], or ATOM[[tooltip:TIP]], in the buffer a hover of TIP over ATOM, as a graph's
-node footnote is its tooltip; e.g., x[fn::the current element].  A [fn:NAME]'s TIP is its definition, “[fn:NAME] TIP”,
-in the ORIGIN buffer, as in prose; so one long tip may serve many atoms.  A [[tooltip:TIP]] sans description has no
-marker of its own, so it marks the ATOM before it."
-  (goto-char (point-min))
-  (while (re-search-forward "\\[fn:[^]:[:space:]]*:\\|\\[fn:\\([^]:[:space:]]+\\)\\]\\|\\[\\[tooltip:\\([^]]*\\)\\]\\]" nil t)
-    (let* ((fn-start (match-beginning 0))
-           (name (match-string 1))
-           (link-tip (match-string 2))
-           (tip-end (if (or name link-tip) (match-end 0)
-                      (save-excursion (goto-char fn-start) (with-syntax-table org--math-syntax (forward-sexp)) (point))))
-           (tip (string-trim (cond (link-tip)
-                                   (name (or (with-current-buffer origin (nth 3 (org-footnote-get-definition name)))
-                                             (user-error "math: [fn:%s] has no definition" name)))
-                                   (t (buffer-substring (point) (1- tip-end))))))
-           (atom-start (save-excursion (goto-char fn-start) (org--math-atom-start))))
-      (when atom-start
-        (let ((atom (buffer-substring atom-start fn-start)))
-          (delete-region atom-start tip-end)
-          (goto-char atom-start)
-          (insert (org--math-tip atom tip)))))))
+(defconst org--math-footnote-re
+  "\\[fn:\\(?4:[^]:[:space:]]*\\)\\(?:\\(?5::\\)\\|\\]\\)\\|\\[\\[tooltip:\\(?6:[^]]*\\)\\]\\]"
+  "A [fn::TIP], up to its TIP, or [fn:NAME], group 4 its NAME and 5 its second colon; or a [[tooltip:TIP]], group 6.")
+
+(defun org--math-footnote (origin)
+  "Makes the ATOM[fn::TIP], ATOM[fn:NAME], or ATOM[[tooltip:TIP]], whose [ is at point, a hover of TIP over ATOM, as a
+graph's node footnote is its tooltip; e.g., x[fn::the current element].  A [fn:NAME]'s TIP is its definition in the
+ORIGIN buffer; so one long tip may serve many atoms.  A [[tooltip:TIP]] sans description has no marker of its own, so
+it marks the ATOM before it."
+  (looking-at org--math-footnote-re)
+  (let* ((start (point)) (name (match-string 4)) (inline? (match-string 5)) (link-tip (match-string 6))
+         (from  (match-end 0))
+         (end   (if inline? (with-syntax-table org--math-syntax (save-excursion (forward-sexp) (point))) from))
+         (tip   (string-trim (cond (link-tip) (inline? (buffer-substring from (1- end)))
+                                   (t (org--math-footnote-tip name origin)))))
+         (atom-start (org--math-atom-start)))
+    (if (not atom-start) (goto-char from)
+      (let ((atom (buffer-substring atom-start start)))
+        (delete-region atom-start end)
+        (goto-char atom-start)
+        (insert (org--math-tip atom tip))))))
 
 (defvar org--math-plain-link-cache nil
   "(LINKS . REGEXP): the regexp `org--math-plain-link-re' last made, and the `org-markup-links' it was made of.")
@@ -306,68 +305,176 @@ DESC, the heading shows, as text; Markdown's maths has no links, so there DESC a
           ((eq org--math-backend 'latex) (format "\\hyperref[%s]{%s}" link desc))
           (t (format "\\href{%s}{%s}" link desc)))))
 
-(defun org--math-links-in-text ()
-  "Makes each link, color, and tooltip within the buffer's \\text{…}s, such as a hint's prose, maths therein, $…$, as
-MathJax reads no macro in \\text{…} sans its textmacros; its words stay text.  E.g., “\\text{by \\href{#a}{its law}}”
-gives “\\text{by $\\href{#a}{\\text{its law}}$}”.  Those nested in its words are then read alike."
-  (let ((as-text (lambda (words)
-                   (cond ((string-prefix-p "\\text{" words) words)
-                         ;; In text, MathJax would show the braces of red:{two words}.
-                         ((string-match "\\`{\\([^{}]*\\)}\\'" words) (format "\\text%s" words))
-                         (t (format "\\text{%s}" words))))))
-    (with-syntax-table org--math-syntax
-      ;; In LaTeX, a tooltip is the number of its margin note, a superscript; see `org--math-tip'.
-      (goto-char (point-min))
-      (while (re-search-forward "}\\(\\^{\\\\textnormal{\\\\the\\\\numexpr\\)" nil t)
-        (let ((mark (match-beginning 1)))
-          (when (save-excursion (org--math-text-p mark))
-            (goto-char (1+ mark))
-            (forward-sexp)
-            (let ((end (point)) (start (progn (goto-char mark) (backward-sexp) (point))))
-              (goto-char end)
-              (insert "$")
-              ;; The words sans their braces, bar those that bound a color.
-              (let ((words (if (save-excursion (goto-char start) (looking-at-p "{\\\\color")) (buffer-substring start mark)
-                             (buffer-substring (1+ start) (1- mark)))))
-                (delete-region start mark)
-                (goto-char start)
-                (insert "$" (funcall as-text words)))
-              (search-forward "$")))))
-      (goto-char (point-min))
-      (while (re-search-forward (concat "\\\\eqref{\\|{\\\\color[{[]\\|"
-                                        "\\\\\\(?:href\\|hyperref\\|hyperlink\\|class\\|colorbox\\)[{[]")
-                                nil t)
-        (let ((start (match-beginning 0)) (argument (1- (match-end 0))))
-          ;; A save-excursion, as parsing up to START moves point there.
-          (when (save-excursion (org--math-text-p start))
-            (let* ((color? (eq (char-after start) ?{))
-                   (eqref? (save-excursion (goto-char start) (looking-at-p "\\\\eqref")))
-                   (end   (progn (goto-char (if color? start argument)) (forward-sexp)
-                                 (unless (or color? eqref?) (forward-sexp))
-                                 (point)))
-                   ;; Where the words begin: past the {red} or [RGB]{…} of a color, or a link's target.
-                   (words (progn (goto-char argument) (forward-sexp)
-                                 (when (and color? (eq (char-after argument) ?\[)) (forward-sexp))
-                                 (if color? (point) (1+ (point)))))
-                   (head  (buffer-substring start (if eqref? end words))))
-              (if eqref? (progn (delete-region start end) (insert "$" head "$"))
-                (let ((shown (buffer-substring words (1- end))))
-                  (delete-region start end)
-                  (insert "$" head)
-                  (save-excursion
-                    ;; A \\colorbox holds text, so its maths is within $…$ of its own.
-                    (insert (if (string-match "\\`\\$\\(\\(?:.\\|\n\\)*\\)\\$\\'" shown)
-                                (format "$%s$" (funcall as-text (match-string 1 shown)))
-                              (funcall as-text shown))
-                            "}$")))))))))))
+;;;; Text within maths ---a \text{…}, a hint's prose, ~code~, and =words= are Org, whereas maths is TeX
 
-(defun org--math-markup (math backend)
+(defun org--math-section-link-p (link)
+  "Returns whether LINK, of a [[LINK][…]], is to a section or Org's target <<LINK>>, which a hint may cite in prose;
+e.g., “≡{ [[Z-def][def of Z]] }”."
+  (or (string-match-p org--section-link-re link) (not (string-match-p "\\`[(./~]\\|:" link))))
+
+(defconst org--math-code-escapes
+  '(("\\" . "$\\backslash$") ("_" . "$\\_$") ("^" . "$\\hat{\\ }$") ("&" . "$\\&$") ("%" . "$\\%$") ("#" . "$\\#$")
+    ("{" . "\\{") ("}" . "\\}") ("$" . "\\$"))
+  "Characters that ~code~ shows as typed, each paired with what shows it in a \\texttt{…}, by TeX and by MathJax alike.
+By way of example, TeX has _ in maths alone, so \\texttt{a_1} is an error; and MathJax knows \\_ in maths alone.")
+
+(defun org--math-in-text (template &optional words)
+  "Returns the meaning, of `org--math-text-interpreter', that shows TEMPLATE, maths, with WORDS, a meaning, in its %s.
+It is within $…$, as MathJax reads no macro in \\text{…} sans its textmacros, yet reads $…$."
+  (list :latex (format "$%s$" (string-replace "%s" (or (plist-get words :latex) "") template))))
+
+(org-definterpreter math-text (:latex)
+  "Reads text within maths, such as a hint's “by *induction*”, as the LaTeX that a \\text{…} may hold.  Its $…$ is maths,
+read by `org--math-markup' as ever; and what is no markup is as typed, bar amid ~code~, given :code.  Its [fn::TIP],
+or bare [[tooltip:TIP]], is a mark of its TIP, for `org--math-text' to hover over the atom before it, once all is read;
+a [fn:NAME] is defined in the buffer given as :origin."
+  (plain-text     (s) (list :latex (if (given :code) (s-replace-all org--math-code-escapes s) s)))
+  (bold           (_) (org--math-in-text "\\textbf{%s}" (kids)))
+  (italic         (_) (org--math-in-text "\\textit{%s}" (kids)))
+  (underline      (_) (org--math-in-text "\\underline{\\text{%s}}" (kids)))
+  (strike-through (_) (org--math-in-text "\\cancel{\\text{%s}}" (kids)))
+  (code           (o) (org--math-in-text "\\texttt{%s}" (interpret (org--math-text-objects (org-element-property :value o))
+                                                                   :code t)))
+  (verbatim       (o) (interpret (org--math-text-objects (org-element-property :value o))))
+  (latex-fragment (o)
+    (let ((value (org-element-property :value o)))
+      (list :latex (if (not (string-match org--math-delimited-re value)) value
+                     (let ((open (match-string 1 value)) (math (match-string 2 value)) (close (match-string 3 value)))
+                       (concat open (org--math-markup math org--math-backend (given :origin)) close))))))
+  ;; A citation that `org--math-cite' made, ere we read it, is maths already.
+  (export-snippet (o)
+    (pcase (org-element-property :back-end o)
+      ("math" (org--math-in-text (org-element-property :value o)))
+      (_ (list :latex (org-element-interpret-data o)))))
+  (footnote-reference (o)
+    (list :latex (org--math-tip-mark (if (org-element-contents o) (org-element-interpret-data (org-element-contents o))
+                                       (org--math-footnote-tip (org-element-property :label o) (given :origin))))))
+  (link (o)
+    (let* ((type (org-element-property :type o)) (path (org-element-property :path o))
+           (link (org-element-property :raw-link o))
+           (desc (and (org-element-contents o) (org-element-interpret-data (org-element-contents o))))
+           (text (lambda (words) (format "\\text{%s}" words))))
+      (cond ((and (equal type "tooltip") (not desc)) (list :latex (org--math-tip-mark path)))
+            ((assoc type org-markup-links)
+             (let ((meaning (org-markup-link-meaning type path desc)))
+               (org--math-in-text
+                (org--math-meaning meaning (funcall text (or (plist-get meaning :text)
+                                                             (and desc (plist-get (kids) :latex))
+                                                             path))))))
+            ((org--math-section-link-p link)
+             (org--math-in-text (org--math-section-link link (and desc (funcall text (plist-get (kids) :latex))))))
+            (desc (kids))
+            (t (list :latex link))))))
+
+(defun org--math-text-objects (text)
+  "Returns TEXT parsed as the Org objects that text within maths may hold; all else, such as a_1, is as typed."
+  (org--parse-only text '(bold italic underline strike-through code verbatim link latex-fragment footnote-reference
+                               export-snippet)))
+
+(defun org--math-tip-mark (tip)
+  "Returns the mark of TIP, a character of private use, that `org--math-text' replaces."
+  (propertize "\uE000" 'osbe-tip tip))
+
+(defun org--math-footnote-tip (name origin)
+  "Returns the definition of [fn:NAME], “[fn:NAME] TIP”, in the ORIGIN buffer, as in prose."
+  (or (with-current-buffer origin (nth 3 (org-footnote-get-definition name)))
+      (user-error "math: [fn:%s] has no definition" name)))
+
+(defun org--math-text (text origin &optional code?)
+  "Returns TEXT, the Org within a \\text{…}, or CODE?, a \\texttt{…}, as LaTeX, by `org--math-text-interpreter'; ORIGIN
+is the buffer of its footnotes' definitions.  E.g., “by *red:x*” gives “by $\\textbf{${\\color{red}\\text{x}}$}$”."
+  (with-temp-buffer
+    (insert text)
+    (goto-char (point-min))
+    (while (re-search-forward "\\\\eqref{\\|\\\\\\(?:href\\|hyperref\\|hyperlink\\)[{[]" nil t)
+      (let ((start (match-beginning 0)))
+        (goto-char (1- (match-end 0)))
+        (with-syntax-table org--math-syntax
+          (forward-sexp)
+          (unless (save-excursion (goto-char start) (looking-at-p "\\\\eqref"))
+            (let ((words (buffer-substring (1+ (point)) (progn (forward-sexp) (1- (point))))))
+              (unless (string-prefix-p "\\text{" words)
+                (delete-region (- (point) (length words) 1) (1- (point)))
+                (backward-char)
+                (insert "\\text{" (org--math-text words origin) "}")
+                (forward-char)))))
+        (insert "@@")
+        (save-excursion (goto-char start) (insert "@@math:"))))
+    (setq text (buffer-string))
+    (erase-buffer)
+    (insert (or (plist-get (org-interpret 'math-text (org--math-text-objects text) (list :code code? :origin origin)) :latex) ""))
+    (goto-char (point-min))
+    (while (search-forward "\uE000" nil t)
+      (let ((tip (get-text-property (1- (point)) 'osbe-tip)))
+        (delete-char -1)
+        (-when-let (atom (org--math-text-atom))
+          (delete-region (car atom) (point))
+          (insert "$" (org--math-tip (cdr atom) (string-trim tip)) "$"))))
+    (buffer-substring-no-properties (point-min) (point-max))))
+
+(defun org--math-text-atom ()
+  "Returns (START . MATH) for the atom of text that ends at point, MATH being it as maths; else nil.
+E.g., after “by $x$”, that is x; and after “the law”, \\text{law}."
+  (let ((end (point)))
+    (if (not (eq (char-before) ?$))
+        (-when-let (start (org--math-atom-start)) (cons start (format "\\text{%s}" (buffer-substring start end))))
+      (save-excursion
+        (with-syntax-table org--math-syntax
+          (backward-char)
+          (while (not (memq (char-before) '(?$ nil))) (if (eq (char-before) ?}) (backward-sexp) (backward-char))))
+        (cons (max (point-min) (1- (point))) (buffer-substring (point) (1- end)))))))
+
+(defconst org--math-text-re
+  (concat "\\\\text\\(?:bf\\|it\\|tt\\)?{"
+          ;; ~code~ and =words=, whose markers hug them, and are apart from what's about them; see `org--math-markup'.
+          "\\|\\(?:^\\|[-[:space:]('\"{$]\\)"
+          "\\(?1:\\(?2:[=~]\\)\\(?3:[^[:space:]]\\|[^[:space:]].*?[^[:space:]]\\)\\2\\)"
+          "\\(?:[-[:space:].,:!?;'\")}^_\\[$]\\|$\\)")
+  "Text within maths: a \\text{…}, up to its {; else group 1 is ~code~ or =words=, 2 its marker, and 3 what it holds.")
+
+(defun org--math-texts (origin)
+  "Sets aside the buffer's text, a \\text{…}, ~code~, and =words=, ere we read the maths about it; and hovers the tips of
+its footnotes, by `org--math-footnote', all in the order they are written, as LaTeX numbers its margin notes.
+Returns the texts, as LaTeX, whose Nth awaits `org--math-texts-back' at \\osbetext{N}, an atom."
+  (let ((re (concat org--math-footnote-re "\\|" org--math-text-re)) texts)
+    (goto-char (point-min))
+    (while (re-search-forward re nil t)
+      (let ((marker (match-string 2)) (inside (match-string 3)) (start (match-beginning 0)))
+        (cond
+         ((and marker (string-match-p "\\`\\(?:\\\\[!,:;]\\)+\\'" inside)) (goto-char (match-end 1)))
+         ;; A \\text{ that is never closed is TeX's to report.
+         ((and (not marker) (eq (char-after start) ?\\)
+               (not (org--closing-brace (1- (point))))))
+         ((or marker (eq (char-after start) ?\\))
+          (let* ((from (if marker (match-beginning 1) start))
+                 (to   (if marker (match-end 1)
+                         ;; Its braces alone: text may hold a lone bracket, as (0, 1] does.
+                         (1+ (org--closing-brace (1- (point))))))
+                 (raw  (delete-and-extract-region from to)))
+            (push (cond ((equal marker "~") (format "\\texttt{%s}" (org--math-text inside origin t)))
+                        (marker (format "\\text{%s}" (org--math-text inside origin)))
+                        (t (let ((open (1+ (string-search "{" raw))))
+                             (concat (substring raw 0 open) (org--math-text (substring raw open -1) origin) "}"))))
+                  texts)
+            (goto-char from)
+            (insert (format "\\osbetext{%d}" (1- (length texts))))))
+         (t (goto-char start) (org--math-footnote origin)))))
+    (vconcat (nreverse texts))))
+
+(defun org--math-texts-back (texts)
+  "Puts each of TEXTS, set aside by `org--math-texts', back in the buffer."
+  (goto-char (point-min))
+  (while (re-search-forward "\\\\osbetext{\\([0-9]+\\)}" nil t)
+    (replace-match (aref texts (string-to-number (match-string 1))) t t)))
+
+(defun org--math-markup (math backend &optional origin)
   "(MATH, BACKEND) ↦ MATH in LaTeX, sans Org's footnotes, links, and emphasis; e.g., “red:x + *y*” ↦ “{\\color{red}x}
-+ \\boldsymbol{y}”.  Its `org-math-padded-operators' are padded, last; see `org--math-pad-operators'."
-  (let ((org--math-backend backend) (origin (current-buffer)))
++ \\boldsymbol{y}”.  Its `org-math-padded-operators' are padded, last; see `org--math-pad-operators'.  Its text, such as a hint's, is read by `org--math-text-interpreter'.
+ORIGIN, by default the current buffer, defines its footnotes."
+  (let ((org--math-backend backend) (origin (or origin (current-buffer))) texts)
     (with-temp-buffer
       (insert math)
-      (org--math-footnotes origin)
+      (setq texts (org--math-texts origin))
       ;; [[TYPE:PATH][DESC]] and [[TYPE:PATH]]; a DESC may itself hold links, so we go innermost first.
       (goto-char (point-max))
       (while (re-search-backward org-link-bracket-re nil t)
@@ -376,38 +483,25 @@ gives “\\text{by $\\href{#a}{\\text{its law}}$}”.  Those nested in its words
                (type (car (split-string link ":"))) (path (string-remove-prefix (concat type ":") link)))
           (delete-region start end)
           (goto-char start)
-          (save-excursion (insert (cond ((or (string-match-p org--section-link-re link)
-                                             ;; [[NAME][DESC]], to Org's target <<NAME>>: a hint may cite a definition
-                                             ;; in prose; e.g., “≡{ [[Z-def][def of Z]] }”.
-                                             (not (string-match-p "\\`[(./~]\\|:" link)))
-                                         (org--math-section-link link desc))
+          (save-excursion (insert (cond ((org--math-section-link-p link) (org--math-section-link link desc))
                                         ((assoc type org-markup-links) (org--math-link type path desc))
                                         (t (or desc link)))))))
       (goto-char (point-min))
       (org--math-plain-links)
-      (org--math-links-in-text)
       ;; Org's own emphasis: a marker hugs its text, and follows a space, (, {, ', or a hint's $, as in Org's prose; so
-      ;; a = b and a*b*c are left be.  In a hint's prose, it is text's emphasis; see `org--math-text-p'.
+      ;; a = b and a*b*c are left be.
       (goto-char (point-min))
       (while (re-search-forward (concat "\\(?:^\\|[-[:space:]('\"{$]\\)"
-                                        "\\(\\([*/_+=~]\\)\\([^[:space:]]\\|[^[:space:]].*?[^[:space:]]\\)\\2\\)"
+                                        "\\(\\([*/_+]\\)\\([^[:space:]]\\|[^[:space:]].*?[^[:space:]]\\)\\2\\)"
                                         "\\(?:[-[:space:].,:!?;'\")}^_\\[$]\\|$\\)")
                                 nil t)
         ;; Markers with mere spacing between them are one operator, drawn tightly; e.g., +\!+ is catenation, “++”.
         (if (save-match-data (string-match-p "\\`\\(?:\\\\[!,:;]\\)+\\'" (match-string 3)))
             (goto-char (match-end 1))
-          (replace-match (format (cdr (assoc (match-string 2) (if (org--math-text-p (match-beginning 1)) org--math-text-emphasis
-                                                               org--math-emphasis)))
-                                 (match-string 3))
-                         t t nil 1)
-          (goto-char (match-beginning 1))
-          ;; Amid maths, ~code~ and =text= are text only now, so their links are yet to be made maths; e.g., ~red:{x}~.
-          (when (looking-at-p "\\\\text\\(?:tt\\)?{")
-            (save-excursion
-              (save-restriction
-                (narrow-to-region (point) (match-end 1))
-                (org--math-links-in-text))))))
+          (replace-match (format (cdr (assoc (match-string 2) org--math-emphasis)) (match-string 3)) t t nil 1)
+          (goto-char (match-beginning 1))))
       (org--math-pad-operators)
+      (org--math-texts-back texts)
       (buffer-string))))
 
 ;;;; In Emacs ---a TYPE:ATOM link shows in its color, as the maths reads it
@@ -449,10 +543,6 @@ MathJax keeps none within; in LaTeX, their margin notes, since maths holds no \\
            (mapconcat (lambda (tip) (concat "\n" tip)) (reverse org--math-tips) ""))))
 
 ;;;; Inline maths ---$…$ reads our markup too
-
-(defconst org--math-delimited-re "\\`\\(\\$\\$?\\|\\\\[[(]\\)\\(\\(?:.\\|\n\\)*\\)\\(\\$\\$?\\|\\\\[])]\\)\\'"
-  "Maths with its delimiters: $…$, $$…$$, \\(…\\), or \\[…\\]; group 1 opens it, group 2 is its inside, and group 3
-closes it.  A bare LaTeX command, such as \\ref{x}, Org also calls a fragment, yet matches not.")
 
 (defcustom org-math-inline-padding "0.2778em"
   "The space that inline maths is padded by, either side, so it stands apart from its prose; a length, or nil.

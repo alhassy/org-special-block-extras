@@ -54,8 +54,8 @@
 
 (deftest "a tooltip in a tree's reason is maths within its text, whose words stay text, in HTML and in LaTeX" [tree]
   (should (string-match-p "\\[\\\\text{\\$\\\\class{tooltip [^}]*}{\\\\text{R}}\\$}\\]" (org--tree-block 'html "+ R[fn::why] :: C" nil)))
-  (should (string-search "[\\text{$\\text{R}^{\\textnormal{" (org--tree-block 'latex "+ R[fn::why] :: C" nil)))
-  (should (string-search "[\\text{$\\text{${\\color{red}\\text{" (org--tree-block 'latex "+ red:{a b}[fn::why] :: C" nil))))
+  (should (string-search "[\\text{${\\text{R}}^{\\textnormal{" (org--tree-block 'latex "+ R[fn::why] :: C" nil)))
+  (should (string-search "[\\text{${{\\color{red}\\text{a b}}}^{\\textnormal{" (org--tree-block 'latex "+ red:{a b}[fn::why] :: C" nil))))
 
 (deftest "text outside a tree's list is an error quoting it" [tree]
   (dolist (text '("Stray.\n+ A" "+ A\n\nStray."))

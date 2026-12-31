@@ -33,7 +33,9 @@
 ;; + What moves down, to the constructs within, is what `kids' is given; `given' reads it.
 ;;
 ;; A directive, #+NAME: ARGS, has a clause by its NAME, a string; and `payload' takes the element right after it, if
-;; it's one that the clause wants; e.g., a #+node: line, and the table beneath it.
+;; it's one that the clause wants; e.g., a #+node: line, and the table beneath it; `payloads' takes all such in a row.
+;;
+;; A list item holds its own text, and then what is nested in it: `item-text' and `item-body' tell the two apart.
 ;;
 ;; Org should mean much the same in every block; so a table says only where its block differs, and inherits the rest, as
 ;; from the interpreter org-outline.
@@ -51,6 +53,7 @@
 ;;
 ;;   org-element               parses
 ;;   └─ org-interpret          folds a table over the parse
+;;      ├─ math-text           text within maths, such as a hint's words: *bold* is $\textbf{bold}$; its $…$, maths
 ;;      ├─ graph-label         an item's text is a node's label; its links, arcs and URLs; its footnotes, tooltips
 ;;      └─ org-outline         drawers fold; comments, footnote definitions, clocks, logbooks, and results are nothing
 ;;         ├─ math-hint        a line is a row; a list item's hangs from its bullet, which is a •; else, lines as typed
@@ -146,6 +149,22 @@ its first paragraph; so with its checkbox and its “TERM ::”, if any.  “+ a
            (begin)
            (t (org-element-property :end item))))))
 
+(defun org--interpret-payloads (wanted)
+  "Returns the next siblings of the element being read, for as long as `org--interpret-payload' takes them as WANTED."
+  (cl-loop for element = (org--interpret-payload wanted) while element collect element))
+
+(defun org--interpret-item-split (item until)
+  "Returns (TEXT . BODY) for a list ITEM: its own text as typed, and the elements that follow it.
+Its text runs up to its first element of type UNTIL, if given; else to the end of the paragraph it opens with, if any."
+  (let* ((contents (org-element-contents item))
+         (body (cond (until (cl-member until contents :key #'org-element-type))
+                     ((and (eq (org-element-type (car contents)) 'paragraph)
+                           (eql (org-element-property :begin (car contents)) (org-element-property :contents-begin item)))
+                      (cdr contents))
+                     (t contents))))
+    (cons (org-interpret-item-text item (and until (org-element-property (if body :begin :end) (or (car body) item))))
+          body)))
+
 (defun org--interpreter-branches (clause)
   "Returns the `cond' branches that CLAUSE, of an `org-definterpreter', expands to: one for its directives, if any, and
 one for its types, if any."
@@ -185,7 +204,10 @@ an error, rather than lost in silence.  Within BODY,
 + (inherited) is what PARENT means by OBJECT, whose `kids' are still read by NAME;
 + (given :KEY) is what was so handed down, from any construct about OBJECT; else nil; and
 + (payload WANTED) takes, and returns, the element right after OBJECT, if of that type, or satisfying that predicate;
-  else nil.  What is taken is read no more; ask again for the one after it.
+  else nil.  What is taken is read no more;
++ (payloads WANTED) is likewise a list of all those right after OBJECT; and,
++ for a list item, (item-text) is its own text, as typed, and (item-body) the elements that follow it, for `interpret'.
+  Its text is the paragraph it opens with; or, by (item-text TYPE) and (item-body TYPE), all before its first TYPE.
 
   (org-definterpreter outline (:text)
     \"Reads nested lists as numbered depths, and #+rows: as how many rows its table has.\"
@@ -215,11 +237,14 @@ an error, rather than lost in silence.  Within BODY,
                        (kids (&rest down) (apply #'interpret (org-element-contents org--object) down))
                        (given (key) (plist-get org--env key))
                        (payload (wanted) (org--interpret-payload wanted))
+                       (payloads (wanted) (org--interpret-payloads wanted))
+                       (item-text (&optional until) (car (org--interpret-item-split org--object until)))
+                       (item-body (&optional until) (cdr (org--interpret-item-split org--object until)))
                        (inherited () ,(if parent `(funcall (org--interpreter ',parent) org--object org--env
                                                            org--self org--otherwise)
                                         '(if org--otherwise (funcall org--otherwise)
                                            (org--interpret-stray org--self org--object)))))
-             (ignore #'interpret #'kids #'given #'payload #'inherited)
+             (ignore #'interpret #'kids #'given #'payload #'payloads #'item-text #'item-body #'inherited)
              ,@(when otherwise
                  `((unless org--otherwise
                      ;; Within it, `inherited' is the parent's own t.

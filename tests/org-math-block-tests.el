@@ -1301,6 +1301,25 @@ a + b
   (search-forward "&")
   (should (memq 'font-lock-keyword-face (ensure-list (get-text-property (1- (point)) 'face)))))
 
+(deftest "~code~ in maths shows as typed, each character that TeX reserves escaped; its markup, honoured" [math]
+  (should (equal (org--math-markup "x ~a_{b}~" 'latex) "x \\texttt{a$\\_$\\{b\\}}"))
+  (should (equal (org--math-markup "\\text{by ~a_1 & 5%~}" 'html) "\\text{by $\\texttt{a$\\_$1 $\\&$ 5$\\%$}$}"))
+  (should (equal (org--math-markup "~f red:{two *b*}~" 'html)
+                 "\\texttt{f ${\\color{red}\\text{two $\\textbf{b}$}}$}")))
+
+(deftest "the tips of a block's text and maths alike are numbered in the order they are written" [math]
+  (let ((org--math-tips nil))
+    (should (string-match-p "{x}.*footnote}\\+1.*{\\\\text{law}}.*footnote}\\+2.*{y}.*footnote}\\+3"
+                            (org--math-markup "x[fn::a] \\text{the law[fn::b]} y[fn::c]" 'latex)))
+    (should (equal 3 (length org--math-tips)))))
+
+(deftest "a \\text{ never closed is left be, for TeX to report" [math]
+  (should (equal (org--math-markup "x \\text{a" 'latex) "x \\text{a")))
+
+(deftest "text may hold lone brackets, as an interval does" [math]
+  (dolist (text '("on (0, 1]" "on [0, 1)" "a ] b"))
+    (should (equal (org--math-markup (format "x \\text{%s} *y*" text) 'latex) (format "x \\text{%s} \\boldsymbol{y}" text)))))
+
 (provide 'org-math-block-tests)
 ;;; Citations with words, and definitions page-wide
 
