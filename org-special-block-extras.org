@@ -3363,6 +3363,95 @@ LaTeX!
 
 Reading in glare?  [[palette:][Pick a background]] ---a pale color soothes the eyes.
 
+** 🎯 One block, wherever we write
+  :PROPERTIES:
+  :CUSTOM_ID: one-block-wherever-we-write
+  :END:
+
+Learn a block once, then use it on a word, a symbol, a paragraph, a section, or a whole file. By way of example, here is
+=red=; the same goes for =box=, =details=, =note=, and [[#make-your-own-blocks][blocks of our own]]. Hover a box for more.
+
+#+begin_graph :direction right :node.shape box :node.style "rounded,filled" :node.fillcolor white :node.color "#d0d7de" :node.fontname Helvetica :edge.color gray50 :ranksep 0.4 :nodesep 0.12
+#+name: hub
+| fillcolor | "#ffe5e5" |
+| color     | red       |
+| fontsize  | 22        |
+#+name: get
+| fillcolor | "#fafafa" |
+| style     | filled    |
+| color     | "#fafafa" |
++ red:red :hub:
+  1. *A word* \\ =In red:prose, we …= [fn::A link: its text is the block's contents.  Several words go in brackets.]
+     + In red:prose, we … :get:
+  2. *A symbol in maths* \\ =$red:x + y$= [fn::The same link, within inline maths or a math block.]
+     + red:/x/ + /y/ :get:
+  3. *A paragraph, a list, a table, …* \\ =#+red:= \\ =Mind the gap.= [fn::A keyword, right atop any one element.]
+     + [[red:][Mind the gap.]] :get:
+  4. *Several of them* \\ =#+begin_red= \\ =Mind the gap.= \\ =Then, the door.= \\ =#+end_red= [fn::The block itself, around as much text as we please.]
+     + [[red:][Mind the gap.]] \\ [[red:][Then, the door.]] :get:
+  5. *A section* \\ =* Heads up  :red:= \\ =Mind the gap.= [fn::A tag: the section's text is within the block.]
+     + *Heads up* \\ [[red:][Mind the gap.]] :get:
+  6. *A whole file* \\ =#+title: Trains= \\ =#+red: t= \\ =* Heads up= \\ =Mind the gap.= [fn::A keyword amid those that open the file.  A nil turns it off.]
+     + *Trains* \\ [[red:][*Heads up*]] \\ [[red:][Mind the gap.]] :get:
+#+end_graph
+
+*** A block atop a file is a small export backend
+  :PROPERTIES:
+  :CUSTOM_ID: a-block-atop-a-file-is-a-small-export-backend
+  :END:
+
+The last row above is the surprising one: a block given the whole file decides what that file becomes. Want an Org file
+exported as a picture of its headings? That used to call for a backend, some =ox-graph.el=; now it is one line,
+=#+graph: ⟨options⟩=. By way of example, the file on the left exports as the graph on the right:
+
+#+begin_parallel 2
+#+begin_src org :tangle no
+,#+title: Drinks
+,#+graph: :direction right
+
+,* Tea
+,** Green
+,** Black
+,* Coffee
+#+end_src
+
+#+begin_graph :direction right
++ Tea
+  + Green
+  + Black
++ Coffee
+#+end_graph
+#+end_parallel
+
+It is a lightweight backend: we say what becomes of the text, and Org's own HTML, LaTeX, or Markdown backend does the
+rest. For a new /format/, say =.docx=, we still write an =ox-⟨name⟩.el=; as we do an
+=ob-⟨name⟩.el= to run a new language.
+
+So Org's many ways to be extended, each with an interface of its own, become one: a single ~org-defblock~, like a
+~cl-defun~, gives them all. Hover a box for more.
+
+#+begin_graph :direction right :node.shape box :node.style "rounded,filled" :node.fillcolor white :node.color "#d0d7de" :node.fontname Helvetica :edge.color gray50 :ranksep 0.5 :nodesep 0.12
+#+name: hub
+| fillcolor | "#e6f4ea" |
+| color     | "#1a7f37" |
+| fontsize  | 16        |
+#+name: get
+| fillcolor | "#fafafa" |
+| style     | filled    |
+| color     | "#fafafa" |
++ *One definition* \\ =(org-defblock shout …)= :hub:
+  1. *Block* \\ =#+begin_shout … #+end_shout= [fn::Its handler is given the text, already exported, and says what goes around it.]
+     + rather than a filter, \\ for each backend :get:
+  2. *Link* \\ =shout:hello= [fn::The link's text is the block's contents.]
+     + rather than a call to \\ =org-link-set-parameters= :get:
+  3. *Tag* \\ =* Heads up  :shout:= [fn::The heading is the block's title; its drawer, the block's arguments.]
+     + rather than a hook, \\ to rewrite sections :get:
+  4. *Babel* \\ =:key value= \\ =header-args:shout= \\ =C-c C-c= [fn::Arguments, their defaults, and an action, as a src block has.]
+     + rather than an \\ =ob-shout.el= :get:
+  5. *Export backend* \\ =#+shout: :key value= \\ atop a file [fn::The block is given the whole file, below its title.]
+     + rather than an \\ =ox-shout.el= :get:
+#+end_graph
+
 ** 🎁  What Does It Do?
   :PROPERTIES:
   :CUSTOM_ID: what-does-it-do
