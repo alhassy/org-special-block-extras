@@ -102,6 +102,27 @@ replaces \\mbox{\\texttt{(gethash :k hash)}}}}" latex))))
     (should (s-contains-p "\\begin{varwidth}{\\linewidth}\n\\begin{verbatim}\n(seq-elt xs\n         2)" latex))
     (should (< (s-index-of "\\usebox" latex) (s-index-of "\\rule" latex)))))
 
+;;; What an item may hold
+
+(deftest "an item's paragraphs and notes sit beneath its text; what a smartdiagram cannot draw in an item is an error"
+  (should (s-contains-p "{a\\\\[0.5em]more\\\\[0.5em]noted}" (tests-smartdiagram--latex 'flow "
++ a
+
+  more
+  #+begin_note
+  noted
+  #+end_note
++ b")))
+  (dolist (held '("#+begin_src c\n  x\n  #+end_src" "-----" "#+node: shape=box" "| x | y | z |"
+                  "#+begin_note :edge\n  n\n  #+end_note"))
+    (let ((body (format "+ a\n  %s\n+ b" held)))
+      (should (s-starts-with-p "smartdiagram: "
+                               (cadr (should-error (tests-smartdiagram--latex 'flow body) :type 'user-error)))))))
+
+(deftest "about the list, a comment is nothing, while a #+RESULTS: is prose, as Org exports it"
+  (should-not (s-contains-p "medskip" (tests-smartdiagram--latex 'flow "# note\n+ a")))
+  (should (s-contains-p "42" (tests-smartdiagram--latex 'flow "+ a\n\n#+RESULTS:\n: 42\n"))))
+
 ;;; Rendering and export: a thin facade over #+begin_image latex
 
 (deftest "a smartdiagram sans :type is a user error naming the types"

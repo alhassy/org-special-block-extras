@@ -23,7 +23,7 @@
 ;;     [[tooltip:x][a tip]]     ⟶  (:text "x" :tip "a tip")       the text x, “a tip” hovering over it
 ;;     [[https://o.org][Org]]   ⟶  (:url "https://o.org")         the text Org, leading to o.org
 ;;
-;; and each sink renders a meaning in its own tongue: `org--math-markup' as LaTeX, `org--graph-item-render' as a label.
+;; and each sink renders a meaning in its own tongue: `org--math-markup' as LaTeX, `org--graph-label-interpreter' as a label.
 ;; A new link of ours reaches maths and graphs alike by joining `org-markup-links'.
 ;;
 ;; Full documentation at https://alhassy.com/org-special-block-extras

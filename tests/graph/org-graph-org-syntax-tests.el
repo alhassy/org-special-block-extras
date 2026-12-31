@@ -814,6 +814,14 @@ Languages, by influence.
     Steele and Sussman.
     #+end_note" "Lisp's family" '(:notes inline :wrap 14)))))
 
+(deftest "an inline note reads Org as a label does: entities, scripts, maths; its targets and footnotes, as typed"
+  (let ((dot (org--graph-raw->dot "+ A\n\n  \\alpha a_{b} $x$ <<t>> [fn::f]" nil '(:notes inline))))
+    (should (string-search ">α a<SUB>b</SUB> x &lt;&lt;t&gt;&gt; [fn::f]<" dot))))
+
+(deftest "an active timestamp alone keeps its angle brackets, rather than being read as an HTML-like label"
+  (should (string-search "[ label=<&lt;2026-12-31 Thu&gt;> ]" (org--graph-raw->dot "+ <2026-12-31 Thu>" nil)))
+  (should (string-search "[ label=\"[2026-12-31 Thu]\" ]" (org--graph-raw->dot "+ [2026-12-31 Thu]" nil))))
+
 (deftest "`:notes' is tooltip or inline; anything else is a user error"
   (should-error (org--graph-raw->dot "
 + a" nil '(:notes hover)) :type 'user-error))

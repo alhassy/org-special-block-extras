@@ -15,6 +15,7 @@
 ;;; Code:
 
 (require 'org-graph-read)
+(require 'org-interpret)
 (require 'org-markup-links)
 (require 'org-math-markup)
 
@@ -327,12 +328,6 @@ save a style, whose flags join those of ROWS', as `org--graph-style-union' says.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;; Item text: <<targets>>, [[links]], and *markup*
 
-(defconst org--graph-markup-tags
-  '((bold "<B>" "</B>") (italic "<I>" "</I>") (underline "<U>" "</U>") (strike-through "<S>" "</S>")
-    (code "<FONT FACE=\"monospace\">" "</FONT>") (verbatim "<FONT FACE=\"monospace\">" "</FONT>")
-    (subscript "<SUB>" "</SUB>") (superscript "<SUP>" "</SUP>"))
-  "Org markup ↦ the Graphviz HTML-label tags around it.")
-
 (defconst org--graph-objects
   '(bold italic underline strike-through code verbatim subscript superscript entity export-snippet link target
          radio-target footnote-reference line-break latex-fragment)
@@ -378,43 +373,28 @@ It is noted on O, as a label's every reader asks for it, and a doc: link's meani
   (-when-let (tip (plist-get meaning :tip))
     (cond ((and org--graph-tips (plist-get meaning :plain)) (format "\n#+begin_example\n%s\n#+end_example\n" tip))
           ((or org--graph-tips (plist-get meaning :plain)) tip)
-          (t (org--graph-item-render nil (org--graph-parse-objects tip org--graph-objects))))))
+          (t (org--graph-shown :plain (org--graph-parse-objects tip org--graph-objects))))))
 
 (defun org--graph-radio-target (path)
   "A radio link's PATH ↦ the radio target it mentions, as declared; Org matches mentions sans case, e.g. \"church\" ↦ \"Church\"."
   (or (--first (equal (downcase (s-collapse-whitespace it)) (downcase (s-collapse-whitespace path))) (cdr org--graph-radio))
       path))
 
-(defun org--graph-html-object-p (o)
-  "Non-nil when object O needs an HTML-like label: markup, a line break, a braced a_{b} or a^{b}, or a @@dot:…@@ snippet."
-  (pcase (org-element-type o)
-    ((or 'subscript 'superscript) (org-element-property :use-brackets-p o))
-    ;; A color is a <FONT COLOR>; else a link needs one only for the description it shows, not, say, a tooltip's tip.
-    ('link (let ((meaning (org--graph-link-meaning o)))
-             (or (plist-get meaning :color)
-                 (and (not (plist-get meaning :text)) (org--graph-html-label-p (org-element-contents o))))))
-    ('export-snippet (equal "dot" (org-element-property :back-end o)))
-    (_ t)))
+(defun org--graph-shown (key objs)
+  "Returns the KEY text, :plain or :html, that OBJS, a parsed item text, show; see `org--graph-label-interpreter'."
+  ;; Sans the parse's text properties, which would otherwise ride along into the dot source.
+  (substring-no-properties (or (plist-get (org-interpret 'graph-label objs) key) "")))
 
-(defun org--graph-html-label (objs)
-  "Returns the HTML-like label of OBJS, a parsed item text, when they need one, as *bold* does; else nil."
-  (when (org--graph-html-label-p objs)
-    (format "<%s>" (s-trim (s-collapse-whitespace (org--graph-item-render t objs))))))
+(defun org--graph-label (meaning)
+  "Returns the label of a MEANING: an HTML-like one when it is :rich, as *bold* is; else its plain text."
+  (let* ((rich? (plist-get meaning :rich))
+         (shown (s-trim (s-collapse-whitespace (or (plist-get meaning (if rich? :html :plain)) "")))))
+    (substring-no-properties (if rich? (format "<%s>" shown) shown))))
 
 (defun org--graph-title-label (title)
   "Returns the label of a graph's TITLE, which reads as an item's text does: “*Origins* of red:Lisp” gives
 <<B>Origins</B> of <FONT COLOR=\"red\">Lisp</FONT>>; plain words, themselves."
-  (let ((objs (org--graph-parse-objects title org--graph-objects)))
-    (or (org--graph-html-label objs) (s-trim (org--graph-item-render nil objs)))))
-
-(defun org--graph-html-label-p (objs)
-  "Returns whether OBJS, a parsed item text, need an HTML-like label; see `org--graph-html-object-p'."
-  (org-element-map objs `(line-break export-snippet link ,@(mapcar #'car org--graph-markup-tags))
-    #'org--graph-html-object-p nil t '(footnote-reference link)))
-
-(defun org--graph-text (html? s)
-  "Returns S as label text: escaped, by `org--graph-html-escape', when HTML?; else as is."
-  (if html? (org--graph-html-escape s) s))
+  (org--graph-label (org-interpret 'graph-label (org--graph-parse-objects title org--graph-objects))))
 
 (defun org--graph-html-escape (s)
   "S with the characters that HTML-like labels reserve escaped, e.g. \"a<b\" ↦ \"a&lt;b\"."
@@ -502,7 +482,7 @@ or, while `org--graph-tips' collects tooltips, the Org \"Born /1958/\"."
                 (-some--> (org-element-property :label reference)
                   (nth 3 (org-footnote-get-definition it))
                   (org-element-parse-secondary-string it (org-element-restriction 'paragraph))))
-    (s-trim (if org--graph-tips (org-element-interpret-data it) (org--graph-item-render nil it)))))
+    (s-trim (if org--graph-tips (org-element-interpret-data it) (org--graph-shown :plain it)))))
 
 (defun org--graph-image-path (path)
   "Returns PATH, an image link's, as Graphviz can open it: ~ and $VARIABLES expanded, since Graphviz expands neither,
@@ -514,104 +494,118 @@ An image that does not exist is a user error, rather than a node silently sans i
       (user-error "graph: the image ‘%s’ does not exist" path))
     path))
 
+(defun org--graph-show (plain &optional html rich)
+  "Returns the meaning that shows PLAIN; or HTML, by default PLAIN escaped, in an HTML-like label, needed if RICH."
+  (list :plain plain :html (or html (org--graph-html-escape plain)) :rich rich))
+
+(defun org--graph-mark-up (meaning open close)
+  "Returns MEANING with its HTML-like label within OPEN and CLOSE, such as <B> and </B>, which it now needs."
+  (org-interpret-with meaning :html (concat open (plist-get meaning :html) close) :rich t))
+
+(org-definterpreter graph-label (:plain :html)
+  "Reads an item's text as a node's label: what it shows, as :plain text, and as :html, the body of Graphviz's HTML-like
+label, which it needs when :rich.  The rest moves to the node: the :targets it goes by; the :arcs, (TARGET DESCRIPTION
+TAGS), that its links draw; its :urls and :images; and its :footnotes and :tips, objects whose text is its tooltip.
+
+  \"*λ* [[church][encodes :bold:]]\"
+    ⇒  (:plain \"λ \" :html \"<B>λ</B> \" :rich t :arcs ((\"church\" \"encodes\" (\"bold\"))))"
+  (plain-text     (s) (org--graph-show s))
+  (bold           (_) (org--graph-mark-up (kids) "<B>" "</B>"))
+  (italic         (_) (org--graph-mark-up (kids) "<I>" "</I>"))
+  (underline      (_) (org--graph-mark-up (kids) "<U>" "</U>"))
+  (strike-through (_) (org--graph-mark-up (kids) "<S>" "</S>"))
+  ((code verbatim) (o)
+    (org--graph-mark-up (org--graph-show (org-element-property :value o)) "<FONT FACE=\"monospace\">" "</FONT>"))
+  ;; As under Org's `^:{}', a_b is plain text; only a_{b} subscripts, so names such as snake_case stay whole.
+  ((subscript superscript) (o)
+    (-let [(mark tag) (if (eq (org-element-type o) 'subscript) '("_" "SUB") '("^" "SUP"))]
+      (if (org-element-property :use-brackets-p o) (org--graph-mark-up (kids) (format "<%s>" tag) (format "</%s>" tag))
+        (org-interpret-join (list :plain mark :html mark) (kids)))))
+  (line-break     (_) (org--graph-show " " "<BR/>" t))
+  (entity         (o) (org--graph-show (org-element-property :utf-8 o)))
+  ;; Maths not spliced, such as a bare \\frac{a}{b}, is its LaTeX.
+  (latex-fragment (o) (org--graph-show (org-element-property :value o)))
+  (export-snippet (o)
+    (if (equal "dot" (org-element-property :back-end o)) (org--graph-show "" (org-element-property :value o) t)
+      (org--graph-show "")))
+  (target         (o) (list :targets (list (org-element-property :value o))))
+  (radio-target   (o) (org-interpret-join (list :targets (list (org-element-property :value o))) (kids)))
+  (footnote-reference (o)
+    (org-interpret-join (list :footnotes (list o)) (org-interpret-with (kids) :plain "" :html "" :rich nil)))
+  (link (o)
+    (let ((path (org-element-property :path o)) (meaning (org--graph-link-meaning o))
+          ;; What it holds, yet showing SHOWN instead.
+          (showing (lambda (shown)
+                     (org-interpret-join shown (org-interpret-with (kids) :plain nil :html nil :rich nil)))))
+      (cond
+       ;; A radio target's mention is an arc sans label.
+       ((equal "radio" (org-element-property :type o))
+        (org-interpret-join (list :arcs (list (list (org--graph-radio-target path)))) (kids)))
+       ((org--graph-node-link-p o)
+        (-let [(desc . tags) (-some->> (org-element-contents o) (org--graph-shown :plain) s-trim org--graph-split-tags)]
+          (org-interpret-join (list :arcs (list (list path (unless (s-blank-str-p desc) desc) tags)))
+                              (org-interpret-with (kids) :plain "" :html ""))))
+       ((org--graph-image-link-p o) (list :images (list path)))
+       ;; A markup link shows its text, a color's as <FONT COLOR>; it may lead somewhere too, as a web link does.
+       (meaning
+        (-let* (((&plist :text :color :url :tip) meaning)
+                (shown (cond (text (funcall showing (org--graph-show text)))
+                             ((org-element-contents o) (kids))
+                             ;; A path such as \\lambda, in $red:\\lambda$, is Org: here, an entity.
+                             (t (let ((objs (org--graph-parse-objects path org--graph-objects)))
+                                  (org--graph-show (org--graph-shown :plain objs) (org--graph-shown :html objs)))))))
+          (org-interpret-join (list :urls (and url (list url)) :tips (and tip (list o)))
+                              (if (not color) shown
+                                (org--graph-mark-up shown (format "<FONT COLOR=\"%s\">" color) "</FONT>")))))
+       ;; A file, or a section; a bare [[*Org mode]] shows as the section's title, sans star.
+       (t (let ((url (org--graph-link-url o)))
+            (org-interpret-join (list :urls (list url))
+                                (if (org-element-contents o) (kids)
+                                  (org--graph-show (org--section-link-title url))))))))))
+
 (defun org--graph-item-text-sans-tags (text)
   "An item's TEXT, sans description tag and trailing tags, ↦ the plist of `org--graph-item-text', bar :arc-label and :tags;
 a lone reference's link tags are its :link-tags.  A node link's description is its arc's label, then the arc's tags:
 [[b][calls :faint:]] ↦ (\"b\" \"calls\" (\"faint\")).  A web or file link becomes the node's URL, its description
 staying in the label; an image link, its image."
-  (let* ((objs (org--graph-parse-objects text org--graph-objects))
-         (image  (-some--> (org-element-map objs 'link (lambda (o) (and (org--graph-image-link-p o) o)) nil t)
-                   (org--graph-image-path (org-element-property :path it))))
-         ;; A markup link may lead somewhere too, as [[https://o.org][Org]] does.
-         (urls   (org-element-map objs 'link (lambda (o) (if (org--graph-external-link-p o)
-                                                             (and (not (org--graph-image-link-p o)) (org--graph-link-url o))
-                                                           (plist-get (org--graph-link-meaning o) :url)))))
-         (_      (when (cdr urls) (user-error "graph: a node has one URL, but `%s' links to %s" text (s-join " and " urls))))
-         ;; Its footnotes, and its markup links' tips, such as [[tooltip:x][a tip]]'s.
-         (tooltip (-some--> (append (org-element-map objs 'footnote-reference #'org--graph-footnote-text)
-                                    (org-element-map objs 'link (lambda (o) (org--graph-meaning-tip (org--graph-link-meaning o)))))
-                    (s-join " " it)))
-         (target (car (org-element-map objs '(target radio-target) (lambda (o) (org-element-property :value o)))))
-         ;; A radio target's mention is an arc sans label; one in its own item, none.
-         (links  (--remove (equal (car it) target)
-                           (--map (if (equal "radio" (org-element-property :type it))
-                                      (list (org--graph-radio-target (org-element-property :path it)))
-                                    (-let [(desc . tags) (-some->> (org-element-contents it) (org--graph-item-render nil)
-                                                                   s-trim org--graph-split-tags)]
-                                      (list (org-element-property :path it) (unless (s-blank-str-p desc) desc) tags)))
-                                  (org-element-map objs 'link (lambda (o) (and (org--graph-node-link-p o) o))))))
-         (name   (s-trim (s-collapse-whitespace (org--graph-item-render nil objs)))))
+  (-let* ((objs (org--graph-parse-objects text org--graph-objects))
+          (meaning (org-interpret 'graph-label objs))
+          ((&plist :plain :urls :images :targets :arcs :footnotes :tips) meaning)
+          (_      (when (cdr urls)
+                    (user-error "graph: a node has one URL, but `%s' links to %s" text (s-join " and " urls))))
+          (image  (-some-> (car images) org--graph-image-path))
+          (target (car targets))
+          ;; A mention of a radio target in its own item is no arc.
+          (links  (--remove (equal (car it) target) arcs))
+          (name   (substring-no-properties (s-trim (s-collapse-whitespace (or plain ""))))))
     (append
      (cond
-      ((-all? #'stringp objs) (list :name text :label text))
+      ;; Plain text within < and >, as a timestamp is, would else be read as an HTML-like label, and lose them.
+      ((-all? #'stringp objs)
+       (list :name text
+             :label (if (string-match-p "\\`<.*>\\'" text) (format "<%s>" (org--graph-html-escape text)) text)))
       ((and (s-blank-str-p name) (not target) (= 1 (length links)))
        (-let [((path desc tags)) links]
          (list :name path :label path :bare-label desc :link-tags tags :reference t)))
       ;; A lone image is its own name, drawn sans text.
       (t (list :name (if (s-blank-str-p name) (or target image) name)
-               ;; Markup in a footnote is the tooltip's, not the label's.
-               :label (cond ((org--graph-html-label objs))
+               :label (cond ((plist-get meaning :rich) (org--graph-label meaning))
                             ((not (s-blank-str-p name)) name)
                             (target)
                             (t "\"\""))
                :target target :links links)))
-     (list :tooltip tooltip :url (car urls) :image image))))
-
-(defun org--graph-item-render (html? objs)
-  "OBJS, a parsed item text, ↦ its plain text; or, when HTML?, its HTML-like label body. Edge links and targets vanish,
-while radio targets and their mentions stay; an entity is its character, \\alpha ↦ α; and a @@dot:…@@ snippet is raw
-label HTML, any other snippet vanishing."
-  ;; Sans the parse's text properties, which would otherwise ride along into the dot source.
-  (substring-no-properties
-   (mapconcat
-   (lambda (o)
-     (let ((type (org-element-type o)))
-       ;; Org keeps an object's trailing spaces apart, as its :post-blank.
-       (concat
-        (cond
-         ((stringp o) (org--graph-text html? o))
-         ((memq type '(target footnote-reference)) "")
-         ((eq type 'line-break) (if html? "<BR/>" " "))
-         ((eq type 'entity) (org-element-property :utf-8 o))
-         ((eq type 'export-snippet) (if (and html? (equal "dot" (org-element-property :back-end o)))
-                                        (org-element-property :value o)
-                                      ""))
-         ;; As under Org's `^:{}', a_b is plain text; only a_{b} subscripts, so names such as snake_case stay whole.
-         ((and (memq type '(subscript superscript)) (not (org-element-property :use-brackets-p o)))
-          (concat (if (eq type 'subscript) "_" "^") (org--graph-item-render html? (org-element-contents o))))
-         ((or (eq type 'radio-target) (equal "radio" (org-element-property :type o)))
-          (org--graph-item-render html? (org-element-contents o)))
-         ;; A markup link shows its text, a color's as <FONT COLOR>; its tip and URL are the node's.
-         ((-when-let (meaning (org--graph-link-meaning o))
-            (let* ((text (plist-get meaning :text)) (color (plist-get meaning :color))
-                   (shown (cond (text (org--graph-text html? text))
-                                ((org-element-contents o) (org--graph-item-render html? (org-element-contents o)))
-                                ;; A path such as \\lambda, in $red:\\lambda$, is Org: here, an entity.
-                                (t (org--graph-item-render html? (org--graph-parse-objects (org-element-property :path o)
-                                                                                           org--graph-objects))))))
-              (if (and html? color) (format "<FONT COLOR=\"%s\">%s</FONT>" color shown) shown))))
-         ;; Maths not spliced, such as a bare \\frac{a}{b}, is its LaTeX.
-         ((eq type 'latex-fragment) (org--graph-text html? (org-element-property :value o)))
-         ((eq type 'link) (if (or (not (org--graph-external-link-p o)) (org--graph-image-link-p o)) ""
-                            ;; A bare [[*Org mode]] shows as the section's title, sans star.
-                            (org--graph-item-render html? (or (org-element-contents o)
-                                                              (list (org--section-link-title (org--graph-link-url o)))))))
-         (t (-let [(open close) (and html? (alist-get type org--graph-markup-tags))]
-              (concat open
-                      (if (memq type '(code verbatim))
-                          (org--graph-text html? (org-element-property :value o))
-                        (org--graph-item-render html? (org-element-contents o)))
-                      close))))
-        (unless (stringp o) (make-string (or (org-element-property :post-blank o) 0) ?\s)))))
-   objs "")))
+     (list :tooltip (-some->> (append (-keep #'org--graph-footnote-text footnotes)
+                                      (--keep (org--graph-meaning-tip (org--graph-link-meaning it)) tips))
+                      (s-join " "))
+           :url (car urls) :image image))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;; Records: an item's table, unless | key | value | rows ⟶ an HTML-like <TABLE> label
 
 (defun org--graph-cell-html (cell)
   "A record CELL's text ↦ its HTML-like label body: markup as tags, a `\\\\' as <BR/>; targets and links vanish."
-  (s-trim (org--graph-item-render t (org--graph-parse-objects (org--graph-break-lines cell)
-                                                              (remq 'footnote-reference org--graph-objects)))))
+  (s-trim (org--graph-shown :html (org--graph-parse-objects (org--graph-break-lines cell)
+                                                            (remq 'footnote-reference org--graph-objects)))))
 
 (defun org--graph-break-lines (text)
   "TEXT with each `\\\\' ending a line, as Org's line breaks must; e.g. \"a \\\\ b\" ↦ \"a\\\\\\nb\"."
@@ -702,7 +696,7 @@ does a `\\\\' break the label's line, even mid-line.  An item of tags alone, suc
 its id made of its line, so `+ :container:' is an untitled box."
   (let ((text (->> (plist-get item :text) s-trim s-lines (-map #'s-trim) (s-join " ")
                    org--graph-break-lines org--graph-item-text)))
-    ;; A heading's TODO keyword is its checkbox, as `org--graph-read-heading' says.
+    ;; A heading's TODO keyword is its checkbox, as `org--graph-heading' says.
     (-some--> (plist-get item :todo) (setq text (plist-put text :checkbox it)))
     (when (and (s-blank-str-p (plist-get text :name)) (plist-get text :tags) (not (plist-get text :target)))
       (setq text (plist-put (plist-put text :name (format "anonymous %d" (plist-get item :line))) :label "")))
@@ -811,10 +805,12 @@ A repeat occurrence contributes the ATTRS keys not yet set, and warns about thos
             (--remove (s-blank-str-p it) (s-split "\n[ \t]*\n" (or raw "")))))
 
 (defun org--graph-note-render (html? line)
-  "A note's LINE ↦ its text sans markup; or, when HTML?, its HTML-like label body, markup as tags."
-  (s-trim (s-collapse-whitespace (org--graph-item-render html? (org-element-parse-secondary-string
-                                                                line '(bold italic underline strike-through
-                                                                       code verbatim link))))))
+  "A note's LINE ↦ its text sans markup; or, when HTML?, its HTML-like label body, markup as tags; as an item's text is
+read, yet a note has neither targets nor footnotes of its own, so those show as typed."
+  (s-trim (s-collapse-whitespace (org--graph-shown (if html? :html :plain)
+                                                   (org--graph-parse-objects
+                                                    line (-difference org--graph-objects
+                                                                      '(target radio-target footnote-reference)))))))
 
 (defun org--graph-join-tips (tips)
   "TIPS, tooltip texts or nils, ↦ one tooltip, a line each, or a paragraph each while `org--graph-tips' collects Org
@@ -1090,7 +1086,7 @@ A note outside every item is the graph's own; PREAMBLE's :body holds it under `:
                                                                                         '("error" "random-templates")))
                                            0))
          (buffer   (org--graph-buffer-templates))
-         (raw      (let ((org--graph-strict t)) (org--graph-read raw-contents)))
+         (raw      (org--graph-read raw-contents))
          (org--graph-radio (plist-get raw :radio))
          (tables   (plist-get raw :name-tables))
          ;; Before `org--graph-expand-scope' expands them away, `#+edge: :faint:' style arcs.

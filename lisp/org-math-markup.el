@@ -48,6 +48,8 @@ END, if given, reads a span's end in place of its second item; e.g., for a hint'
     (modify-syntax-entry ?} "){" s)
     ;; A $ delimits maths, as in a hint's $red:x$; in the standard table it is a symbol's, whence “$red” would be one.
     (modify-syntax-entry ?$ "." s)
+    ;; So do Org's markers, whence *red:x* is a bold red x.
+    (dolist (marker '(?* ?/ ?+ ?= ?~)) (modify-syntax-entry marker "." s))
     s)
   "Braces are parentheses, so a {group} is a sexp; as in the standard table, \\ escapes, so \\{ is no brace; a $ delimits.")
 
@@ -160,11 +162,12 @@ follow the maths.  TIP is Org, or PLAIN? text, as for `org--html-tooltip'.
 Each is maths about text, $\\textbf{…}$, as MathJax reads no macro in \\text{…} sans its textmacros, yet reads $…$.")
 
 (defun org--math-text-p (pos)
-  "Whether POS, in the buffer's maths, is within a \\text{…}'s prose, rather than in maths, or in $…$ within the prose.
+  "Whether POS, in the buffer's maths, is within the prose of a \\text{…}, or of a \\textbf{…}, \\textit{…}, or
+\\texttt{…}, rather than in maths, or in $…$ within the prose.
 E.g., in “\\text{by *x* and $*y*$}”, at *x* yes, and at *y* no."
   (save-match-data
     (with-syntax-table org--math-syntax
-      (-when-let (brace (--last (save-excursion (goto-char it) (looking-back "\\\\text" (line-beginning-position)))
+      (-when-let (brace (--last (save-excursion (goto-char it) (looking-back "\\\\text\\(?:bf\\|it\\|tt\\)?" (line-beginning-position)))
                                 (nth 9 (parse-partial-sexp (point-min) pos))))
         (cl-evenp (cl-count ?$ (buffer-substring (1+ brace) pos)))))))
 
@@ -295,6 +298,57 @@ DESC, the heading shows, as text; Markdown's maths has no links, so there DESC a
           ((eq org--math-backend 'latex) (format "\\hyperref[%s]{%s}" link desc))
           (t (format "\\href{%s}{%s}" link desc)))))
 
+(defun org--math-links-in-text ()
+  "Makes each link, color, and tooltip within the buffer's \\text{…}s, such as a hint's prose, maths therein, $…$, as
+MathJax reads no macro in \\text{…} sans its textmacros; its words stay text.  E.g., “\\text{by \\href{#a}{its law}}”
+gives “\\text{by $\\href{#a}{\\text{its law}}$}”.  Those nested in its words are then read alike."
+  (let ((as-text (lambda (words) (if (string-prefix-p "\\text{" words) words (format "\\text{%s}" words)))))
+    (with-syntax-table org--math-syntax
+      ;; In LaTeX, a tooltip is the number of its margin note, a superscript; see `org--math-tip'.
+      (goto-char (point-min))
+      (while (re-search-forward "}\\(\\^{\\\\textnormal{\\\\the\\\\numexpr\\)" nil t)
+        (let ((mark (match-beginning 1)))
+          (when (save-excursion (org--math-text-p mark))
+            (goto-char (1+ mark))
+            (forward-sexp)
+            (let ((end (point)) (start (progn (goto-char mark) (backward-sexp) (point))))
+              (goto-char end)
+              (insert "$")
+              ;; The words sans their braces, bar those that bound a color.
+              (let ((words (if (save-excursion (goto-char start) (looking-at-p "{\\\\color")) (buffer-substring start mark)
+                             (buffer-substring (1+ start) (1- mark)))))
+                (delete-region start mark)
+                (goto-char start)
+                (insert "$" (funcall as-text words)))
+              (search-forward "$")))))
+      (goto-char (point-min))
+      (while (re-search-forward (concat "\\\\eqref{\\|{\\\\color[{[]\\|"
+                                        "\\\\\\(?:href\\|hyperref\\|hyperlink\\|class\\|colorbox\\)[{[]")
+                                nil t)
+        (let ((start (match-beginning 0)) (argument (1- (match-end 0))))
+          ;; A save-excursion, as parsing up to START moves point there.
+          (when (save-excursion (org--math-text-p start))
+            (let* ((color? (eq (char-after start) ?{))
+                   (eqref? (save-excursion (goto-char start) (looking-at-p "\\\\eqref")))
+                   (end   (progn (goto-char (if color? start argument)) (forward-sexp)
+                                 (unless (or color? eqref?) (forward-sexp))
+                                 (point)))
+                   ;; Where the words begin: past the {red} or [RGB]{…} of a color, or a link's target.
+                   (words (progn (goto-char argument) (forward-sexp)
+                                 (when (and color? (eq (char-after argument) ?\[)) (forward-sexp))
+                                 (if color? (point) (1+ (point)))))
+                   (head  (buffer-substring start (if eqref? end words))))
+              (if eqref? (progn (delete-region start end) (insert "$" head "$"))
+                (let ((shown (buffer-substring words (1- end))))
+                  (delete-region start end)
+                  (insert "$" head)
+                  (save-excursion
+                    ;; A \\colorbox holds text, so its maths is within $…$ of its own.
+                    (insert (if (string-match "\\`\\$\\(\\(?:.\\|\n\\)*\\)\\$\\'" shown)
+                                (format "$%s$" (funcall as-text (match-string 1 shown)))
+                              (funcall as-text shown))
+                            "}$")))))))))))
+
 (defun org--math-markup (math backend)
   "(MATH, BACKEND) ↦ MATH in LaTeX, sans Org's footnotes, links, and emphasis; e.g., “red:x + *y*” ↦ “{\\color{red}x}
 + \\boldsymbol{y}”.  Its `org-math-padded-operators' are padded, last; see `org--math-pad-operators'."
@@ -319,20 +373,7 @@ DESC, the heading shows, as text; Markdown's maths has no links, so there DESC a
                                         (t (or desc link)))))))
       (goto-char (point-min))
       (org--math-plain-links)
-      ;; A link in a hint's prose is maths within it, $…$, as MathJax reads no macro in \text{…} sans its textmacros; its
-      ;; words stay text.  E.g., “\text{by \href{#a}{its law}}” ↦ “\text{by $\href{#a}{\text{its law}}$}”.
-      (goto-char (point-min))
-      (while (re-search-forward "\\\\\\(eqref\\|href\\|hyperref\\|hyperlink\\)\\([{[]\\)" nil t)
-        (let ((start (match-beginning 0)) (eqref? (equal (match-string 1) "eqref")))
-          ;; A save-excursion, as parsing up to START moves point there.
-          (when (save-excursion (org--math-text-p start))
-            (with-syntax-table org--math-syntax
-              (let* ((target (progn (goto-char (match-beginning 2)) (forward-sexp) (buffer-substring start (point))))
-                     (desc (unless eqref? (buffer-substring (1+ (point)) (progn (forward-sexp) (1- (point)))))))
-                (delete-region start (point))
-                (insert "$" target (cond ((not desc) "") ((string-prefix-p "\\text{" desc) (format "{%s}" desc))
-                                                (t (format "{\\text{%s}}" desc)))
-                        "$"))))))
+      (org--math-links-in-text)
       ;; Org's own emphasis: a marker hugs its text, and follows a space, (, {, ', or a hint's $, as in Org's prose; so
       ;; a = b and a*b*c are left be.  In a hint's prose, it is text's emphasis; see `org--math-text-p'.
       (goto-char (point-min))

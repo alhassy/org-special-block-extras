@@ -57,6 +57,7 @@
 (require 'org-special-block-parse)
 (require 'org-block-switches)
 (require 'org-block-export)
+(require 'org-interpret)
 (require 'org-defblock-tag)
 (require 'org-block-fontify)
 (require 'org-block-nav)
@@ -96,7 +97,7 @@ links with `org-deflink' and tags with `org-deftag' just where wanted."
   :group 'org-special-block-extras))
 
 (eval-and-compile ;; `org-defblock' checks a block's &context against these as it expands.
-(defconst org--block-context-keys '(:backend :contents :raw-contents :args :link? :anchor)
+(defconst org--block-context-keys '(:backend :contents :raw-contents :meaning :args :link? :anchor)
   "What a block's body may ask for, after &context in its arglist; see `org-defblock'."))
 
 (eval-and-compile ;; `org-defblock' calls these as it expands.
@@ -458,6 +459,8 @@ On offer, as `org--block-context-keys' lists them:
 + contents     ⇒ the block's contents, Org-parsed; i.e., Org-markup is
                  acknowledged ---or the description clause of a link.
 + raw-contents ⇒ the contents unparsed, for the rare body that wants them.
++ meaning      ⇒ the contents as this block's own `org-definterpreter', of the
+                 same name, reads them; for a block that reinterprets Org.
 + args         ⇒ the plist of every keyword argument the block was given.
 + link?        ⇒ whether we are rendering a link's description, not a block.
 + anchor       ⇒ the block's #+name:, else nil.
@@ -699,6 +702,9 @@ Features:
              (let* ((org--inline-targets nil)
                     (result (cl-destructuring-bind (&key ,@context &allow-other-keys)
                                (list :backend org--backend :raw-contents org--raw-contents
+                                     ;; Only when asked for, as reading them may be an error.
+                                     ,@(when (--any (memq (car (-flatten it)) '(meaning :meaning)) context)
+                                         `(:meaning (org-interpret-org ',name org--raw-contents)))
                                      :contents (org-parse org--raw-contents) :args org--handler-args
                                      :link? org--link? :anchor org--handler-anchor)
                              ,@body)))

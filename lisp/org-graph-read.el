@@ -19,6 +19,7 @@
 (require 'cl-lib)
 (require 'org)
 (require 'org-defblock)
+(require 'org-interpret)
 (require 'org-graph-attributes)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -101,20 +102,12 @@ itself, so it wants ‘%s’" (car reserved) (replace-regexp-in-string "\\`:edge
 ;; An item's TEXT is its raw first paragraph, bullet aside; its SCOPE, its directives and tables; its ITEMS, its
 ;; sub-items; its KIND, its sub-list's type: `ordered', `unordered', or `descriptive';
 ;; its LINE, where it starts in the body, so a click on its node in the rendered image leads back to it; and, for a
-;; heading, its TODO keyword's TEMPLATES, as `org--graph-read-heading' says.  A heading is an item, its subheadings
+;; heading, its TODO keyword's TEMPLATES, as `org--graph-heading' says.  A heading is an item, its subheadings
 ;; its children; so a section's text and subsections read as a block's body does.
 
-(defvar org--graph-strict nil
-  "Non-nil while a Graphviz graph is read: then Org syntax that means nothing in a graph, such as a headline or a
-#+begin_quote, is a user error; smartdiagram's reading keeps it, as prose.")
-
-(defconst org--graph-inert-elements '(comment comment-block footnote-definition)
-  "Elements a graph's body may hold yet ignores; a bare [fn:NAME] finds its definition wherever it sits.")
-
 (defun org--graph-stray (el what)
-  "Unless EL is inert, a user error, under `org--graph-strict', saying WHAT, at EL's line, is not graph syntax."
-  (when (and org--graph-strict (not (memq (org-element-type el) org--graph-inert-elements)))
-    (user-error "graph: line %d: %s is not graph syntax" (line-number-at-pos (org-element-property :begin el)) what)))
+  "Signals that WHAT, at EL's line, is not graph syntax."
+  (user-error "graph: line %d: %s is not graph syntax" (line-number-at-pos (org-element-property :begin el)) what))
 
 (defun org--graph-keyword-tags (value)
   "A #+graph:, #+node:, #+edge:, or #+name: keyword's VALUE ↦ its tags, as an :inherit row; else nil.
@@ -202,95 +195,83 @@ it =label=."
   "A TABLE element, in the current buffer, ↦ its rows as `org--graph-parse-row' reads them, sans hlines."
   (-keep #'org--graph-parse-row (org--graph-table-lines table)))
 
-(defun org--graph-elements (elements)
-  "ELEMENTS with each section or drawer replaced by its contents, recursively; so a drawer, whatever its name, folds."
-  (--mapcat (if (memq (org-element-type it) '(section drawer))
-                (org--graph-elements (org-element-contents it))
-              (list it))
-            elements))
+(defun org--graph-bare-table-p (element)
+  "Returns whether ELEMENT is a table sans a #+name: or #+RESULTS: of its own, so that a directive above may claim it."
+  (and (eq (org-element-type element) 'table)
+       (not (or (org-element-property :name element) (org-element-property :results element)))))
 
-(defun org--graph-read-scope (elements templates)
-  "Sibling ELEMENTS ↦ their SCOPE; #+name: tables, wherever they sit, go to TEMPLATES rather than to the scope.
+(org-definterpreter graph-scope ()
+  "Reads the elements beneath an item, or a graph's own, as the parts of a SCOPE, given :templates that #+name: adds to;
+and given :any-key, when keys need not be Graphviz's.  What is :within an item or heading is given that.
 
-A table belongs to the directive above it, past any tables between: #+graph:, #+node:, #+edge:, or #+name: ---Org's
-own affiliated keyword---; else, it holds the item's own | key | value | rows, or, when it holds anything else, it
-is a record, drawn as written: its lines are the item's :table; see `org--graph-attribute-table-p'.
-A #+graph:, #+node:, or #+edge: line may hold rows itself, KEY=VALUE pairs; see `org--graph-keyword-rows'.
-A headline is an item, as `org--graph-read-heading' reads it; a #+RESULTS: element, C-c C-c's image, is skipped."
-  (let (rows notes items kind owner)
-    (dolist (el (--remove (org-element-property :results it) (org--graph-elements elements)))
-      (pcase (org-element-type el)
-        ('headline
-         (setq owner nil)
-         (unless (org--graph-skipped-heading-p el) (push (org--graph-read-heading el templates) items)))
-        ('keyword
-         (let ((key (intern (downcase (org-element-property :key el)))) (value (org-element-property :value el)))
-           (setq owner nil)
-           (pcase key
-             ((or 'graph 'node 'edge)
-              (setq owner key)
-              (dolist (row (org--graph-keyword-rows key value)) (push row (alist-get key rows))))
-             ((or 'name 'template) (setq owner (org--graph-add-template templates value nil t)))
-             (_ (org--graph-stray el (format "#+%s:" key))))))
-        ('table
-         (-some--> (org-element-property :name el) (setq owner (org--graph-add-template templates it nil t)))
-         (pcase owner
-           (`(template . ,id) (let ((rows (org--graph-table-rows el)))
-                                (org--graph-check-template id rows)
-                                (puthash id (append (gethash id templates) rows) templates)))
-           ('nil (let ((lines (org--graph-table-lines el)))
-                   (if (org--graph-attribute-table-p lines)
-                       (dolist (row (org--graph-table-rows el)) (push row (alist-get 'attr rows)))
-                     (dolist (line lines) (push line (alist-get 'table rows))))))
-           (_ (let ((table (org--graph-table-rows el)))
-                ;; A smartdiagram's #+graph: rows are its own keys; a Graphviz graph's, Graphviz's.
-                (-when-let (row (and org--graph-strict (--first (not (org--graph-attribute-key-p (car it))) table)))
-                  (user-error "graph: a #+%s: table sets `%s', which is no Graphviz attribute; a template applies by \
-its tag, `#+%s: :T:'" owner (car row) owner))
-                (dolist (row table) (push row (alist-get owner rows)))))))
-        ('plain-list
-         (setq owner nil kind (or kind (org-element-property :type el)))
-         (dolist (item (org-element-contents el)) (push (org--graph-read-item item templates) items)))
-        ('special-block
-         (setq owner nil)
-         (pcase (downcase (org-element-property :type el))
-           ("note" (push (org--graph-read-note el) notes))
-           (type (org--graph-stray el (format "#+begin_%s" type)))))
-        ;; Prose past an item's first paragraph ---its text--- is a note, as a #+begin_note block's body is.
-        ('paragraph
-         (setq owner nil)
-         (push (list :edge nil :text (buffer-substring-no-properties (org-element-property :contents-begin el)
-                                                                     (org-element-property :contents-end el)))
-               notes))
-        (type (setq owner nil) (org--graph-stray el (format "a %s" (s-replace "-" " " (symbol-name type)))))))
-    (list :graph-rows (nreverse (alist-get 'graph rows))
-          :node-rows  (nreverse (alist-get 'node rows))
-          :edge-rows  (nreverse (alist-get 'edge rows))
-          :attr-rows  (nreverse (alist-get 'attr rows))
-          :table      (nreverse (alist-get 'table rows))
-          :notes      (nreverse notes)
-          :items      (nreverse items)
-          :kind       kind)))
+A bare table belongs to the directive right above it, as do those right after it: #+graph:, #+node:, #+edge:, or
+#+name: ---Org's own affiliated keyword---; else, it holds the item's own | key | value | rows, or, when it holds
+anything else, it is a record, drawn as written: its lines are the :table; see `org--graph-attribute-table-p'.
+A #+graph:, #+node:, or #+edge: line may hold rows itself, KEY=VALUE pairs; see `org--graph-keyword-rows'."
+  (:inherits org-outline)
+  (("graph" "node" "edge") (args name)
+   (let ((rows (org--graph-keyword-rows name args)) table)
+     (while (setq table (payload #'org--graph-bare-table-p))
+       (setq table (org--graph-table-rows table))
+       (-when-let (row (and (not (given :any-key)) (--first (not (org--graph-attribute-key-p (car it))) table)))
+         (user-error "graph: a #+%s: table sets `%s', which is no Graphviz attribute; a template applies by \
+its tag, `#+%s: :T:'" name (car row) name))
+       (setq rows (append rows table)))
+     (list (intern (format ":%s-rows" name)) rows)))
+  (("name" "template") (args)
+   (org--graph-read-template args (cl-loop for it = (payload #'org--graph-bare-table-p) while it collect it)
+                             (given :templates)))
+  (table (table)
+    (let ((lines (org--graph-table-lines table)))
+      (cond ((org-element-property :name table)
+             (org--graph-read-template (org-element-property :name table)
+                                       (cons table (cl-loop for it = (payload #'org--graph-bare-table-p)
+                                                            while it collect it))
+                                       (given :templates)))
+            ((org--graph-attribute-table-p lines) (list :attr-rows (org--graph-table-rows table)))
+            (t (list :table lines)))))
+  (headline (heading)
+    (unless (org--graph-skipped-heading-p heading)
+      (-let [(section . subheadings) (org--graph-heading-parts heading)]
+        (let ((scope (org--graph-scope (interpret (append section subheadings) :within heading))))
+          (list :items (list (org--graph-heading heading scope (given :any-key))))))))
+  (plain-list (list) (org-interpret-join (list :kinds (list (org-element-property :type list))) (kids)))
+  ;; Its text runs from its bullet to its first paragraph's end, any description term included.
+  (item (item)
+    (let* ((contents (org-element-contents item))
+           (first    (car contents))
+           (text?    (and (eq (org-element-type first) 'paragraph)
+                          (eql (org-element-property :begin first) (org-element-property :contents-begin item))))
+           (scope    (org--graph-scope (interpret (if text? (cdr contents) contents) :within item))))
+      (list :items (list (list :text (org-interpret-item-text item)
+                               :pre scope :children (plist-get scope :items) :kind (plist-get scope :kind)
+                               :line (line-number-at-pos (org-element-property :begin item)))))))
+  ;; Prose past an item's first paragraph ---its text--- is a note, as a #+begin_note block's body is.
+  (paragraph (paragraph)
+    (let ((text (buffer-substring-no-properties (org-element-property :contents-begin paragraph)
+                                                (org-element-property :contents-end paragraph))))
+      (list :notes (list (list :edge nil :text text)))))
+  (special-block (block)
+    (if (equal "note" (downcase (org-element-property :type block))) (list :notes (list (org--graph-read-note block)))
+      (org--graph-stray block (format "#+begin_%s" (downcase (org-element-property :type block))))))
+  (t (element)
+    (org--graph-stray element (if (eq (org-element-type element) 'keyword)
+                                  (format "#+%s:" (downcase (org-element-property :key element)))
+                                (format "a %s" (s-replace "-" " " (symbol-name (org-element-type element))))))))
 
-(defun org--graph-read-item (item templates)
-  "An ITEM element ↦ its ITEM data; its TEXT runs from its bullet to its first paragraph's end, any description term
-included.  #+name: tables within it go to TEMPLATES."
-  (let* ((contents (org-element-contents item))
-         (begin    (org-element-property :contents-begin item))
-         (para     (and (eq (org-element-type (car contents)) 'paragraph)
-                        (eql (org-element-property :begin (car contents)) begin)
-                        (car contents)))
-         (start    (save-excursion (goto-char (org-element-property :begin item))
-                                   (skip-chars-forward " \t")
-                                   (+ (point) (length (s-trim-right (org-element-property :bullet item))))))
-         (scope    (org--graph-read-scope (if para (cdr contents) contents) templates)))
-    (list :text (buffer-substring-no-properties start (cond (para (org-element-property :contents-end para))
-                                                            (begin)
-                                                            (t (org-element-property :end item))))
-          :pre scope :children (plist-get scope :items) :kind (plist-get scope :kind)
-          :line (line-number-at-pos (org-element-property :begin item)))))
+(defun org--graph-read-template (name tables templates)
+  "Adds to TEMPLATES the one a `#+name: NAME' line declares, with the rows of the TABLES beneath it; returns nil."
+  (-let [(_ . id) (org--graph-add-template templates name nil t)]
+    (dolist (table tables)
+      (let ((rows (org--graph-table-rows table)))
+        (org--graph-check-template id rows)
+        (puthash id (append (gethash id templates) rows) templates)))))
 
-;;;; Reading a section: its subheadings are items
+;; Reading a section: its subheadings are items.
+
+(defun org--graph-scope (parts)
+  "Returns the SCOPE whose PARTS `org--graph-scope-interpreter' read; its :kind is that of its first list."
+  (org-interpret-with parts :kind (car (plist-get parts :kinds))))
 
 (defun org--graph-skipped-heading-p (headline)
   "Returns whether HEADLINE is no node, as Org exports it not: commented, archived, or tagged by one of
@@ -312,21 +293,21 @@ included.  #+name: tables within it go to TEMPLATES."
                (not (member (org-element-property :value it) '("" "nil"))))
           (and drawer (org-element-contents drawer))))
 
-(defun org--graph-drawer-scope (drawer scope)
+(defun org--graph-drawer-scope (drawer scope &optional any-key)
   "Returns SCOPE, an item's, with its heading's property DRAWER's rows before the scope's own; each key read regardless
 of case, as Org reads properties:
   :SHAPE: box            ↦  | shape | box |, in :attr-rows
   :EDGE.COLOR: red       ↦  | :edge.color | red |, the arc into the node; :EDGE[T].COLOR:, its arc to T
   :NODE.SHAPE: oval      ↦  #+node: | shape | oval |, for its whole subtree; :GRAPH.KEY: likewise, #+graph:
 Org's own properties, such as CATEGORY and ORDERED, are skipped, bar any naming a Graphviz attribute, such as STYLE;
-under `org--graph-strict', any other key is a user error.  The target T keeps its case, as `org-element' does."
+any other key is a user error, or, given ANY-KEY, skipped.  The target T keeps its case, as `org-element' does."
   (let ((case-fold-search t) attr node graph)
     (dolist (property (and drawer (org-element-contents drawer)))
       (let* ((key   (org-element-property :key property))
              (value (org--graph-cell-value (org-element-property :value property)))
              (check (lambda (name)
                       (or (org--graph-attribute-name name)
-                          (when org--graph-strict
+                          (unless any-key
                             (user-error "graph: line %d: property `:%s:' names no Graphviz attribute"
                                         (line-number-at-pos (org-element-property :begin property)) key))))))
         (cond ((string-match "\\`\\(node\\|graph\\)\\.\\(.+\\)\\'" key)
@@ -343,26 +324,32 @@ under `org--graph-strict', any other key is a user error.  The target T keeps it
     (dolist (it `((:attr-rows . ,attr) (:node-rows . ,node) (:graph-rows . ,graph)) scope)
       (setq scope (plist-put scope (car it) (append (nreverse (cdr it)) (plist-get scope (car it))))))))
 
-(defun org--graph-read-heading (headline templates)
-  "Returns the ITEM a HEADLINE element reads as, as `org--graph-read-item' reads a list item: its title and tags are the
-item's text; its property drawer, its rows, by `org--graph-drawer-scope'; its body, its scope; its subheadings, and
-any list in its body, its children, in the order written, which ORDERED makes one rank, as an ordered list does.
+(defun org--graph-heading-drawer (headline)
+  "Returns HEADLINE's property drawer element; else nil."
+  (let ((section (car (org-element-contents headline))))
+    (and (eq (org-element-type section) 'section)
+         (--first (eq (org-element-type it) 'property-drawer) (org-element-contents section)))))
+
+(defun org--graph-heading-parts (headline)
+  "Returns (BODY . SUBHEADINGS), each a list of the elements beneath HEADLINE, bar its property drawer."
+  (-let [(sections subheadings) (--separate (eq (org-element-type it) 'section) (org-element-contents headline))]
+    (cons (--remove (eq (org-element-type it) 'property-drawer) (-mapcat #'org-element-contents sections))
+          subheadings)))
+
+(defun org--graph-heading (headline scope &optional any-key)
+  "Returns the ITEM a HEADLINE element reads as, as a list item does: its title and tags are the item's text; its
+property drawer, its rows, by `org--graph-drawer-scope', ANY-KEY allowed or not; its body, its SCOPE; its subheadings, and any
+list in its body, its children, in the order written, which ORDERED makes one rank, as an ordered list does.
 A TODO keyword K applies the template k, else `checked' when K is a done keyword, else `unchecked', as a checkbox does.
 Only the heading's own tags count, not those it inherits.
   \"** TODO calls :: B :red:\"  ↦  (:text \"calls :: B :red:\" :todo (\"todo\" \"unchecked\") …)"
-  (let* ((contents (org-element-contents headline))
-         (section  (and (eq (org-element-type (car contents)) 'section) (car contents)))
-         (meta?    (lambda (el) (memq (org-element-type el) '(planning property-drawer))))
-         (drawer   (--first (eq (org-element-type it) 'property-drawer) (org-element-contents section)))
-         (scope    (org--graph-read-scope (append (-remove meta? (org-element-contents section))
-                                                  (if section (cdr contents) contents))
-                                          templates))
-         (tags     (org-element-property :tags headline))
-         (keyword  (org-element-property :todo-keyword headline)))
-    (when (and org--graph-strict (--any? (string-match-p "\\`graph\\(_\\|\\'\\)" it) tags))
+  (let ((drawer  (org--graph-heading-drawer headline))
+        (tags    (org-element-property :tags headline))
+        (keyword (org-element-property :todo-keyword headline)))
+    (when (and (not any-key) (--any? (string-match-p "\\`graph\\(_\\|\\'\\)" it) tags))
       (user-error "graph: line %d: a :graph: section cannot hold another; a :container: tag draws a box"
                   (line-number-at-pos (org-element-property :begin headline))))
-    (setq scope (org--graph-drawer-scope drawer scope))
+    (setq scope (org--graph-drawer-scope drawer scope any-key))
     (list :text (concat (org-element-property :raw-value headline) (if tags (format " :%s:" (s-join ":" tags)) ""))
           :todo (when keyword (list (downcase (substring-no-properties keyword))
                                     (if (eq 'done (org-element-property :todo-type headline)) "checked" "unchecked")))
@@ -381,10 +368,11 @@ Only the heading's own tags count, not those it inherits.
           :text (-some--> (org-element-property :contents-begin block)
                   (buffer-substring-no-properties it (org-element-property :contents-end block))))))
 
-(defun org--graph-read (raw)
+(defun org--graph-read (raw &optional interpreter &rest env)
   "A graph's RAW body ↦ its top-level SCOPE, plus :name-tables, its #+name: templates wherever they sit, and :radio,
 its <<<radio targets>>> as `org--graph-radio' holds them.
   \"#+node:\\n| shape | box |\\n+ A\"  ↦  (:name-tables #s(…) :node-rows ((\"shape\" \"box\")) :items ((:text \"A\" …)) …)
+INTERPRETER, by default graph-scope, reads it, given ENV; one that inherits it may read more, as smartdiagram does.
 Org parses RAW in a buffer of its own, so the elements' positions are those of RAW."
   (with-temp-buffer
     (delay-mode-hooks (org-mode))
@@ -396,7 +384,8 @@ Org parses RAW in a buffer of its own, so the elements' positions are those of R
                     :radio (when org-target-link-regexp
                              (cons org-target-link-regexp
                                    (org-element-map tree 'radio-target (lambda (o) (org-element-property :value o))))))
-              (org--graph-read-scope (org-element-contents tree) templates)))))
+              (org--graph-scope (org-interpret (or interpreter 'graph-scope) tree
+                                               (cl-list* :templates templates env)))))))
 
 (defconst org--graph-header-keys '(:file :wrap :notes :unflatten :unknown-tags :theme :C-c_C-c
                                          :contents-occur-as-link-description :exports :results)

@@ -184,7 +184,7 @@ A src block is a centred box as wide as its widest line; a rule spans the diagra
 (defun org--smartdiagram-item (item tables descriptive)
   "(ITEM, TABLES of #+name: templates, DESCRIPTIVE?) ↦ (CELL . COLOR): its smartdiagram argument, and its | color | row.
 The item's text, then its notes ---later paragraphs--- beneath; in the item's fontcolor and fontsize.  A descriptive
-item's CELL is {{TERM},{DESCRIPTION}}.  Graph-only syntax, such as a record table or an :edge row, is an error."
+item's CELL is {{TERM},{DESCRIPTION}}.  A Graphviz row, such as an :edge one, is an error."
   (-let* (((text . tags) (org--graph-split-tags (plist-get item :text)))
           (pre   (plist-get item :pre))
           (rows  (org--graph-expand-inherit (append (plist-get pre :attr-rows)
@@ -195,10 +195,6 @@ item's CELL is {{TERM},{DESCRIPTION}}.  Graph-only syntax, such as a record tabl
     (-each rows (-lambda ((key)) (unless (assoc key org-smartdiagram-item-keys)
                                    (user-error "smartdiagram: `%s' means nothing to a smartdiagram item; it takes %s" key
                                                (s-join ", " (butlast (mapcar #'car org-smartdiagram-item-keys)))))))
-    (when (plist-get pre :table)
-      (user-error "smartdiagram: a smartdiagram item has no record table; its table is | key | value | rows"))
-    (when (--any (plist-get it :edge) (plist-get pre :notes))
-      (user-error "smartdiagram: a smartdiagram draws no labelled arcs, so a `#+begin_note :edge' has nothing to describe"))
     (cond ((and descriptive (not term))
            (user-error "smartdiagram: each item of a descriptive diagram is `+ TERM :: DESCRIPTION'; not `%s'" (s-trim text)))
           ((and term (not descriptive))
@@ -213,21 +209,38 @@ item's CELL is {{TERM},{DESCRIPTION}}.  Graph-only syntax, such as a record tabl
       (cons (if descriptive (format "{{%s%s},{%s}}" style (org--smartdiagram-label term) cell) (format "{%s}" cell))
             (funcall row "color")))))
 
-(defun org--smartdiagram-prose (raw)
-  "A smartdiagram's RAW body ↦ (ABOVE . BELOW), the Org prose before and after its list; tables, directives,
-and the list itself aside.  \"Intro\\n+ a\\n-----\"  ↦  (\"Intro\\n\" . \"-----\")"
-  (with-temp-buffer
-    (insert raw)
-    (org-mode)
-    (let (above below seen-list)
-      (dolist (el (org--graph-elements (org-element-contents (org-element-parse-buffer))))
-        (pcase (org-element-type el)
-          ((or 'plain-list 'headline) (setq seen-list t))
-          ((or 'table 'keyword) nil)
-          ((and 'special-block (guard (equal (downcase (org-element-property :type el)) "note"))) nil)
-          (_ (let ((text (buffer-substring-no-properties (org-element-property :begin el) (org-element-property :end el))))
-               (if seen-list (push text below) (push text above))))))
-      (cons (s-join "" (nreverse above)) (s-join "" (nreverse below))))))
+(defun org--smartdiagram-prose (element within)
+  "Returns the meaning of ELEMENT as prose about the diagram, as typed; an error, if it's WITHIN an item or heading."
+  (when within
+    (user-error "smartdiagram: an item holds text and notes, yet `%s' holds a %s"
+                (s-trim (if (eq (org-element-type within) 'headline) (org-element-property :raw-value within)
+                          (org-interpret-item-text within)))
+                (s-replace "-" " " (symbol-name (org-element-type element)))))
+  (list :prose (list (buffer-substring-no-properties (org-element-property :begin element)
+                                                     (org-element-property :end element)))))
+
+(org-definterpreter smartdiagram ()
+  "Reads a smartdiagram's body as a graph's, bar what only Graphviz draws; and the Org about its list, which a graph has
+no place for, as its :prose: strings, in order, with `diagram' where each list or heading is."
+  (:inherits graph-scope)
+  ((plain-list headline) (_) (org-interpret-join (list :prose (list 'diagram)) (inherited)))
+  ((paragraph footnote-definition) (element)
+    (if (given :within) (inherited) (org--smartdiagram-prose element nil)))
+  (results (element) (unless (given :within) (org--smartdiagram-prose element nil)))
+  (special-block (block)
+    (if (not (equal "note" (downcase (org-element-property :type block))))
+        (org--smartdiagram-prose block (given :within))
+      (when (plist-get (org--graph-read-note block) :edge)
+        (user-error "smartdiagram: it draws no labelled arcs, so a `#+begin_note :edge' has nothing to describe"))
+      (inherited)))
+  (table (_)
+    (let ((meaning (inherited)))
+      (when (and (given :within) (plist-get meaning :table))
+        (user-error "smartdiagram: a smartdiagram item has no record table; its table is | key | value | rows"))
+      meaning))
+  (("node" "edge") (_)
+    (user-error "smartdiagram: #+node: and #+edge: are Graphviz's; a smartdiagram's settings are its #+graph: rows"))
+  (t (element) (unless (eq (org-element-type element) 'keyword) (org--smartdiagram-prose element (given :within)))))
 
 (defun org--smartdiagram (raw-contents main-arg type)
   "(RAW-CONTENTS, MAIN-ARG, TYPE) ↦ the LaTeX typesetting a `#+begin_smartdiagram MAIN-ARG :type TYPE' block.
@@ -240,7 +253,7 @@ beneath.  The #+graph: rows are \\smartdiagramset's; the items are the diagram's
 #+node: and #+edge: are Graphviz's, so they are errors here; as is any nesting TYPE does not read."
   (let* ((type   (org--smartdiagram-type (or type (user-error "smartdiagram: which diagram? `:type' is one of %s"
                                                                   (s-join ", " (mapcar #'car org-smartdiagram-types))))))
-         (raw    (org--graph-read raw-contents))
+         (raw    (org--graph-read raw-contents 'smartdiagram :any-key t))
          (tables (plist-get raw :name-tables))
          (_      (maphash (lambda (name rows) (unless (gethash name tables) (puthash name rows tables)))
                           (org--graph-buffer-templates)))
@@ -253,9 +266,8 @@ beneath.  The #+graph: rows are \\smartdiagramset's; the items are the diagram's
          (cells  (--map (org--smartdiagram-item it tables (string-prefix-p "descriptive" type)) members))
          (set    (--map (list (car it) (cadr it)) (org--graph-expand-inherit (plist-get raw :graph-rows) tables)))
          (colors (if hub (cdr cells) cells))
-         (prose  (org--smartdiagram-prose raw-contents)))
-    (when (or (plist-get raw :node-rows) (plist-get raw :edge-rows))
-      (user-error "smartdiagram: #+node: and #+edge: are Graphviz's; a smartdiagram's settings are its #+graph: rows"))
+         ;; The body's prose before its list, and that after.
+         (prose  (--map (s-join "" (remq 'diagram it)) (--split-with (not (eq it 'diagram)) (plist-get raw :prose)))))
     (-each (if hub (cdr members) members)
       (lambda (it) (when (plist-get it :children)
                      (user-error "smartdiagram: a %s nests no deeper than %s; `%s' has children" type
@@ -281,7 +293,7 @@ beneath.  The #+graph: rows are \\smartdiagramset's; the items are the diagram's
             (unless (s-blank-str-p main-arg) (format "{\\large %s}\\par\\medskip\n" (org--smartdiagram-label main-arg)))
             (unless (s-blank-str-p (car prose)) (format "%s\\par\\medskip\n" (org--smartdiagram-latex (car prose))))
             "\\usebox\\osbesmartdiagram\\par\n"
-            (unless (s-blank-str-p (cdr prose)) (format "\\medskip\n%s\n" (org--smartdiagram-latex (cdr prose))))
+            (unless (s-blank-str-p (cadr prose)) (format "\\medskip\n%s\n" (org--smartdiagram-latex (cadr prose))))
             "\\end{minipage}}")))
 
 ;;;; The block: a thin facade over #+begin_image latex

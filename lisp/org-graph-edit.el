@@ -24,7 +24,7 @@
 
 (defun org-graph--table-context ()
   "The table at point ↦ what its rows describe, by the directive above it, past any tables between, as
-`org--graph-read-scope' reads it: `graphs' under #+graph:, `edges' under #+edge:, `nodes' under #+node: or a #+name:
+`org--graph-scope-interpreter' reads it: `graphs' under #+graph:, `edges' under #+edge:, `nodes' under #+node: or a #+name:
 template; under an item, `nodes' too, unless its other rows make it a record ---cells, not keys---, then `record';
 or it is a container, as :container: or a | shape | cluster | row says, then `containers', which style its box.
 The row at point does not count, so a key half typed is still a key."

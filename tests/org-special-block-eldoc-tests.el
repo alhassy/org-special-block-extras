@@ -2,6 +2,8 @@
 
 (unless (fboundp 'using)
   (load-file (expand-file-name "~/org-special-block-extras/tests/org-test-utils.el")))
+;; The graph block is opt-in, so we ask for it.
+(load-file (expand-file-name "~/org-special-block-extras/lisp/org-graph-block.el"))
 
 (defun org-test--eldoc-at (text needle)
   "(TEXT, NEEDLE) ↦ (DOC . PLIST) that `org--special-block-eldoc' reports with point on NEEDLE in Org TEXT; else nil."

@@ -19,6 +19,7 @@
 (require 'ert)
 (require 'org)
 (require 'org-element)
+(require 'ox-md) ;; Org does not load it of itself, yet many a test exports to Markdown.
 (require 'cl-lib)
 (require 'dash)
 

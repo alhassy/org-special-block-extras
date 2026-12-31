@@ -103,7 +103,7 @@ See [[qed][the conclusion]]." 'html)))
   - p \\to q
 #+end_tree" 'html)))
     (should (string-search "{\\color{red}q}" out))
-    (should (string-match-p "\\\\class{tooltip osbe-tip-[^}]+}{MP}" out))
+    (should (string-match-p "\\\\class{tooltip osbe-tip-[^}]+}{\\\\text{MP}}" out))
     (should (string-search "modus ponens</p></template>" out))))
 
 (deftest "in maths, margin: is tooltip:, as the margin block is the tooltip block, and a web link leads there"

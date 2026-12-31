@@ -1,0 +1,242 @@
+;;; org-interpret.el --- What each Org construct means to a block, as a table  -*- lexical-binding: t; -*-
+
+;; Copyright (c) 2021 Musa Al-hassy
+
+;; Author: Musa Al-hassy <alhassy@gmail.com>
+;; Version: 26.11.14
+;; Package-Requires: ((s "1.13.1") (dash "2.18.1") (emacs "28.2") (org "9.8"))
+;; Keywords: org, blocks, convenience
+;; URL: https://alhassy.com/org-special-block-extras
+
+;; This program is free software; you can redistribute it and/or modify
+;; it under the terms of the GNU General Public License as published by
+;; the Free Software Foundation, either version 3 of the License, or
+;; (at your option) any later version.
+
+;;; Commentary:
+
+;; A block that reads Org for itself, as a graph's labels and a proof tree do, reinterprets Org's markup.  Here, such an
+;; interpreter is written as what it is: a table, saying what each construct means; e.g.,
+;;
+;;     (org-definterpreter shout (:text)
+;;       "Reads Org as a telegram, its footnotes gathered."
+;;       (plain-text         (s) (list :text (upcase s)))
+;;       (bold               (_) (org-interpret-join '(:text "STOP ") (kids)))
+;;       (footnote-reference (_) (list :notes (list (plist-get (kids) :text)))))
+;;
+;;     (org-interpret 'shout parsed)     ;; “Hi *you*[fn::a pal]”  ⟶  (:text "HI STOP YOU" :notes ("A PAL"))
+;;
+;; Constructs seldom stay put, yet they move in but three ways.  A meaning is a plist, so that each has its place:
+;;
+;; + What stays is text, such as :text above; that of siblings is joined in order.
+;; + What moves up, to whoever asked for the meaning, is a list, such as :notes; those of siblings are appended.
+;; + What moves down, to the constructs within, is what `kids' is given; `given' reads it.
+;;
+;; A directive, #+NAME: ARGS, has a clause by its NAME, a string; and `payload' takes the element right after it, if
+;; it's one that the clause wants; e.g., a #+node: line, and the table beneath it.
+;;
+;; Org should mean much the same in every block; so a table says only where its block differs, and inherits the rest, as
+;; from the interpreter org-outline.
+;;
+;; What must await the whole, such as an arc to a target declared later on, is for whoever asked to finish.
+;;
+;; A block NAME whose `org-defblock' asks for `meaning', after &context, gets its contents as interpreter NAME reads
+;; them.
+;;
+;; The parsing is all Org's, by `org-element'; we only say what its parse means.
+;;
+;;; The blocks so far, and what each makes of Org:
+;;
+;; A table sits beneath the one it inherits, and says only how it differs.  Add yours as you write it.
+;;
+;;   org-element               parses
+;;   └─ org-interpret          folds a table over the parse
+;;      ├─ graph-label         an item's text is a node's label; its links, arcs and URLs; its footnotes, tooltips
+;;      └─ org-outline         drawers fold; comments, footnote definitions, clocks, logbooks, and results are nothing
+;;         ├─ tree             an item is a proof step, “REASON :: CONCLUSION”; its nested items, the premises
+;;         └─ graph-scope      an item or heading is a node; a table, its attributes; a paragraph or #+begin_note, its
+;;            │                note; #+graph:, #+node:, #+edge:, and #+name: take the tables beneath them
+;;            └─ smartdiagram  likewise, sans #+node: and #+edge:; what surrounds the list, results too, is prose
+;;
+;; Full documentation at https://alhassy.com/org-special-block-extras
+
+;;; Code:
+
+(require 'cl-lib)
+(require 'org)
+(require 'org-element)
+
+(defun org-interpret-join (&rest meanings)
+  "Returns MEANINGS as one: under each key, their texts concatenated, their lists appended; a flag, if any sets it.
+  (:text \"a\" :tips (1))  (:text \"b\" :tips (2) :rich t)  ⇒  (:text \"ab\" :tips (1 2) :rich t)"
+  (let (joined)
+    (dolist (meaning meanings joined)
+      (cl-loop for (key new) on meaning by #'cddr
+               for old = (plist-get joined key)
+               when new do (setq joined (plist-put joined key (cond ((null old) new)
+                                                                    ((stringp old) (concat old new))
+                                                                    ((listp old) (append old new))
+                                                                    (t new))))))))
+
+(defun org-interpret-with (meaning &rest changes)
+  "Returns MEANING with the KEY VALUE CHANGES in place of its own; MEANING itself is unchanged.
+  (:text \"a\" :tips (1)), :text \"\"  ⇒  (:text \"\" :tips (1))"
+  (setq meaning (copy-sequence meaning))
+  (cl-loop for (key value) on changes by #'cddr do (setq meaning (plist-put meaning key value)))
+  meaning)
+
+(defun org--interpreter (name)
+  "Returns the function that interpreter NAME is, else an error; e.g., org--tree-interpreter, for tree."
+  (let ((interpreter (intern (format "org--%s-interpreter" name))))
+    (if (fboundp interpreter) interpreter (error "No `org-definterpreter' defines ‘%s’" name))))
+
+(defvar org--interpret-rest nil
+  "While `org-interpret' reads a list of siblings, those after the one being read, for `org--interpret-payload'.")
+
+(defun org--interpret-payload (wanted)
+  "Returns the next sibling of the element being read, which is then not read on its own; or nil, taking none, unless it
+is WANTED: an `org-element' type, or a predicate."
+  (let ((next (car org--interpret-rest)))
+    (when (and next (if (functionp wanted) (funcall wanted next) (eq (org-element-type next) wanted)))
+      (pop org--interpret-rest))))
+
+(defun org-interpret (name data &optional env)
+  "Returns the meaning, by interpreter NAME, of DATA: a parsed Org element or object, a string, or a list of those.
+ENV is a plist of what each construct in DATA is `given'.  Org keeps the spaces after an object apart from it; they are
+shown, after what the object shows."
+  (let ((interpreter (org--interpreter name)))
+    (cond ((null data) nil)
+          ((stringp data) (funcall interpreter data env))
+          ((org-element-type data)
+           (let ((blank (and (memq (org-element-type data) org-element-all-objects)
+                             (org-element-property :post-blank data)))
+                 (meaning (funcall interpreter data env)))
+             (if (memq blank '(nil 0)) meaning
+               (org-interpret-join meaning (cl-loop for key in (get interpreter 'org-shows)
+                                                    append (list key (make-string blank ?\s)))))))
+          (t (let ((org--interpret-rest data) meanings)
+               (while org--interpret-rest (push (org-interpret name (pop org--interpret-rest) env) meanings))
+               (apply #'org-interpret-join (nreverse meanings)))))))
+
+(defun org-interpret-org (name text)
+  "Returns the meaning, by interpreter NAME, of TEXT, an Org document: its headings, lists, paragraphs, and so on.
+A paragraph's own text is not parsed further; `org-interpret-raw' gives it, as within maths, say, a_1 is no subscript."
+  (with-temp-buffer
+    (delay-mode-hooks (org-mode))
+    (insert text)
+    (org-interpret name (org-element-parse-buffer 'element))))
+
+(defun org-interpret-raw (element)
+  "Returns ELEMENT as typed, in the buffer it was parsed in, such as that of `org-interpret-org'."
+  (string-trim (buffer-substring-no-properties (org-element-property :begin element)
+                                               (org-element-property :end element))))
+
+(defun org-interpret-item-text (item &optional end)
+  "Returns a list ITEM's text as typed, in the buffer it was parsed in: from its bullet to END, by default the end of
+its first paragraph; so with its checkbox and its “TERM ::”, if any.  “+ a :: b” gives “ a :: b”."
+  (let ((begin (org-element-property :contents-begin item)) (first (car (org-element-contents item))))
+    (buffer-substring-no-properties
+     (save-excursion (goto-char (org-element-property :begin item))
+                     (skip-chars-forward " \t")
+                     (+ (point) (length (string-trim-right (org-element-property :bullet item)))))
+     (cond (end)
+           ((and (eq (org-element-type first) 'paragraph) (eql (org-element-property :begin first) begin))
+            (org-element-property :contents-end first))
+           (begin)
+           (t (org-element-property :end item))))))
+
+(defun org--interpreter-branches (clause)
+  "Returns the `cond' branches that CLAUSE, of an `org-definterpreter', expands to: one for its directives, if any, and
+one for its types, if any."
+  (pcase-let* ((`(,types (,param . ,more) . ,body) clause)
+               (names (cl-remove-if-not #'stringp (ensure-list types)))
+               (types (if (eq types t) t (cl-remove-if #'stringp (ensure-list types))))
+               (bind  (lambda (value)
+                        (let ((bindings (cl-loop for (var value) in `((,param ,value) (,(car more) org--directive))
+                                                 when (and var (not (string-prefix-p "_" (symbol-name var))))
+                                                 collect (list var value))))
+                          (if bindings `((let ,bindings ,@body)) body)))))
+    (append (and names `(((member org--directive ',(mapcar #'downcase names))
+                          ,@(funcall bind '(org-element-property :value org--object)))))
+            (and types `((,(or (eq types t) `(memq org--type ',types)) ,@(funcall bind 'org--object)))))))
+
+(defun org--interpret-stray (name object)
+  "Signals that interpreter NAME has no clause for OBJECT, a parsed Org element or object, naming its construct."
+  (let ((type (symbol-name (org-element-type object))))
+    (user-error "%s: %s has no meaning here" name
+                (if (equal type "keyword") (format "#+%s:" (downcase (org-element-property :key object)))
+                  (format "a %s" (string-replace "-" " " type))))))
+
+(defmacro org-definterpreter (name shows docstring &rest clauses)
+  "Defines interpreter NAME, whose CLAUSES say what each Org construct means, for `org-interpret' to consult.
+SHOWS lists the keys of a meaning that hold text, such as (:plain :html), if any; DOCSTRING says what NAME is for.
+
+Each clause is (TYPE (OBJECT) BODY…), or ((TYPE…) (OBJECT) BODY…): BODY gives, as a plist, the meaning of an OBJECT of
+that `org-element' TYPE, such as bold; plain-text is a string; results, whatever is beneath a #+RESULTS: line; and t,
+any type sans a clause of its own.  A TYPE that is a string is a directive's name, regardless of case: (\"node\" (ARGS)
+BODY…) reads #+node: ARGS, and a second parameter is the name, for a clause of several.  A clause (:inherits PARENT),
+an interpreter, has it read whatever NAME has no clause for; what neither mentions is for NAME's t, else PARENT's, else
+an error, rather than lost in silence.  Within BODY,
+
++ (kids) is the joined meaning of what OBJECT holds, read only if asked; (kids :KEY VALUE …) also hands it down each
+  KEY;
++ (interpret DATA :KEY VALUE …) is likewise the meaning of DATA, when that's not all that OBJECT holds;
++ (inherited) is what PARENT means by OBJECT, whose `kids' are still read by NAME;
++ (given :KEY) is what was so handed down, from any construct about OBJECT; else nil; and
++ (payload WANTED) takes, and returns, the element right after OBJECT, if of that type, or satisfying that predicate;
+  else nil.  What is taken is read no more; ask again for the one after it.
+
+  (org-definterpreter outline (:text)
+    \"Reads nested lists as numbered depths, and #+rows: as how many rows its table has.\"
+    (:inherits org-outline)
+    (plain-list (_) (kids))
+    (\"rows\" (title) (list :text (format \"%s: %d \" title (length (org-element-contents (payload 'table))))))
+    (paragraph (p) (list :text (org-interpret-raw p)))
+    (item (_) (let ((depth (1+ (or (given :depth) 0))))
+                (org-interpret-join (list :text (format \"%s \" depth)) (kids :depth depth)))))
+
+  (org-interpret-org 'outline \"#+rows: Teas\\n| green |\\n+ a\\n  + b\")  ⇒  (:text \"Teas: 1 1 a2 b\")"
+  (declare (indent defun) (doc-string 3))
+  (let* ((interpreter (intern (format "org--%s-interpreter" name)))
+         (parent      (cadr (assq :inherits clauses)))
+         (clauses     (cl-remove :inherits clauses :key #'car))
+         (otherwise   (assq t clauses)))
+    `(progn
+       ;; SELF is the interpreter that inherits this one, if any, and OTHERWISE its t clause.
+       (defun ,interpreter (org--object org--env &optional org--self org--otherwise)
+         ,docstring
+         (let* ((org--self      (or org--self ',name))
+                (org--type      (if (org-element-property :results org--object) 'results
+                                  (org-element-type org--object)))
+                (org--directive (and (eq org--type 'keyword) (downcase (org-element-property :key org--object)))))
+           (ignore org--directive)
+           (cl-labels ((interpret (data &rest down) (org-interpret org--self data (append down org--env)))
+                       (kids (&rest down) (apply #'interpret (org-element-contents org--object) down))
+                       (given (key) (plist-get org--env key))
+                       (payload (wanted) (org--interpret-payload wanted))
+                       (inherited () ,(if parent `(funcall (org--interpreter ',parent) org--object org--env
+                                                           org--self org--otherwise)
+                                        '(if org--otherwise (funcall org--otherwise)
+                                           (org--interpret-stray org--self org--object)))))
+             (ignore #'interpret #'kids #'given #'payload #'inherited)
+             ,@(when otherwise
+                 `((unless org--otherwise
+                     ;; Within it, `inherited' is the parent's own t.
+                     (setq org--otherwise (lambda () (setq org--otherwise nil)
+                                            ,@(cdar (org--interpreter-branches otherwise)))))))
+             (cond ,@(mapcan #'org--interpreter-branches (remq otherwise clauses))
+                   (t (inherited))))))
+       (put ',interpreter 'org-shows ',shows)
+       ',name)))
+
+;; What every block that reads Org's elements may take for granted.
+(org-definterpreter org-outline ()
+  "Reads a drawer as what it holds, for it's there to fold; and, as nothing, a comment, the definition of a footnote,
+wherever it sits, what C-c C-c put beneath a #+RESULTS: line, and Org's records of time: a CLOCK: line, a CLOSED:,
+DEADLINE:, or SCHEDULED: one, and a :LOGBOOK:, which Org's own export likewise leaves out."
+  ((org-data section) (_) (kids))
+  (drawer (drawer) (unless (string-equal-ignore-case "LOGBOOK" (org-element-property :drawer-name drawer)) (kids)))
+  ((comment comment-block footnote-definition results clock planning) (_) nil))
+
+(provide 'org-interpret)
+;;; org-interpret.el ends here

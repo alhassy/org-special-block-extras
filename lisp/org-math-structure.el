@@ -100,12 +100,30 @@ Its brackets delimit it, so maths may follow it, as a nested calculation's \\] d
   "A character that is maths, not text: Greek, letterlike, an arrow, an operator, a technical or maths symbol, or a
 maths alphanumeric, such as ⊑ or 𝒩; a LaTeX text font has none of these.")
 
+(defconst org--math-in-text-re
+  (concat "\\(?:\\\\[[:alpha:]]+\\(?:{[^{}]*}\\)*\\|[_^]\\(?:{[^{}]*}\\|[^{}]\\)\\|" org--math-symbol-re "\\)+")
+  "Maths that text lacks: \\commands, sub- and superscripts, and symbols such as ⊑, a run of them.")
+
 (defun org--math-tag-text (name)
   "NAME ↦ NAME as text, for a tag, its maths within $…$, which text lacks: a \\command, a sub- or superscript, or a
 symbol such as ⊑; e.g., “Distributivity of \\meet” ↦ “Distributivity of $\\meet$”.  MathJax too reads $…$ in text."
-  (replace-regexp-in-string
-   (concat "\\(?:\\\\[[:alpha:]]+\\(?:{[^{}]*}\\)*\\|[_^]\\(?:{[^{}]*}\\|[^{}]\\)\\|" org--math-symbol-re "\\)+")
-   (lambda (maths) (format "$%s$" maths)) name t t))
+  (replace-regexp-in-string org--math-in-text-re (lambda (maths) (format "$%s$" maths)) name t t))
+
+(defun org--math-text-maths (math)
+  "Returns MATH whose each \\text{…} reads as `org--math-tag-text' has a tag: its \\commands, scripts, and symbols are
+maths therein, unless within $…$ already; e.g., “\\text{∧-intro of a_1}” gives “\\text{$∧$-intro of a$_1$}”."
+  (with-temp-buffer
+    (insert math)
+    (goto-char (point-min))
+    (while (re-search-forward org--math-in-text-re nil t)
+      (let ((start (match-beginning 0)) (end (match-end 0)))
+        (if (or (eq (char-before start) ?\\) (not (save-excursion (org--math-text-p start))))
+            ;; What we matched may be the \\text{…} itself, so we look within it.
+            (goto-char (1+ start))
+          (goto-char end)
+          (insert "$")
+          (save-excursion (goto-char start) (insert "$")))))
+    (buffer-string)))
 
 (defun org--math-label (name)
   "NAME ↦ a label for it, which LaTeX's and MathJax's links alike take: each \\command as its name, and each character
