@@ -382,6 +382,8 @@ A doc buffer, for a completion popup's documentation pane, holds the block's sig
     ;; #+NAME: amid the file's opening keywords is a NAME block around the file, ere an element may claim it.
     (org-export-before-processing-functions org--file-blocks-read -50)
     (org-export-filter-body-functions org--file-blocks-wrap)
+    ;; After the rewrite, so that the #+columnbreak: lines left are the file's own.
+    (org-export-before-parsing-functions org--file-column-breaks 10)
     ;; #+NAME: atop one element is a NAME block around it, first of all: every later pass sees the block alone.
     (org-export-before-processing-functions org--rewrite-block-keywords -40 -75)
     ;; [[NAME]] cites a math block's tag NAME: while the tags are still to be read, ere the blocks are rewritten.

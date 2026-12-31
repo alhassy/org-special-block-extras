@@ -45,6 +45,7 @@
 (require 'org-block-export)
 (require 'org-defblock-tag)
 (require 'org-demo)
+(require 'org-parallel-block)
 
 (defvar-local org--file-blocks nil
   "The lines, such as \"red\" or \"details Hint\", of the blocks around the whole file this buffer exports, the
@@ -111,6 +112,17 @@ Those that draw the file, `org--file-data-blocks', do so now: all beneath the ke
             (org--section-as-block name (concat " " args) backend (point-max))))
         (setq org--file-blocks (nreverse org--file-blocks))
         (set-marker end nil)))))
+
+(defun org--file-column-breaks (backend)
+  "Makes each #+columnbreak: a LaTeX one, if BACKEND is LaTeX's and a `parallel' block goes around the whole file.
+Run once the blocks within the file are rewritten, so the breaks left are the file's; that block sees but a mark."
+  (when (and (eq (org--base-backend backend) 'latex)
+             (--any? (string-match-p "\\`parallel\\(?: \\|\\'\\)" (downcase it)) org--file-blocks))
+    (goto-char (point-min))
+    (let ((case-fold-search t))
+      (while (re-search-forward org--parallel-column-break-re nil t)
+        (when (save-match-data (eq (org-element-type (org-element-at-point (match-beginning 0))) 'keyword))
+          (replace-match "#+latex: \\columnbreak" t t))))))
 
 (defun org--file-blocks-breakable (latex)
   "Returns the LATEX of a block about `org--file-blocks-mark', such that it may break across pages, as a file's must:

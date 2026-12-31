@@ -61,6 +61,17 @@
 
 ;;; The export
 
+(deftest "a file within #+parallel: breaks its columns at its own #+columnbreak: lines, in LaTeX; not at quoted ones" [file-blocks]
+  (let ((text "\n\n* A\na\n#+columnbreak:\n* B\n#+begin_example\n#+columnbreak:\n#+end_example\n#+begin_parallel 3\nx\n#+columnbreak:\ny\n#+end_parallel"))
+    (dolist (block '("#+parallel:" "#+PARALLEL: 2 :bar t" "#+red:\n#+parallel: 30% 70%"))
+      (let ((latex (org-file-test--export (concat block text) 'latex)))
+        (should (org-file-test--in-order-p latex "\\begin{multicols}" "\\section*{A}" "\\columnbreak" "\\section*{B}" "\\begin{verbatim}\n#+columnbreak:"
+                                           "\\begin{multicols}{3}" "x" "\\columnbreak" "y" "\\end{multicols}" "\\end{multicols}"))
+        (should (= 2 (s-count-matches "\\\\columnbreak" latex)))))
+    ;; Sans a file-wide parallel, only the inner block's break is left; and soft columns in HTML ignore breaks.
+    (should (= 1 (s-count-matches "\\\\columnbreak" (org-file-test--export (concat "#+red:" text) 'latex))))
+    (should-not (string-search "\\columnbreak" (org-file-test--export (concat "#+parallel: 2" text) 'html)))))
+
 (deftest "a file's blocks go around all beneath its title, headings and links intact; not around the title" [file-blocks]
   (org-file-test--with-blocks
    (let* ((text "#+memo: Hi :color red\n#+details: Hint\n\nSee [[#b][B]].\n\n* A\na\n* B\n:PROPERTIES:\n:CUSTOM_ID: b\n:END:\nb")
