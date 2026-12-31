@@ -160,5 +160,25 @@ many tables follow it."
 (deftest "the spaces after an object are kept beside its siblings' text, though it has none itself" [interpret]
   (should (equal (org-interpret-test--shout "tea[fn::hot]  and ~x~") '(:text "TEA  AND x" :notes ("HOT")))))
 
+(deftest "a stray construct's error shows its text, whom its interpreter inherits, and the clause to write" [interpret]
+  (eval '(org-definterpreter osbe-test-heir2 () "Outline." (:inherits org-outline)) t)
+  (eval '(org-definterpreter osbe-test-heir () "Heir." (:inherits osbe-test-shout) (link (_) nil)) t)
+  (let ((err (lambda (name text types)
+               (cadr (should-error (org-interpret name (org-element-parse-secondary-string text types)) :type 'user-error)))))
+    (should (equal (funcall err 'osbe-test-shout "a _so_ b" '(underline))
+                   "osbe-test-shout: an underline has no meaning here, as in “_so_”; add a clause (underline (_) …)"))
+    (should (equal (funcall err 'osbe-test-heir "=x=" '(verbatim))
+                   (concat "osbe-test-heir: a verbatim has no meaning here, as in “=x=”, nor in osbe-test-shout, which it "
+                           "inherits; add a clause (verbatim (_) …)")))
+    ;; Long text is cut short, and a % in it is no format directive.
+    (should (string-match-p "“_100%s x+…”;" (funcall err 'osbe-test-shout (format "_100%%s %s_" (make-string 90 ?x)) '(underline)))))
+  (should (string-search "#+due: has no meaning here, as in “#+due: Monday”"
+                         (cadr (should-error (org-interpret-org 'osbe-test-heir2 "#+due: Monday"))))))
+
+(deftest "org-interpreter-clauses lists who says what, an heir's own word hiding its parent's" [interpret]
+  (should (equal (org-interpreter-clauses 'osbe-test-grandchild)
+                 '((osbe-test-grandchild bold plain-text) (osbe-test-child t italic)
+                   (osbe-test-shout code footnote-reference)))))
+
 (provide 'org-interpret-tests)
 ;;; org-interpret-tests.el ends here

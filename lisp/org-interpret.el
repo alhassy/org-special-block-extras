@@ -97,6 +97,21 @@
   (let ((interpreter (intern (format "org--%s-interpreter" name))))
     (if (fboundp interpreter) interpreter (error "No `org-definterpreter' defines ‘%s’" name))))
 
+(defun org--interpreter-line (name)
+  "Returns interpreter NAME, then the one it inherits, and so on, eldest last; e.g., (smartdiagram graph-scope org-outline)."
+  (cl-loop for it = name then (get (org--interpreter it) 'org-inherits) while it collect it))
+
+(defun org-interpreter-clauses (name)
+  "Returns who says what each Org construct means to interpreter NAME: a list of (INTERPRETER TYPE…), NAME's own first,
+then those it inherits, bar what an heir says for itself.  Look here for a parent's habit that NAME ought not have.
+  (org-interpreter-clauses \='tree)  ⇒  ((tree plain-list item t) (org-outline org-data section drawer comment …))"
+  (let (seen)
+    (cl-loop for it in (org--interpreter-line name)
+             for types = (cl-set-difference (get (org--interpreter it) 'org-types) seen :test #'equal)
+             do (setq seen (append types seen))
+             collect (cons it (cl-remove-if-not (lambda (type) (member type types))
+                                                (get (org--interpreter it) 'org-types))))))
+
 (defvar org--interpret-rest nil
   "While `org-interpret' reads a list of siblings, those after the one being read, for `org--interpret-payload'.")
 
@@ -115,8 +130,7 @@ ARGS are the keyword arguments NAME takes, as its `org-definterpreter' declares.
 (defun org--interpret-check-args (name args)
   "Returns ARGS, a plist, if interpreter NAME, or one it inherits, takes each of its keywords; else it's an error."
   (when args
-    (let ((known (cl-loop for it = name then (get (org--interpreter it) 'org-inherits) while it
-                          append (get (org--interpreter it) 'org-keywords))))
+    (let ((known (cl-loop for it in (org--interpreter-line name) append (get (org--interpreter it) 'org-keywords))))
       (cl-loop for (key) on args by #'cddr
                unless (memq key known) do (error "%s: keyword argument %s not one of %s" name key known))))
   args)
@@ -214,11 +228,22 @@ one for its types, if any."
             (and types `((,(or (eq types t) `(memq org--type ',types)) ,@(funcall bind 'org--object)))))))
 
 (defun org--interpret-stray (name object)
-  "Signals that interpreter NAME has no clause for OBJECT, a parsed Org element or object, naming its construct."
-  (let ((type (symbol-name (org-element-type object))))
-    (user-error "%s: %s has no meaning here" name
-                (if (equal type "keyword") (format "#+%s:" (downcase (org-element-property :key object)))
-                  (format "a %s" (string-replace "-" " " type))))))
+  "Signals that interpreter NAME has no clause for OBJECT, a parsed Org element or object: with its text, whom NAME
+inherits, who have none either, and the clause to write; e.g.,
+  github: an underline has no meaning here, as in “_so_”, nor in slack, which it inherits; add a clause (underline (_) …)"
+  (let* ((type      (symbol-name (org-element-type object)))
+         (directive (and (equal type "keyword") (downcase (org-element-property :key object))))
+         (text      (string-trim (or (ignore-errors (org-element-interpret-data object)) "")))
+         (line      (car (split-string text "\n")))
+         (parents   (cdr (org--interpreter-line name))))
+    (user-error "%s: %s has no meaning here%s%s; add a clause %s" name
+                (if directive (format "#+%s:" directive)
+                  (format "%s %s" (if (string-match-p "\\`[aeiou]" type) "an" "a") (string-replace "-" " " type)))
+                (if (string-empty-p text) ""
+                  (format ", as in “%s”" (if (equal line text) (truncate-string-to-width line 60 nil nil "…")
+                                          (concat (truncate-string-to-width line 59 nil nil "") "…"))))
+                (if parents (format ", nor in %s, which it inherits" (mapconcat #'symbol-name parents " or ")) "")
+                (if directive (format "(\"%s\" (args) …)" directive) (format "(%s (_) …)" type)))))
 
 (defmacro org-definterpreter (name arglist docstring &rest clauses)
   "Defines interpreter NAME, whose CLAUSES say what each Org construct means, for `org-interpret' to consult.
@@ -232,7 +257,7 @@ that `org-element' TYPE, such as bold; plain-text is a string; results, whatever
 any type sans a clause of its own.  A TYPE that is a string is a directive's name, regardless of case: (\"node\" (ARGS)
 BODY…) reads #+node: ARGS, and a second parameter is the name, for a clause of several.  A clause (:inherits PARENT),
 an interpreter, has it read whatever NAME has no clause for; what neither mentions is for NAME's t, else PARENT's, else
-an error, rather than lost in silence.  Within BODY,
+an error, rather than lost in silence.  `org-interpreter-clauses' lists who, of all those, says what.  Within BODY,
 
 + (kids) is the joined meaning of what OBJECT holds, read only if asked; (kids :KEY VALUE …) reads it with those keyword
   arguments, and any that OBJECT itself got;
@@ -297,6 +322,7 @@ an error, rather than lost in silence.  Within BODY,
                      (t (inherited)))))))
        (put ',interpreter 'org-keywords ',keywords)
        (put ',interpreter 'org-inherits ',parent)
+       (put ',interpreter 'org-types ',(cl-loop for (types) in clauses append (ensure-list types)))
        ',name)))
 
 ;; What every block that reads Org's elements may take for granted.
