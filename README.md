@@ -128,6 +128,18 @@ Mind the gap.
 Likewise, `* Hint :details:` folds a section away, and a [`:graph:` section](graphs-README.org#sections-are-graphs-the-graph-tag)
 draws its subheadings as nodes.
 
+And a whole file, headings and all: a block's name amid the file's opening keywords, a blank line beneath them, goes
+around everything below the title. `#+red: nil` turns one off.
+```org
+#+title: Lisp or Haskell?
+#+parallel: 2 :bar t
+
+* Lisp
+Code is data.
+* Haskell
+Types are propositions.
+```
+
 ## 🔗 Ready-to-Use Custom Links
 
 | Link                   | Purpose                                                                                      |

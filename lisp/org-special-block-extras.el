@@ -107,6 +107,7 @@
 (require 'org-quote-block)
 (require 'org-solution-block)
 (require 'org-demo)
+(require 'org-file-blocks)
 (require 'org-display-switches)
 (require 'org-image-block)
 (require 'org-showcase-block)
@@ -378,6 +379,9 @@ A doc buffer, for a completion popup's documentation pane, holds the block's sig
 (defconst org--mode-hooks
   '(;; https://orgmode.org/manual/Advanced-Export-Configuration.html
     (org-export-before-parsing-functions org--rewrite-special-blocks-by-handlers)
+    ;; #+NAME: amid the file's opening keywords is a NAME block around the file, ere an element may claim it.
+    (org-export-before-processing-functions org--file-blocks-read -50)
+    (org-export-filter-body-functions org--file-blocks-wrap)
     ;; #+NAME: atop one element is a NAME block around it, first of all: every later pass sees the block alone.
     (org-export-before-processing-functions org--rewrite-block-keywords -40 -75)
     ;; [[NAME]] cites a math block's tag NAME: while the tags are still to be read, ere the blocks are rewritten.
@@ -486,7 +490,8 @@ on its #+begin_NAME or #+end_NAME, as on the link, C-h shows its docs and C-n/C-
 C-c ' edits any special block's contents in an Org buffer, or one of its `:edit-indirect-mode';
 C-c C-v C-d splits any special block in two at point; C-c C-v C-j inserts one of its arguments;
 a heading tagged :red:, or :details_Hint:, exports as that block around its text;
-and #+details: Hint, atop one element ---a paragraph, a list, a src block---, exports as that block around it.
+and #+details: Hint, atop one element ---a paragraph, a list, a src block---, exports as that block around it; amid the
+keywords that open a file, a blank line beneath them, as that block around the whole file.
 
 Emphasis may hug curly quotes, “~x~”, as it may Org's own quotes; and in HTML, a --- right before markup is a dash.
 A \\\\ in a document's title is a line break, and a browser's tab shows the title sans markup.

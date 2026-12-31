@@ -3521,6 +3521,7 @@ block ---an Org list, colored by ~#+name:~ tables folded in its ~:TEMPLATES:~ dr
     + Every block, as a link [fn::=red:𝒳=, =[[box:Title][…]]=, and the like: a block's one-line form.] :glance_read:
     + [[#make-your-own-blocks][Every block, as a tag]] [fn::=* Hint :details:= folds its section away; a =:graph:= section draws its subheadings as nodes.] :glance_read:
     + [[#make-your-own-blocks][Every block, as a keyword]] [fn::=#+details: Hint= atop a paragraph, list, or src block folds that one element away; no =#+end_details= needed.] :glance_read:
+    + [[#file-blocks][Every block, around the whole file]] [fn::=#+parallel: 2 :bar t= amid the keywords opening a file, a blank line beneath them, sets the file in two columns.] :glance_read:
   + Switches on any block :glance_act:
     + [[#switches-for-every-block][:when · :noexport]] [fn::Export a block only for some backends, or never.] :glance_act:
     + [[#switches-for-every-block][:let · :ignore]] [fn::Substitute variables beforehand; or drop the block's behaviour, keeping its text.] :glance_act:
@@ -7012,8 +7013,8 @@ sort [3, 1, 2]
 sort [3, 1, 2]
 #+end_src
   #+end_example
-  For more than one element, write the block in full. A keyword atop a blank line or a
-  heading, or one naming no block of ours, stays a plain Org keyword; whereas a block named
+  For more than one element, write the block in full; for the whole file, see [[#file-blocks][below]]. Elsewhere, a
+  keyword atop a blank line or a heading, or one naming no block of ours, stays a plain Org keyword; whereas a block named
   after one of Org's own keywords ---say, an ~(org-defblock results …)~--- claims that keyword,
   just as an ~(org-defblock verse …)~ claims =#+begin_verse=. The keyword is an export-time
   abbreviation: in the buffer, it gets none of a block's fontification, =C-c '=, or
@@ -7089,6 +7090,42 @@ sort [3, 1, 2]
   gives a default. Besides =:export=, the
   keys =:face=, =:help-echo=, =:follow=, =:keymap=, =:display= and =:let= customise the link
   within Emacs; =C-h o org-deflink= has the details.
+
+** The whole file as a block: =#+parallel: 2 :bar t=
+  :PROPERTIES:
+  :CUSTOM_ID: file-blocks
+  :END:
+
+  A block acts on some text, a tag on a section, a keyword on the element beneath it. A file
+  is an Org tree too ---its =#+title:= is the heading, and all else its contents--- so a block may act on it: by a
+  keyword amid those that open the file, with a blank line beneath them.
+  #+begin_src org :tangle no
+,#+title: Lisp or Haskell?
+,#+author: Musa Al-hassy
+,#+parallel: 2 :bar t
+
+,* Lisp
+Code is data.
+
+,* Haskell
+Types are propositions.
+  #+end_src
+  So the whole file, below its title, is in two columns with a bar between them. Its headings, links, and table of
+  contents are as ever, though no =#+begin_parallel= could hold a heading.
+
+  - *Arguments* are as on a =#+begin_parallel= line, or a src block's: =:key value= pairs, switches such as =:boxed=
+    included.
+  - *On, and off:* =#+red: t= is =#+red:=; and =#+red: nil= is as though we never wrote it, so a look may be
+    turned off without losing it. This holds of a keyword atop one element too.
+  - *Several* nest, the first outermost: =#+red: t= above =#+details: Hint= is a red file, folded beneath /Hint/.
+  - *A blank line is the difference:* =#+red:= right atop a paragraph is of that paragraph alone.
+  - =#+graph:= and =#+smartdiagram:= draw the file: each heading is a node, as with their [[#graphs][tags]].
+  - In a PDF, a file's box, highlight, or columns continue from page to page.
+  - A block that reads its text as other than prose, or is but a note's, cannot hold a file, and says so: =math=,
+    =tree=, =image=, =margin=, and the like.
+
+  Why not =#+tags: red details=? Org has it already, for the tags that =C-c C-q= offers; and =#+filetags:= says what
+  a file is about, so an article on =math= would become a [[#math][maths block]].
 
 ** Tags are functions of Org sections: =org-deftag=
   :PROPERTIES:

@@ -404,7 +404,10 @@ KWDS may also carry options, which are not arguments:
 + `:keyword nil' declines the keyword form: otherwise #+NAME: ARGS, atop one
   element ---a paragraph, a list, a table, a src block, another block---
   exports as a NAME block around it, as #+begin_NAME ARGS would.  A blank
-  line, or a heading, beneath it leaves it a plain keyword.  It defaults to
+  line, or a heading, beneath it leaves it a plain keyword; save amid the keywords
+  that open a file, where it is a NAME block around the whole file: see
+  `org--file-blocks-read'.  #+NAME: t is #+NAME:, and #+NAME: nil is as though
+  unwritten.  The keyword form defaults to
   `org-defblock-links-and-tags' too; `graph' declines it, since its own
   contents use #+graph: lines.  See `org--rewrite-block-keywords'.
 + `:edit-indirect-mode MODE' makes C-c \=' edit the block in MODE.

@@ -151,6 +151,11 @@ is no keyword of its own ---say, text within a src block--- or when a blank line
   (--keep (and (get (intern (format "org--%s-block" it)) 'org-defblock-keyword) (format "%s" it))
           org--supported-blocks))
 
+(defun org--block-keyword-args (args)
+  "Returns the #+begin_NAME arguments that a #+NAME: keyword's ARGS denote: for t, none, \"\"; for nil, as though the
+keyword were not there, nil; else ARGS.  A block so titled is written in full, or quotes it: #+box: \"nil\"."
+  (pcase args ("t" "") ("nil" nil) (_ args)))
+
 (defun org--rewrite-block-keywords (&rest _)
   "Rewrites each #+NAME: line of a block NAME, and the one element beneath it, as a NAME block around that element:
 
@@ -161,7 +166,8 @@ is no keyword of its own ---say, text within a src block--- or when a blank line
 The element is whatever Org parses as one: a paragraph, a whole list, a table, a src block with its #+name:, or a
 block, even one written #+OTHER: in turn; hence we rewrite from the bottom up, so an inner keyword is a block by the
 time the one above it looks.  A #+NAME: of no block of ours, or followed by a blank line or a heading, stays a
-keyword; one a block overrides, such as #+results:, is the block's.  Blocks decline the form by `:keyword nil'."
+keyword; one a block overrides, such as #+results:, is the block's.  #+NAME: t is #+NAME:, and #+NAME: nil is axed,
+as though never written; see `org--block-keyword-args'.  Blocks decline the form by `:keyword nil'."
   (-when-let (names (org--keyword-blocks))
     (let ((case-fold-search t)
           (keyword-re (format "^\\([ \t]*\\)#\\+\\(%s\\):[ \t]*\\(.*?\\)[ \t]*$" (regexp-opt names))))
@@ -170,12 +176,13 @@ keyword; one a block overrides, such as #+results:, is the block's.  Blocks decl
         (let ((bol (match-beginning 0)) (eol (match-end 0))
               (indent (match-string 1)) (name (match-string 2)) (args (match-string 3)))
           (-when-let (end (save-excursion (org--block-keyword-body-end bol)))
-            ;; The end first, so BOL and EOL stay where they are.
-            (goto-char end)
-            (insert "\n" indent "#+end_" name)
-            (goto-char bol)
-            (delete-region bol eol)
-            (insert indent "#+begin_" name (if (string-empty-p args) "" (concat " " args))))
+            (if (not (setq args (org--block-keyword-args args))) (delete-region bol (1+ eol))
+              ;; The end first, so BOL and EOL stay where they are.
+              (goto-char end)
+              (insert "\n" indent "#+end_" name)
+              (goto-char bol)
+              (delete-region bol eol)
+              (insert indent "#+begin_" name (if (string-empty-p args) "" (concat " " args)))))
           (goto-char bol))))))
 
 ;;;; LaTeX packages, loaded as needed

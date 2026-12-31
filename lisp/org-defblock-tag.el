@@ -102,12 +102,12 @@ Point ends after the result."
     (goto-char end)
     (set-marker end nil)))
 
-(defun org--section-as-block (name header backend)
+(defun org--section-as-block (name header backend &optional end)
   "From the start of a section's text, replace its text and subsections by what NAME's handler makes of them, as
 though a NAME block of HEADER held them; for BACKEND.  No block holds a heading, so none is written: the handler reads
-the subtree as its contents.  Point ends after the result."
+the subtree as its contents, or all up to END, if given.  Point ends after the result."
   (-let* ((start (point))
-          (end   (save-excursion (org-end-of-subtree t t) (skip-chars-backward " \t\n") (point)))
+          (end   (save-excursion (if end (goto-char end) (org-end-of-subtree t t)) (skip-chars-backward " \t\n") (point)))
           (end   (max start end))
           ((positional kwdargs) (--split-with (not (keywordp it)) (org--read-header header))))
     (org-eval-replace-block (make-org-special-block
