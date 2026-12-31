@@ -49,6 +49,19 @@
   (dolist (operator '("+\\!+" "+\\!\\!+" "=\\!=" "/\\,/"))
     (should (equal (org--math-markup (format "(A, %s, *e*)" operator) 'latex) (format "(A, %s, \\boldsymbol{e})" operator)))))
 
+(deftest "in maths, a space typed between =words= or ~code~ and a term is kept; operators and commands have their own" [math markup]
+  (pcase-dolist (`(,typed . ,latex) '(("x =eval e= y"             . "x\\ \\text{eval e}\\ y")
+                                      ("~AST~ τ"                  . "\\texttt{AST}\\ τ")
+                                      ("f(x) ~is~ =an= (y)"       . "f(x)\\ \\texttt{is}\\ \\text{an}\\ (y)")
+                                      ("x_{1} =is= x"             . "x_{1}\\ \\text{is}\\ x")
+                                      ("~e~ : τ"                  . "\\texttt{e} : τ")
+                                      ("a + ~e~ = b"              . "a + \\texttt{e} = b")
+                                      ("(~e~)"                    . "(\\texttt{e})")
+                                      ("1 & =if= x \\\\ =so= y"   . "1 & \\text{if}\\ x \\\\ \\text{so}\\ y")
+                                      ("\\quad =if= x"            . "\\quad \\text{if}\\ x")
+                                      ("\\begin{cases} =if= x"    . "\\begin{cases} \\text{if}\\ x")))
+    (should (equal latex (org--math-markup typed 'latex)))))
+
 (deftest "in maths, =words= are prose, as \\\\text{…} is, and ~code~ keeps its spaces; in a hint's prose, =words= are as is"
   (should (equal (org--math-markup "=heard l= ≠ ~heard m~" 'latex) "\\text{heard l} ≠ \\texttt{heard m}"))
   (should (equal (org--math-markup "\\text{by =the= ~heard x~}" 'latex) "\\text{by the $\\texttt{heard x}$}")))
@@ -1302,7 +1315,7 @@ a + b
   (should (memq 'font-lock-keyword-face (ensure-list (get-text-property (1- (point)) 'face)))))
 
 (deftest "~code~ in maths shows as typed, each character that TeX reserves escaped; its markup, honoured" [math]
-  (should (equal (org--math-markup "x ~a_{b}~" 'latex) "x \\texttt{a$\\_$\\{b\\}}"))
+  (should (equal (org--math-markup "x ~a_{b}~" 'latex) "x\\ \\texttt{a$\\_$\\{b\\}}"))
   (should (equal (org--math-markup "\\text{by ~a_1 & 5%~}" 'html) "\\text{by $\\texttt{a$\\_$1 $\\&$ 5$\\%$}$}"))
   (should (equal (org--math-markup "~f red:{two *b*}~" 'html)
                  "\\texttt{f ${\\color{red}\\text{two $\\textbf{b}$}}$}")))

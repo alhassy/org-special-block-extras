@@ -478,6 +478,22 @@ E.g., after “by $x$”, that is x; and after “the law”, \\text{law}."
           "\\(?:[-[:space:].,:!?;'\")}^_\\[$]\\|$\\)")
   "Text within maths: a \\text{…}, up to its {; else group 1 is ~code~ or =words=, 2 its marker, and 3 what it holds.")
 
+(defun org--math-keep-spaces (from to)
+  "Writes the space we typed between the ~code~ or =words= at FROM to TO and a term beside it as LaTeX's “\\ ”.
+E.g., $f =of= x$ reads “f of x”, not “fofx”; whereas an operator, command, or & beside it has spacing of its own."
+  (let ((term "[[:alnum:])}'′]") (to (copy-marker to)))
+    (goto-char to)
+    (when (looking-at "\\([ \t]+\\)[[:alnum:](]")
+      (replace-match "\\ " t t nil 1))
+    (goto-char from)
+    (skip-chars-backward " \t")
+    (when (and (< (point) from)
+               (looking-back term (max (point-min) (1- (point))))
+               ;; “\quad =if=” and “\begin{cases} =if=” end in commands, not terms.
+               (not (looking-back "\\\\\\(?:[[:alpha:]]+\\|\\(?:begin\\|end\\|color\\){[^{}]*}\\)" (line-beginning-position))))
+      (delete-region (point) from)
+      (insert "\\ "))))
+
 (defun org--math-texts (origin)
   "Sets aside the buffer's text, a \\text{…}, ~code~, and =words=, ere we read the maths about it; and hovers the tips of
 its footnotes, by `org--math-footnote', all in the order they are written, as LaTeX numbers its margin notes.
@@ -503,7 +519,8 @@ Returns the texts, as LaTeX, whose Nth awaits `org--math-texts-back' at \\osbete
                              (concat (substring raw 0 open) (org--math-text (substring raw open -1) origin) "}"))))
                   texts)
             (goto-char from)
-            (insert (format "\\osbetext{%d}" (1- (length texts))))))
+            (insert (format "\\osbetext{%d}" (1- (length texts))))
+            (when marker (save-excursion (org--math-keep-spaces from (point))))))
          (t (goto-char start) (org--math-footnote origin)))))
     (vconcat (nreverse texts))))
 
