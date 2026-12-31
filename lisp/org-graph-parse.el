@@ -543,8 +543,8 @@ TAGS), that its links draw; its :urls and :images; and its :footnotes and :tips,
       (org--graph-show "")))
   (target         (o) (list :targets (list (org-element-property :value o))))
   (radio-target   (o) (org-interpret-join (list :targets (list (org-element-property :value o))) (kids)))
-  (footnote-reference (o)
-    (org-interpret-join (list :footnotes (list o)) (org-interpret-with (kids) :plain "" :html "" :rich nil)))
+  ;; Its links are its tooltip's to follow, so they're neither the node's URL nor its arcs.
+  (footnote-reference (o) (list :footnotes (list o)))
   (link (o)
     (let ((path (org-element-property :path o)) (meaning (org--graph-link-meaning o))
           ;; What it holds, yet showing SHOWN instead.

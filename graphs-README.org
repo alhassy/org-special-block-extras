@@ -2037,8 +2037,8 @@ of plain-text nodes. Comparing the two is demonstrative of what each feature sav
 
 A genealogy of the prophetic lineage (Adam → Noah → Ibrahim → … → Muhammad ﷺ) and the family of Imam
 Hussain ibn Ali at Karbala: his wives, his children, and the antagonists (Muawiya, Yazid, Ibn Ziyad, Shimr).
-It is our biggest graph, a hundred nodes, and it lives in its own article: [[https://alhassy.com/karbala][alhassy.com/karbala]].
-It is demonstrative of most of this README at once: a ~:SETTINGS:~ drawer, ~:container:~ items with scoped
+It is our biggest graph, a hundred nodes, and it lives in its own article: [[https://alhassy.com/islam][alhassy.com/islam]].
+It is demonstrative of most of this README at once: a ~:graph:~ section, ~:container:~ headings with scoped
 ~#+node:~ overrides, ~:@X:~ alignments, diamond shapes for key Karbala actors, ~\\~ multi-line labels,
 footnote tooltips, templates for the pink marriage arcs and red martyrdom arrows, and a legend of them
 ---all without a single line of raw dot.

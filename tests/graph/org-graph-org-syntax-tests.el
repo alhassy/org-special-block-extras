@@ -129,6 +129,13 @@
     (should (string-match-p "<image width=\"9px\" xlink:href=\"data:image/png;base64,iVBOR" svg))
     (should (string-search "xlink:href=\"gone.png\"" svg))))
 
+(deftest "a footnote's links are its tooltip's, so two of them are no error, and none is its node's URL" [graph]
+  (org-special-block-extras-mode 1)
+  (let ((html (org-export-string-as "#+begin_graph\n+ Ali [fn::The [[https://x.org/sheet][Sheet]] · [[https://x.org/game][Game]]]\n#+end_graph" 'html t)))
+    (dolist (link '("sheet\">Sheet</a>" "game\">Game</a>"))
+      (should (string-search (concat "<a href=\"https://x.org/" link) html)))
+    (should-not (string-search "xlink:href=\"https://x.org" html))))
+
 (deftest "a node has one URL, so an item with two web links is a user error"
   (should-error (org--graph-raw->dot "
 + [[https://a.org][a]] [[https://b.org][b]]" nil) :type 'user-error))
