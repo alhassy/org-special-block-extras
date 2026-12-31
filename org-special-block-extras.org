@@ -6693,6 +6693,10 @@ Hi *there*
   block, a link, and a tag; =color= takes any other, by name or hex code. In Emacs, too, each such link
   shows its text in its color, as soon as =org-special-block-extras-mode= is on.
 
+  For more than a word, use braces, as in Org's own =a_{two words}=: =red:{two *bold* words}= is
+  =[[red:][two *bold* words]]=, tersely. Better yet, *braced links nest*, which Org's =[[...][...]]= cannot:
+  =red:{a blue:{b} c}= has a blue =b= amid red. This works in prose, in every block, and in maths, =$red:{x + blue:{y}}$=.
+
   #+begin_org :ignore t :demo t
   #+begin_red
   Look at my text, it's red!

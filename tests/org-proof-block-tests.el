@@ -61,5 +61,10 @@
   (dolist (text '("Stray.\n+ A" "+ A\n\nStray."))
     (should (string-search "Stray." (cadr (should-error (org-proof-test--trees text) :type 'user-error))))))
 
+(deftest "a reason's \\(…\\) is maths, as its $…$ is, so a color therein opens no maths of its own" [proof]
+  (dolist (maths '("$w_{red:2}$" "\\(w_{red:2}\\)"))
+    (should (string-search (format "\\text{by %s}" (string-replace "red:2" "{\\color{red}2}" maths))
+                           (org--tree-block 'html (format "+ by %s :: C" maths) nil)))))
+
 (provide 'org-proof-block-tests)
 ;;; org-proof-block-tests.el ends here

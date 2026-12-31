@@ -96,6 +96,7 @@
 (require 'org-links)
 (require 'org-emphasis-by-quotes)
 (require 'org-code-markup)
+(require 'org-braced-links)
 (require 'org-title-markup)
 (require 'org-color-links)
 (require 'org-details-block)
@@ -453,6 +454,9 @@ processing, on the buffer as written, runs again there for the text of #+INCLUDE
     ;; “~x~” is code within quotes, as "~x~" is.
     (org-element--parse-generic-emphasis :around org--emphasis-parse-by-quotes)
     (org-do-emphasis-faces :around org--emphasis-fontify-by-quotes)
+    ;; red:{two words} is a link, and may hold more.
+    (org-element-link-parser :around org--parse-braced-link)
+    (org-element--parse-objects :filter-args org--braced-links-nest)
     ;; ~f *x*~ has a bold x, for those who opt in.
     (org-html-code :around org--code-honour-in-html)
     (org-latex-code :around org--code-honour-in-latex)
@@ -472,6 +476,8 @@ processing, on the buffer as written, runs again there for the text of #+INCLUDE
     (org--fontify-blocks . append)
     ;; Appended, so a :code block's tagged section shows as its language alone, sans Org's markup.
     (org--fontify-tagged-sections . append)
+    ;; Appended, so the whole of red:{two words} looks as Org has its first word look.
+    (org--fontify-braced-links . append)
     ;; Prepended, so Org's own fontification lands atop a block's :language.
     (org--fontify-block-languages)
     ;; Appended, so the link point is in shows in full after Org hides its brackets.
@@ -498,6 +504,8 @@ keywords that open a file, a blank line beneath them, as that block around the w
 Emphasis may hug curly quotes, “~x~”, as it may Org's own quotes; and in HTML, a --- right before markup is a dash.
 A \\\\ in a document's title is a line break, and a browser's tab shows the title sans markup.
 With `org-code-honours-markup', ~code~ may have Org markup within it.
+A link of ours may have its words in braces, red:{two *bold* words}, as Org's a_{two words} may; and,
+unlike [[…][…]], these nest, red:{a blue:{b} c}; see org-braced-links.el.
 
 HTML exports carry our tooltips' CSS and JS, inlined; see `org-special-block-add-html-extra'.
 "

@@ -1,0 +1,59 @@
+;;; org-braced-links-tests.el --- Tests for red:{two words}  -*- lexical-binding: t; -*-
+
+(unless (fboundp 'using)
+  (load-file (expand-file-name "~/org-special-block-extras/tests/org-test-utils.el")))
+(load-file (expand-file-name "~/org-special-block-extras/lisp/org-graph-block.el"))
+
+(defun org-braced-test--html (org)
+  "Returns ORG, a paragraph, as HTML, sans its <p>."
+  (string-trim (org-export-string-as org 'html t '(:with-toc nil)) "<p>\n" "</p>\n?"))
+
+(deftest "TYPE:{…} is the bracket link it abbreviates: a color's words, markup and all, or another's name" [braced-links]
+  (pcase-dolist (`(,braced . ,bracketed)
+                 '(("a red:{two *bold* words} b" . "a [[red:][two *bold* words]] b")
+                   ("red:{x}, highlight:{y z}."  . "[[red:][x]], [[highlight:][y z]].")
+                   ("red:{over\ntwo lines}"      . "[[red:][over\ntwo lines]]")
+                   ("red:{a_{1} and {b}}"        . "[[red:][a_{1} and {b}]]")
+                   ("kbd:{C-x s}"                . "[[kbd:C-x s]]")
+                   ("*red:{b c}* d"              . "*[[red:][b c]]* d")))
+    (should (equal (org-braced-test--html braced) (org-braced-test--html bracketed)))))
+
+(deftest "a braced color may hold links, colors too, though Org's own links may not" [braced-links]
+  (let ((html (org-braced-test--html "red:{roses, blue:{violets are}, [[https://o.org][Org]]}")))
+    (should (string-search "<span style=\"color:blue;\">violets are</span>" html))
+    (should (string-search "<a href=\"https://o.org\">Org</a></span>" html)))
+  (should (string-search ">at red:abc y</a>" (org-braced-test--html "[[file:x.org][at red:abc y]]"))))
+
+(deftest "what is no braced link stays as Org has it: unclosed, escaped, another's type, code, and maths" [braced-links]
+  (dolist (org '("red:{two words" "nored:{two words}" "file:{a}" "=red:{two words}=" "red: {two words}"))
+    (should (equal (org-braced-test--html org)
+                   (progn (org-special-block-extras-mode -1)
+                          (unwind-protect (org-braced-test--html org) (org-special-block-extras-mode 1))))))
+  (should (string-search "{\\color{red}{two + b}}" (org-braced-test--html "$red:{two + b}$"))))
+
+(deftest "macros expand within a braced link, and as one" [braced-links]
+  (let ((macro "#+macro: hi hello there\n"))
+    (should (string-search ">oh hello there</span>" (org-braced-test--html (concat macro "red:{oh {{{hi}}}}"))))
+    (should (string-search ">hello</span> there" (org-braced-test--html (concat macro "red:{{{hi}}}"))))
+    (should (string-search ">hello there</span>" (org-braced-test--html (concat macro "red:{{{{hi}}}}"))))))
+
+(deftest "a graph's labels, a tree's reasons, and ~code~ read braced links too, as they read Org's parse" [braced-links]
+  (should (string-search "label=<<FONT COLOR=\"red\">two words</FONT>>" (org--graph-raw->dot "+ red:{two words}" nil)))
+  (should (string-search "[\\text{${\\color{red}\\text{two words}}$}]" (org--tree-block 'html "+ red:{two words} :: C" nil)))
+  (let ((org-code-honours-markup t))
+    (should (string-search "<code>f <span style=\"color:red;\">two words</span></code>"
+                           (org-braced-test--html "~f red:{two words}~")))))
+
+(deftest "in Emacs, all of a braced link wears its color, not just its first word" [braced-links]
+  (with-temp-buffer
+    (org-mode)
+    (insert "a red:{two words} b")
+    (font-lock-ensure)
+    (let ((red? (lambda (needle) (goto-char (point-min)) (search-forward needle)
+                  (string-search "red" (format "%s" (get-text-property (1- (point)) 'face))))))
+      (should (funcall red? "two"))
+      (should (funcall red? "words"))
+      (should-not (funcall red? "} b")))))
+
+(provide 'org-braced-links-tests)
+;;; org-braced-links-tests.el ends here

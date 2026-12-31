@@ -17,6 +17,7 @@
 (require 'org-graph-read)
 (require 'org-interpret)
 (require 'org-markup-links)
+(require 'org-code-markup)
 (require 'org-math-markup)
 
 (defcustom org-graph-checkbox-templates
@@ -368,6 +369,17 @@ It is noted on O, as a label's every reader asks for it, and a doc: link's meani
           (org-element-put-property o :osbe-meaning meaning)
           meaning))))
 
+(defun org--graph-code-objects (code)
+  "Returns the objects that CODE, a ~code~ or =verbatim= object, shows: with `org-code-honours-markup', ~code~'s markup;
+else its text as typed, as for code quoting a link to another node, since code draws no arcs."
+  (let* ((typed (org-element-property :value code))
+         (parsed (and org-code-honours-markup (eq (org-element-type code) 'code)
+                      (org--parse-only typed (remq 'export-snippet org--code-markup)))))
+    (if (and parsed (org-element-map parsed 'link
+                      (lambda (link) (not (assoc (org-element-property :type link) org-markup-links))) nil t))
+        (list typed)
+      (or parsed (list typed)))))
+
 (defun org--graph-meaning-tip (meaning)
   "Returns the tooltip MEANING hovers over a node, if any: Org while `org--graph-tips' collects tooltips, else plain."
   (-when-let (tip (plist-get meaning :tip))
@@ -515,7 +527,7 @@ TAGS), that its links draw; its :urls and :images; and its :footnotes and :tips,
   (underline      (_) (org--graph-mark-up (kids) "<U>" "</U>"))
   (strike-through (_) (org--graph-mark-up (kids) "<S>" "</S>"))
   ((code verbatim) (o)
-    (org--graph-mark-up (org--graph-show (org-element-property :value o)) "<FONT FACE=\"monospace\">" "</FONT>"))
+    (org--graph-mark-up (interpret (org--graph-code-objects o)) "<FONT FACE=\"monospace\">" "</FONT>"))
   ;; As under Org's `^:{}', a_b is plain text; only a_{b} subscripts, so names such as snake_case stay whole.
   ((subscript superscript) (o)
     (-let [(mark tag) (if (eq (org-element-type o) 'subscript) '("_" "SUB") '("^" "SUP"))]

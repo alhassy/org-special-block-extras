@@ -30,6 +30,7 @@
 (require 'dash)
 (require 'org-defblock)
 (require 'org-markup-links)
+(require 'org-braced-links)
 
 (declare-function org--tooltip-template "org-links")
 (declare-function org--latex-margin-note "org-margin-blocks")
@@ -145,7 +146,11 @@ follow the maths.  TIP is Org, or PLAIN? text, as for `org--html-tooltip'.
 
 (defun org--math-link (type path desc)
   "Returns the LaTeX of a TYPE link of `org-markup-links' to PATH, described by DESC, in maths, as that list says."
-  (let ((meaning (org-markup-link-meaning type path desc)))
+  (let* (;; A {group}'s braces delimit a name, as in doc:{natural number}; about a color's words, they are harmless.
+         (path (if (and (string-match "\\`{\\(\\(?:.\\|\n\\)*\\)}\\'" path) (not (org--braced-link-colors-p type)))
+                   (match-string 1 path)
+                 path))
+         (meaning (org-markup-link-meaning type path desc)))
     (org--math-meaning meaning (or (plist-get meaning :text) desc path))))
 
 ;;;; Emphasis ---Org's markers, as maths' commands, or text's within a \text{…}
@@ -163,13 +168,16 @@ Each is maths about text, $\\textbf{…}$, as MathJax reads no macro in \\text{�
 
 (defun org--math-text-p (pos)
   "Whether POS, in the buffer's maths, is within the prose of a \\text{…}, or of a \\textbf{…}, \\textit{…}, or
-\\texttt{…}, rather than in maths, or in $…$ within the prose.
+\\texttt{…}, rather than in maths, or in $…$ or \\(…\\) within the prose.
 E.g., in “\\text{by *x* and $*y*$}”, at *x* yes, and at *y* no."
   (save-match-data
     (with-syntax-table org--math-syntax
       (-when-let (brace (--last (save-excursion (goto-char it) (looking-back "\\\\text\\(?:bf\\|it\\|tt\\)?" (line-beginning-position)))
                                 (nth 9 (parse-partial-sexp (point-min) pos))))
-        (cl-evenp (cl-count ?$ (buffer-substring (1+ brace) pos)))))))
+        (let ((prose (buffer-substring (1+ brace) pos)))
+          (and (cl-evenp (cl-count ?$ prose))
+               ;; Nor past a \\( that no \\) has closed yet.
+               (not (string-match-p "\\\\(\\(?:[^\\]\\|\\\\[^)]\\)*\\'" prose))))))))
 
 ;;;; Padded operators ---k < r ∧ r ≤ m, its ∧ set apart by a \quad either side
 
@@ -302,7 +310,11 @@ DESC, the heading shows, as text; Markdown's maths has no links, so there DESC a
   "Makes each link, color, and tooltip within the buffer's \\text{…}s, such as a hint's prose, maths therein, $…$, as
 MathJax reads no macro in \\text{…} sans its textmacros; its words stay text.  E.g., “\\text{by \\href{#a}{its law}}”
 gives “\\text{by $\\href{#a}{\\text{its law}}$}”.  Those nested in its words are then read alike."
-  (let ((as-text (lambda (words) (if (string-prefix-p "\\text{" words) words (format "\\text{%s}" words)))))
+  (let ((as-text (lambda (words)
+                   (cond ((string-prefix-p "\\text{" words) words)
+                         ;; In text, MathJax would show the braces of red:{two words}.
+                         ((string-match "\\`{\\([^{}]*\\)}\\'" words) (format "\\text%s" words))
+                         (t (format "\\text{%s}" words))))))
     (with-syntax-table org--math-syntax
       ;; In LaTeX, a tooltip is the number of its margin note, a superscript; see `org--math-tip'.
       (goto-char (point-min))
@@ -388,7 +400,13 @@ gives “\\text{by $\\href{#a}{\\text{its law}}$}”.  Those nested in its words
                                                                org--math-emphasis)))
                                  (match-string 3))
                          t t nil 1)
-          (goto-char (match-beginning 1))))
+          (goto-char (match-beginning 1))
+          ;; Amid maths, ~code~ and =text= are text only now, so their links are yet to be made maths; e.g., ~red:{x}~.
+          (when (looking-at-p "\\\\text\\(?:tt\\)?{")
+            (save-excursion
+              (save-restriction
+                (narrow-to-region (point) (match-end 1))
+                (org--math-links-in-text))))))
       (org--math-pad-operators)
       (buffer-string))))
 
