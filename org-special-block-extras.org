@@ -5111,12 +5111,12 @@ from∘to m = {! try it! }
      \textbf{“Hard Columns”:} Alternatively, \emph{for non-uniform column widths, 𝓃 may
      instead be a specification of the widths of the columns.}
      
-     \columnbreak
+     \par\columnbreak
      However, this extra flexibility comes at an additional cost: The
      contents of the block must now contain \emph{𝓃-1} lines consisting of
      \texttt{\#+columnbreak:}, when the specification determines 𝓃-many columns.
      
-     \columnbreak
+     \par\columnbreak
      Goodbye (“God-be-with-ye”) to the right!
      
      \end{multicols}\end{minipage}

@@ -58,7 +58,7 @@ text
 
 #+end_export
 a
-\\columnbreak
+\\par\\columnbreak
 b
 #+begin_export latex
 
@@ -104,6 +104,21 @@ Pop-quiz: How does doc:apply work?
     (should (s-contains-p "<div style=\"column-count: 2;\">" html))
     (should (s-contains-p "<span style=\"color:orange;\">Are you excited to learn some Lisp?</span>" html))
     (should (s-contains-p "<abbr class=\"tooltip\" tabindex=\"0\">apply<template>" html))))
+
+(deftest "a #+columnbreak: hugged by words breaks the column right there, in a PDF; issue: the next column's words ran on" [parallel]
+  (skip-unless (and (executable-find "pdflatex") (executable-find "pdftotext")))
+  (let* ((dir (make-temp-file "osbe-parallel" t)) (default-directory (file-name-as-directory dir))
+         (org-export-use-babel nil))
+    (unwind-protect
+        (with-temp-buffer
+          (org-mode)
+          (org-special-block-extras-mode 1)
+          (insert "#+begin_parallel 3\nleft words\n#+columnbreak:\nmiddle words\n#+columnbreak:\nright words\n#+end_parallel")
+          (write-region (org-export-as 'latex) nil "x.tex" nil 'quiet)
+          (call-process "pdflatex" nil nil nil "-interaction" "nonstopmode" "x.tex")
+          (should (string-match-p "left words   +middle words   +right words"
+                                  (shell-command-to-string "pdftotext -layout x.pdf -"))))
+      (delete-directory dir t))))
 
 (provide 'org-parallel-block-tests)
 ;;; org-parallel-block-tests.el ends here

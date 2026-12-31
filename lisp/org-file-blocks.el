@@ -122,7 +122,7 @@ Run once the blocks within the file are rewritten, so the breaks left are the fi
     (let ((case-fold-search t))
       (while (re-search-forward org--parallel-column-break-re nil t)
         (when (save-match-data (eq (org-element-type (org-element-at-point (match-beginning 0))) 'keyword))
-          (replace-match "#+latex: \\columnbreak" t t))))))
+          (replace-match "#+latex: \\par\\columnbreak" t t))))))
 
 (defun org--file-blocks-breakable (latex)
   "Returns the LATEX of a block about `org--file-blocks-mark', such that it may break across pages, as a file's must:

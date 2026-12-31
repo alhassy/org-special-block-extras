@@ -142,7 +142,8 @@ AS A SECTION
                                           "\\end{multicols}\\end{minipage}")
                                   (if bar 2 0)
                                   (if hard? (length widths) cols)
-                                  (replace-regexp-in-string org--parallel-column-break-re "\\\\columnbreak" contents)))
+                                  ;; Within a paragraph, TeX would break only once its current line is full.
+                                  (replace-regexp-in-string org--parallel-column-break-re "\\\\par\\\\columnbreak" contents)))
                   ((guard (not hard?))
                    (format "<div style=\"column-count: %s;%s\">%s</div>"
                            cols (if bar (format " column-rule: 1px solid %s;" color) "") contents))
