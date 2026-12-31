@@ -6198,6 +6198,7 @@ function draw() {
   | =:tab T=         | The result as the tab =T= of the tabset that adjacent =:tab= blocks make, in HTML; =t= for a src block's language |
   | =:parallel N%=   | The result as one column, its share =N%= of the row that adjacent =:parallel= blocks make; =t= is 100%, as is a plain 1 |
   | =:tile "[\n] [N%] T"= | The result as the tile =T=, its share =N%=, 100% by default, of the row that adjacent =:tile= blocks make; a leading newline opens a new row |
+  | =:live t=        | The result, an =html= src block, then the page its code makes, running, in HTML |
   | =:highlight L=   | The lines =L=, such as ="2,4-6"=, or coderef labels, such as =(loop)=, lit up, in HTML |
   | =:log t=         | The result, as ever; and what it transpiles to, in the buffer =*Org Block Log*=; or in the file =:log FILE= |
 
@@ -6302,7 +6303,8 @@ Recall that p -> q.
     titled by the heading, adjacent sections' =:tab= make one tabset, and their =:parallel= or
     =:tile= one row.
   + =:filename= sits atop the contents; =:permalink= puts its 🔗 beside the heading; and =:log=
-    logs the section's rendering. Only =:highlight= has nothing to do, as a section has no lines.
+    logs the section's rendering. Only =:highlight= has nothing to do, as a section has no lines; and
+    =:live= is an error, as a section is no =html= block.
   + =:verbatim t= shows the section as written, heading included, as Org source; and =:demo t=
     shows that beside its rendering, =C-c C-c= within the section taking its snapshot.
   + =:ignore t= bypasses the section's own behaviour: its tags that an ~org-deftag~ defines, such
@@ -6371,7 +6373,7 @@ Most students guess =2N=; ask for a counterexample.
 
   Why not =:wrap=? Babel has it already, for a block's results; see [[#why-not-babel-names][Why not Babel's names?]]
 
-*** Code: =:filename=, =:copy=, =:highlight=, =:tab=, =:parallel=, =:tile=
+*** Code: =:filename=, =:copy=, =:highlight=, =:tab=, =:parallel=, =:tile=, =:live=
 
   Literate configurations name the file each block tangles to; =:filename t= shows it atop
   the block, from its =:tangle=, as inherited. Then =#+PROPERTY: header-args:emacs-lisp
@@ -6464,6 +6466,17 @@ sum(range(1, 11))
   less ~org-column-separation~ between columns. A =minipage= never breaks across pages, so a
   column taller than a page overflows it; so we keep tall blocks out of rows, there. In Markdown,
   each =:parallel= block appears in turn, and each =:tile= block is a [[doc:org--box-block][box]] of its own.
+
+  An =html= src block marked =:live t= is followed by the page its code makes, ready to be clicked
+  on and typed in. By way of example, =#+begin_src html :live t :tangle no= gives us:
+  #+begin_src html :live t :tangle no
+<button onclick="count.textContent++">Click me!</button> Clicks: <b id="count">0</b>
+  #+end_src
+  Whereas =:demo= shows what a block /exports/ to, which for an =html= block is its code again. Each
+  page is in an ~<iframe>~ of its own, so two pages may use the same ids, and neither can touch the
+  document around it. It is as tall as its contents, scrolling only past ~org-live-max-height~ pixels;
+  it loads once a reader scrolls near it; and its links open in a new tab. With =:exports results=,
+  we see the page alone. LaTeX and Markdown show only the code.
 
 *** What does a block transpile to?: =:log=
 

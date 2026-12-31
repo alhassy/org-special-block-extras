@@ -1,4 +1,4 @@
-;;; org-display-switches.el --- Switches for how a block is shown: :filename, :copy, :tab, :parallel, :tile, :highlight, :log  -*- lexical-binding: t; -*-
+;;; org-display-switches.el --- Switches for how a block is shown: :filename, :copy, :tab, :parallel, :tile, :live, :highlight, :log  -*- lexical-binding: t; -*-
 
 ;; Copyright (c) 2021 Musa Al-hassy
 
@@ -21,6 +21,7 @@
 ;;     #+begin_src haskell :tab t   …   #+begin_src python :tab t           ;; One tabset of two languages
 ;;     #+begin_src haskell :parallel t   …   #+begin_src python :parallel t ;; Two columns, side by side
 ;;     #+begin_src org :tile "40% Org"   …   #+begin_math :tile "60% Math" ;; Two titled tiles, side by side
+;;     #+begin_src html :live t                                          ;; Its code, then the page it makes, running
 ;;
 ;; Every src and example block has :copy t by default, a button copying its text in HTML; see
 ;; `org-babel-default-header-args:src'.
@@ -32,6 +33,7 @@
 (require 'dash)
 (require 's)
 (require 'json)
+(require 'xml)
 (require 'org)
 (require 'ox)
 (require 'org-block-switches)
@@ -457,6 +459,42 @@ by a bar spanning the block; see `org-export-format-code'."
                                html)
                      html)))
                num-lines ref-alist))))
+
+;;;; :live ---an html block's page, running beneath its code
+
+(defcustom org-live-max-height 420
+  "The height, in pixels, past which the page beneath a :live block scrolls."
+  :type 'integer
+  :group 'org-special-block-extras)
+
+(defconst org--live-epilogue
+  (concat "<base target=\"_blank\">"
+          "<script>new ResizeObserver(() => parent.postMessage({osbeHeight: document.documentElement.offsetHeight}, '*'))"
+          ".observe(document.documentElement)</script>")
+  "What follows the code of a :live block, in its page: its links open in a new tab, and it tells the document its height.")
+
+(defun org--live-page (code)
+  "Returns the HTML of an <iframe> that runs CODE, itself HTML, as tall as CODE's page, up to `org-live-max-height'."
+  (concat (format "<iframe class=\"osbe-live\" title=\"The above code, running\" loading=\"lazy\" sandbox=\"%s\" style=\"%s\" srcdoc=\"%s\"></iframe>\n"
+                  ;; Sans allow-same-origin, so the code can't touch the document around it.
+                  "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
+                  (concat "box-sizing: border-box; width: 100%; height: 60px; border: 1px solid #ddd; border-radius: 6px;"
+                          " background: white;")
+                  (xml-escape-string (concat code org--live-epilogue)))
+          (format "<script>(frame => addEventListener('message', e => {
+  if (e.source === frame.contentWindow && e.data.osbeHeight) frame.style.height = Math.min(e.data.osbeHeight + 2, %s) + 'px'
+}))(document.currentScript.previousElementSibling)</script>" org-live-max-height)))
+
+(org-defswitch :live (_ &key render contents backend name header)
+  "The result, an html src block, then, in HTML, the page its code makes: running, within an <iframe> of its own."
+  :values ("t")
+  :depth -45 ;; Within :folded, so the page is folded away too; around :filename, which stays atop the code.
+  (unless (and (equal (downcase name) "src") (string-match-p "\\`[ \t]*html\\(?:[ \t]\\|\\'\\)" (or header "")))
+    (user-error ":live t runs an html src block, not #+begin_%s %s" name (or header "")))
+  (if (or (org-export-markdown-p) (not (eq backend 'html))) (funcall render contents)
+    (format "%s\n#+begin_export html\n%s\n#+end_export"
+            (funcall render contents)
+            (org-escape-code-in-string (org--live-page (org-unescape-code-in-string contents))))))
 
 ;;;; :log ---what a block transpiles to, shown apart
 

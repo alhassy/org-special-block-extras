@@ -1,4 +1,4 @@
-;;; org-display-switches-tests.el --- How a block is shown: :filename, :copy, :tab, :parallel, :tile, :highlight  -*- lexical-binding: t; -*-
+;;; org-display-switches-tests.el --- How a block is shown: :filename, :copy, :tab, :parallel, :tile, :live, :highlight  -*- lexical-binding: t; -*-
 
 (unless (fboundp 'define-org-export-test)
   (load-file (expand-file-name "~/org-special-block-extras/tests/org-test-utils.el")))
@@ -231,6 +231,35 @@ for (int i = 0; i != 10; i++)   (ref:loop)
       (org-mode)
       (let ((html (org-export-as 'html)))
         (should (string-match-p "function CodeHighlightOn" html))))))
+
+;;; :live
+
+(deftest "an html block's :live t shows its code, then a sandboxed <iframe> running that very code" [switches live]
+  (let ((html (org-export-string "#+begin_src html :live t\n<b id=\"x\">1 &lt; 2</b>\n,* Hi\n#+end_src")))
+    (should (string-match "<pre class=\"src src-html\"\\(?:.\\|\n\\)*<iframe class=\"osbe-live\"[^>]* sandbox=\"\\([^\"]*\\)\"[^>]* srcdoc=\"\\([^\"]*\\)\"" html))
+    (let ((sandbox (match-string 1 html)) (page (match-string 2 html)))
+      (should (string-search "allow-scripts" sandbox))
+      (should-not (string-search "allow-same-origin" sandbox))
+      (should (string-prefix-p "<b id=\"x\">1 &lt; 2</b>\n* Hi"
+                               (s-replace-all '(("&lt;" . "<") ("&gt;" . ">") ("&quot;" . "\"") ("&apos;" . "'") ("&amp;" . "&")) page))))))
+
+(deftest "a :live block is only its code outside HTML, and without :live there is no page" [switches live]
+  (dolist (backend '(latex md))
+    (let ((out (org-export-string "#+begin_src html :live t\n<b>Hi</b>\n#+end_src" backend)))
+      (should (string-search "Hi" out))
+      (should-not (string-search "iframe" out))))
+  (should-not (string-search "iframe" (org-export-string "#+begin_src html\n<b>Hi</b>\n#+end_src"))))
+
+(deftest "a :live block shows its page alone for :exports results, and nothing for :exports none" [switches live]
+  (let ((org-confirm-babel-evaluate nil))
+    (let ((html (org-export-string "#+begin_src html :live t :exports results\n<b>Hi</b>\n#+end_src")))
+      (should (string-search "osbe-live" html))
+      (should-not (string-search "src-html" html)))
+    (should-not (string-search "osbe-live" (org-export-string "#+begin_src html :live t :exports none\n<b>Hi</b>\n#+end_src")))))
+
+(deftest "only an html src block may be :live" [switches live]
+  (dolist (block '("src shell" "red" "example"))
+    (should-error (org-export-string (format "#+begin_%s :live t\nHi\n#+end_%s" block (car (split-string block)))) :type 'user-error)))
 
 ;;; :log
 

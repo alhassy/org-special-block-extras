@@ -481,19 +481,21 @@ one of `org-babel-common-header-args-w-values', such as :wrap, or of `org-babel-
 (defun org--src-block-switches (block switches)
   "Returns the SWITCHES of src BLOCK, each t that stands for something of the block's own made so:
 :folded t, :tab t, and :tile t are titled by its language; :filename t names the file it tangles to.
-A block whose code is not exported, by :exports none or results, has no :filename, :copy, or :highlight; and
+A block whose code is not exported, by :exports none or results, has no :filename, :copy, or :highlight, nor, when
+none, a :live page; and
 :permalink t needs a #+name:, since a src block has no title."
   (let ((language (or (org-element-property :language block) "Code")))
     (dolist (key '(:folded :tab :tile))
       (when (eq (plist-get switches key) t) (setq switches (plist-put switches key language))))
     (when (and (eq (plist-get switches :permalink) t) (not (org-element-property :name block)))
       (user-error ":permalink t names the link by the src block's #+name:, yet this %s block has none" language))
-    (when (--some (plist-get switches it) '(:filename :copy :highlight))
+    (when (--some (plist-get switches it) '(:filename :copy :highlight :live))
       (let* ((params (nth 2 (save-excursion (goto-char (org-element-property :post-affiliated block))
                                             (org-babel-get-src-block-info 'no-eval block))))
              (exports (format "%s" (alist-get :exports params))))
         (when (member exports '("none" "results"))
           (setq switches (org-plist-delete (org-plist-delete (org-plist-delete switches :filename) :copy) :highlight)))
+        (when (equal exports "none") (setq switches (org-plist-delete switches :live)))
         (when (eq (plist-get switches :filename) t)
           (setq switches (plist-put switches :filename (org--tangle-file-name language (alist-get :tangle params)))))))
     switches))
