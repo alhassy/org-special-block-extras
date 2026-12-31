@@ -114,15 +114,13 @@ we write the line breaks between rows; see `org--math-hint-rows'."
                   (string-join (reverse (cons (string-remove-suffix " \\\\" (car out)) (cdr out))) " ")))
       (car rows))))
 
-(org-definterpreter math-hint (&key (outer "") (hang ""))
+(org-definterpreter math-hint (&key (outer "") (hang "") &inherits org-outline &returns :rows (list cons))
   "Reads a hint's prose as the :rows of its meaning, a line each, (PREFIX . WORDS): PREFIX is the maths before its words,
 whereby an Org list reads as one, OUTER the prefix of the lists about it, and HANG, of the item about it.  An
 unordered item's bullet is a •, and an ordered one's number stays; each level of nesting is a \\quad further in; a
 checkbox, [ ], [X], or [-], is ☐, ☑, or ◩; a description, “TERM :: WORDS”, is *TERM*: WORDS; and an item's other lines
 hang below its words.  E.g., “- a⏎  b⏎  - c” gives (\"\\\\bullet\\\\ \" . \"a\"), (\"\\\\phantom{\\\\bullet\\\\ }\" . \"b\"), and
 (\"\\\\quad\\\\bullet\\\\ \" . \"c\").  What means nothing special in a hint is its lines, as typed."
-  (:inherits org-outline)
-  (:returns :rows list)
   (plain-list (list) (org-interpret-join (kids) (org--math-hint-gaps list)))
   (item (item)
     (let* ((bullet (string-trim (org-element-property :bullet item)))

@@ -78,6 +78,8 @@ WORDS pairs each kind with its word."
   "Returns the names of the kinds of markup that BLOCK honours, in a sentence of all of them in their NTH spelling."
   (pcase-let* ((`(,sentence . ,words) (org-markup-property--sentence nth))
                (out (org-markup-property--export block sentence))
+               ;; Sans its tools, as pdftocairo is on CI, an image is its source, as typed; that honours nothing.
+               (out (if (and (eq block 'image) (string-match-p "<pre class=\"example\"" out)) "" out))
                (case-fold-search nil))
     (cl-loop for (name _ . shown) in org-markup-property--kinds
              when (--some (string-match-p (string-replace "%s" (alist-get name words) it) out) shown) collect name)))
@@ -97,12 +99,18 @@ WORDS pairs each kind with its word."
 (defconst org-markup-property--wordless '("doc" "documentation" "palette" "toggle-details" "stutter" "parallel" "color" "spoiler")
   "Link types whose path is no word to show: a glossary's entry, cited or declared, a button, a number, a width, or a color.")
 
+(defun org-markup-property--link-types ()
+  "Returns the link types that `org-markup-link-types' lists, sans those that other tests define, as those run first on CI."
+  (--filter (let ((file (symbol-file (intern (format "org--%s-link" it)) 'defun)))
+              (or (assoc it org-markup-links) (and file (string-match-p "/lisp/[^/]*\\'" file))))
+            (org-markup-link-types)))
+
 (deftest "every block of prose, maths, or labels reads every link type of ours, however spelled: never as typed" [markup]
   (random "osbe")
   (dolist (block (-difference (cl-adjoin 'graph (cl-adjoin 'smartdiagram org--supported-blocks)) '(image showcase)))
     (dolist (spelling '("%s:%s" "%s:{%s}" "[[%s:%s]]" "[[%s:%s][%2$s]]"))
       (let* ((words (--map (cons it (concat "w" (apply #'string (--map (+ ?a (random 26)) (number-sequence 1 6)))))
-                           (-difference (org-markup-link-types) '("doc" "https" "http"))))
+                           (-difference (org-markup-property--link-types) '("doc" "https" "http"))))
              (out (org-markup-property--export
                    block (mapconcat (lambda (it) (format spelling (car it) (cdr it))) words
                                     ;; A node has but one URL.

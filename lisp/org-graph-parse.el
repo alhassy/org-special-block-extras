@@ -514,15 +514,14 @@ An image that does not exist is a user error, rather than a node silently sans i
   "Returns MEANING with its HTML-like label within OPEN and CLOSE, such as <B> and </B>, which it now needs."
   (org-interpret-with meaning :html (concat open (plist-get meaning :html) close) :rich t))
 
-(org-definterpreter graph-label ()
+(org-definterpreter graph-label (&returns :plain string :html string :rich (member t) :targets list :arcs list
+                                          :urls list :images list :footnotes list :tips list)
   "Reads an item's text as a node's label: what it shows, as :plain text, and as :html, the body of Graphviz's HTML-like
 label, which it needs when :rich.  The rest moves to the node: the :targets it goes by; the :arcs, (TARGET DESCRIPTION
 TAGS), that its links draw; its :urls and :images; and its :footnotes and :tips, objects whose text is its tooltip.
 
   \"*λ* [[church][encodes :bold:]]\"
     ⇒  (:plain \"λ \" :html \"<B>λ</B> \" :rich t :arcs ((\"church\" \"encodes\" (\"bold\"))))"
-  (:returns :plain string :html string :rich (member t) :targets list :arcs list :urls list :images list
-            :footnotes list :tips list)
   (plain-text     (s) (org--graph-show s))
   (bold           (_) (org--graph-mark-up (kids) "<B>" "</B>"))
   (italic         (_) (org--graph-mark-up (kids) "<I>" "</I>"))

@@ -200,7 +200,9 @@ it =label=."
   (and (eq (org-element-type element) 'table)
        (not (or (org-element-property :name element) (org-element-property :results element)))))
 
-(org-definterpreter graph-scope (&key templates any-key within)
+(org-definterpreter graph-scope (&key templates any-key within &inherits org-outline
+                                &returns :graph-rows list :node-rows list :edge-rows list :attr-rows list :table list
+                                :kinds list :items list :notes (list (plist :edge (member t) :text string)))
   "Reads the elements beneath an item, or a graph's own, as the parts of a SCOPE.  A #+name: adds to TEMPLATES, a
 hash table; ANY-KEY is set when keys need not be Graphviz's; and WITHIN is the item or heading about us, if any.
 
@@ -208,8 +210,6 @@ A bare table belongs to the directive right above it, as do those right after it
 #+name: ---Org's own affiliated keyword---; else, it holds the item's own | key | value | rows, or, when it holds
 anything else, it is a record, drawn as written: its lines are the :table; see `org--graph-attribute-table-p'.
 A #+graph:, #+node:, or #+edge: line may hold rows itself, KEY=VALUE pairs; see `org--graph-keyword-rows'."
-  (:inherits org-outline)
-  (:returns :graph-rows list :node-rows list :edge-rows list :attr-rows list :table list :kinds list :items list :notes list)
   (("graph" "node" "edge") (args name)
    (let* ((own    (org--graph-keyword-rows name args))
           (tables (-mapcat #'org--graph-table-rows (payloads #'org--graph-bare-table-p))))

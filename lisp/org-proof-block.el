@@ -28,12 +28,10 @@
 
 ;;;;;; Mathematical Proofs
 ;;;;;;; inference proof tree
-(org-definterpreter tree (&key premise)
+(org-definterpreter tree (&key premise &inherits org-outline &returns :trees (list string))
   "Reads an Org list as proof trees, the :trees of its meaning, each LaTeX: an item is “REASON :: CONCLUSION”, its
 nested items its premises.  A conclusion is maths, and a reason is text, both as typed; text amid the premises, such as
 ⋮, is a premise too."
-  (:inherits org-outline)
-  (:returns :trees list)
   (plain-list (_) (kids))
   (item (_)
     (let* ((parts    (s-split-up-to " :: " (s-trim (item-text 'plain-list)) 1))

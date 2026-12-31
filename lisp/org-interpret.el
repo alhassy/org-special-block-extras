@@ -33,8 +33,8 @@
 ;; + What moves down, to the constructs within, is a keyword argument: (kids :depth 1) binds the interpreter's own
 ;;   parameter `depth', which (org-definterpreter NAME (&key (depth 0)) …) declares as `cl-defun' would.
 ;;
-;; A meaning is no new type, but a plist whose keys are the interpreter's to name; (:returns :text string) names them, so
-;; that a slip, such as :txt, is an error.  Its input is `org-element's parse.
+;; A meaning is no new type, but a plist whose keys are the interpreter's to name; &returns :text string names them, so that
+;; a slip, such as :txt, is an error.  Its input is `org-element's parse.
 ;;
 ;; A directive, #+NAME: ARGS, has a clause by its NAME, a string; and `payload' takes the element right after it, if
 ;; it's one that the clause wants; e.g., a #+node: line, and the table beneath it; `payloads' takes all such in a row.
@@ -136,9 +136,23 @@ ARGS are the keyword arguments NAME takes, as its `org-definterpreter' declares.
                unless (memq key known) do (error "%s: keyword argument %s not one of %s" name key known))))
   args)
 
+(defun org--interpret-typep (value type)
+  "Returns whether VALUE is of TYPE: any that `cl-typep' knows, else (list TYPE), whose elements are all of TYPE, or
+(plist KEY TYPE …), which has no other keys, or an `and', `or', or `not' of those.  A nil value is of every type.
+  (org--interpret-typep \='((:x \"a\" :y 1)) \='(list (plist :x string :y integer)))  ⇒  t"
+  (or (null value)
+      (pcase type
+        (`(list ,of)     (and (proper-list-p value) (cl-every (lambda (it) (org--interpret-typep it of)) value)))
+        (`(plist . ,of)  (and (plistp value) (cl-loop for (key it) on value by #'cddr
+                                                      always (and (memq key of) (org--interpret-typep it (plist-get of key))))))
+        (`(and . ,types) (cl-every (lambda (it) (org--interpret-typep value it)) types))
+        (`(or . ,types)  (cl-some (lambda (it) (org--interpret-typep value it)) types))
+        (`(not ,it)      (not (org--interpret-typep value it)))
+        (_               (cl-typep value type)))))
+
 (defun org--interpret-check-meaning (name object meaning)
   "Returns MEANING, what interpreter NAME has OBJECT mean, if it's a plist whose keys and values are as NAME, or one it
-inherits, says by (:returns KEY TYPE …), if any do; else it's an error, naming OBJECT.  A nil value is of every type."
+inherits, says by &returns KEY TYPE …, if any do; else it's an error, naming OBJECT.  A nil value is of every type."
   (let* ((returns (cl-loop for it in (org--interpreter-line name) append (get (org--interpreter it) 'org-returns)))
          (wrong   (lambda (format &rest args)
                     (error "%s: the meaning of %s%s %s%s" name (org--interpret-noun object)
@@ -151,7 +165,7 @@ inherits, says by (:returns KEY TYPE …), if any do; else it's an error, naming
       (cl-loop for (key value) on meaning by #'cddr
                for type = (cadr (memq key returns))
                do (cond ((not (memq key returns)) (funcall wrong "has an unknown key, %s" key))
-                        ((not (or (null value) (cl-typep value type)))
+                        ((not (org--interpret-typep value type))
                          (funcall wrong "has as its %s %S, which is no %s" key value type)))))
     meaning))
 
@@ -233,34 +247,76 @@ Its text runs up to its first element of type UNTIL, if given; else to the end o
     (cons (org-interpret-item-text item (and until (org-element-property (if body :begin :end) (or (car body) item))))
           body)))
 
-(defun org--interpreter-branches (clause)
-  "Returns the `cond' branches that CLAUSE, of an `org-definterpreter', expands to: one for its directives, if any, and
+(defconst org--interpret-leaves
+  '((code . :value) (verbatim . :value) (example-block . :value) (src-block . :value) (fixed-width . :value)
+    (latex-fragment . :value) (latex-environment . :value) (statistics-cookie . :value) (timestamp . :raw-value)
+    (entity . :utf-8) (link . :raw-link))
+  "The Org types that show a string, rather than hold pieces, each with the property that has it.
+Absent are those whose string is not shown, such as a comment, a <<target>>, or an @@html:…@@ meant for one backend.")
+
+(defun org--interpret-kids (object)
+  "Returns the pieces OBJECT holds; else, the string it shows, if any, as a list; e.g., (\"ls\") for ~ls~."
+  (or (org-element-contents object)
+      (when-let* ((key (alist-get (org-element-type object) org--interpret-leaves)) (shown (org-element-property key object)))
+        (list shown))))
+
+;; `org-definterpreter' calls these as it expands, so compiling this file, whose own org-outline uses it, needs them.
+(eval-and-compile
+  (defun org--interpreter-signature (name arglist)
+    "Returns (KEYS INHERITS RETURNS) for interpreter NAME's ARGLIST: its &key part, a `cl-defun' arglist; whom it &inherits;
+and the plist of types that it &returns.
+  (&key (depth 0) &inherits tree &returns :text string)  ⇒  ((&key (depth 0)) tree (:text string))"
+    (let (parts)
+      (dolist (it arglist)
+        (cond ((memq it '(&key &inherits &returns)) (push (list it) parts))
+              ((and parts (not (and (symbolp it) (string-prefix-p "&" (symbol-name it))))) (push it (car parts)))
+              (t (error "org-definterpreter: %s takes only &key, &inherits, and &returns, as in (&key (depth 0)); not %S" name arglist))))
+      (setq parts (mapcar #'reverse parts))
+      (let ((inherits (cdr (assq '&inherits parts))) (returns (cdr (assq '&returns parts))))
+        (when (cdr inherits) (error "org-definterpreter: %s may inherit but one interpreter, not %S" name inherits))
+        (unless (and (cl-evenp (length returns)) (cl-loop for (key) on returns by #'cddr always (keywordp key)))
+          (error "org-definterpreter: %s has &returns %S, which are not pairs KEY TYPE, as in &returns :text string" name returns))
+        (list (assq '&key parts) (car inherits) returns))))
+
+  (defun org--interpreter-check-types (name clauses)
+    "Signals an error if one of interpreter NAME's CLAUSES is about what Org has none of, such as (blod (_) …)."
+    (dolist (type (cl-loop for (types) in clauses append (ensure-list types)))
+      (unless (or (stringp type) (memq type '(t plain-text results org-data))
+                  (memq type org-element-all-elements) (memq type org-element-all-objects))
+        (error "org-definterpreter: %s has a clause for ‘%s’, yet Org has no such construct%s" name type
+               (cond ((memq type '(:inherits :returns))
+                      (format "; write &%s among its arguments" (substring (symbol-name type) 1)))
+                     ((memq (intern (format "%s-block" type)) org-element-all-elements) (format "; do you mean %s-block?" type))
+                     (t "; see `org-element-all-objects' and `org-element-all-elements'"))))))
+
+  (defun org--interpreter-branches (clause)
+    "Returns the `cond' branches that CLAUSE, of an `org-definterpreter', expands to: one for its directives, if any, and
 one for its types, if any."
-  (pcase-let* ((`(,types (,param . ,more) . ,body) clause)
-               (names (cl-remove-if-not #'stringp (ensure-list types)))
-               (types (if (eq types t) t (cl-remove-if #'stringp (ensure-list types))))
-               (bind  (lambda (value)
-                        (let ((bindings (cl-loop for (var value) in `((,param ,value) (,(car more) org--directive))
-                                                 when (and var (not (string-prefix-p "_" (symbol-name var))))
-                                                 collect (list var value))))
-                          (if bindings `((let ,bindings ,@body)) body)))))
-    (append (and names `(((member org--directive ',(mapcar #'downcase names))
-                          ,@(funcall bind '(org-element-property :value org--object)))))
-            (and types `((,(or (eq types t) `(memq org--type ',types)) ,@(funcall bind 'org--object)))))))
+    (pcase-let* ((`(,types (,param . ,more) . ,body) clause)
+                 (names (cl-remove-if-not #'stringp (ensure-list types)))
+                 (types (if (eq types t) t (cl-remove-if #'stringp (ensure-list types))))
+                 (bind  (lambda (value)
+                          (let ((bindings (cl-loop for (var value) in `((,param ,value) (,(car more) org--directive))
+                                                   when (and var (not (string-prefix-p "_" (symbol-name var))))
+                                                   collect (list var value))))
+                            (if bindings `((let ,bindings ,@body)) body)))))
+      (append (and names `(((member org--directive ',(mapcar #'downcase names))
+                            ,@(funcall bind '(org-element-property :value org--object)))))
+              (and types `((,(or (eq types t) `(memq org--type ',types)) ,@(funcall bind 'org--object)))))))
 
-(defun org--interpret-noun (object)
-  "Returns what to call OBJECT, a string or a parsed Org element or object; e.g., “an underline”, or “#+due:”."
-  (let ((type (symbol-name (org-element-type object))))
-    (if (equal type "keyword") (format "#+%s:" (downcase (org-element-property :key object)))
-      (format "%s %s" (if (string-match-p "\\`[aeiou]" type) "an" "a") (string-replace "-" " " type)))))
+  (defun org--interpret-noun (object)
+    "Returns what to call OBJECT, a string or a parsed Org element or object; e.g., “an underline”, or “#+due:”."
+    (let ((type (symbol-name (org-element-type object))))
+      (if (equal type "keyword") (format "#+%s:" (downcase (org-element-property :key object)))
+        (format "%s %s" (if (string-match-p "\\`[aeiou]" type) "an" "a") (string-replace "-" " " type)))))
 
-(defun org--interpret-excerpt (object)
-  "Returns how OBJECT, a string or a parsed Org element or object, begins, for an error to show; e.g., “, as in “_so_””."
-  (let* ((text (string-trim (or (ignore-errors (substring-no-properties (org-element-interpret-data object))) "")))
-         (line (car (split-string text "\n"))))
-    (cond ((string-empty-p text) "")
-          ((equal line text) (format ", as in “%s”" (truncate-string-to-width line 60 nil nil "…")))
-          (t (format ", as in “%s…”" (truncate-string-to-width line 59))))))
+  (defun org--interpret-excerpt (object)
+    "Returns how OBJECT, a string or a parsed Org element or object, begins, for an error to show; e.g., “, as in “_so_””."
+    (let* ((text (string-trim (or (ignore-errors (substring-no-properties (org-element-interpret-data object))) "")))
+           (line (car (split-string text "\n"))))
+      (cond ((string-empty-p text) "")
+            ((equal line text) (format ", as in “%s”" (truncate-string-to-width line 60 nil nil "…")))
+            (t (format ", as in “%s…”" (truncate-string-to-width line 59)))))))
 
 (defun org--interpret-stray (name object)
   "Signals that interpreter NAME has no clause for OBJECT, a parsed Org element or object: with its text, whom NAME
@@ -277,23 +333,25 @@ inherits, who have none either, and the clause to write; e.g.,
 (defmacro org-definterpreter (name arglist docstring &rest clauses)
   "Defines interpreter NAME, whose CLAUSES say what each Org construct means, for `org-interpret' to consult.
 
-ARGLIST is as for `cl-defun', yet of keywords alone, such as () or (&key (depth 0) parent); all CLAUSES see them.  A
-construct gets what the one about it got, bar what that changes, as by (kids :depth 1); else its default.  A keyword that
-neither NAME nor any interpreter it inherits takes is an error.  DOCSTRING says what NAME is for.
+ARGLIST is as for `cl-defun', such as () or (&key (depth 0) parent &inherits PARENT &returns :text string), each part
+optional.  DOCSTRING says what NAME is for.
+
++ &key: all CLAUSES see these.  A construct gets what the one about it got, bar what that changes, as by (kids :depth 1);
+  else its default.  A keyword that neither NAME nor any interpreter it inherits takes is an error.
++ &inherits PARENT, an interpreter, has it read whatever NAME has no clause for; what neither mentions is for NAME's t,
+  else PARENT's, else an error, rather than lost in silence.  `org-interpreter-clauses' lists who, of all those, says what.
++ &returns KEY TYPE … says what a meaning may have, each TYPE as for `cl-typep', or (list TYPE), or (plist KEY TYPE …);
+  e.g., &returns :text string :notes (list string).  All else is an error, naming the construct that so means.  Its heirs
+  return those too, and any that they declare.  Sans it, a meaning may be any plist.
 
 Each clause is (TYPE (OBJECT) BODY…), or ((TYPE…) (OBJECT) BODY…): BODY gives, as a plist, the meaning of an OBJECT of
 that `org-element' TYPE, such as bold; plain-text is a string; results, whatever is beneath a #+RESULTS: line; and t,
 any type sans a clause of its own.  A TYPE that is a string is a directive's name, regardless of case: (\"node\" (ARGS)
-BODY…) reads #+node: ARGS, and a second parameter is the name, for a clause of several.  A clause (:inherits PARENT),
-an interpreter, has it read whatever NAME has no clause for; what neither mentions is for NAME's t, else PARENT's, else
-an error, rather than lost in silence.  `org-interpreter-clauses' lists who, of all those, says what.
+BODY…) reads #+node: ARGS, and a second parameter is the name, for a clause of several.  Within BODY,
 
-A clause (:returns KEY TYPE …), such as (:returns :text string :notes list), says what a meaning may have, each TYPE as
-for `cl-typep'; all else is an error, naming the construct that so means.  Its heirs return those too, and any that they
-declare.  Sans it, a meaning may be any plist.  Within BODY,
-
-+ (kids) is the joined meaning of what OBJECT holds, read only if asked; (kids :KEY VALUE …) reads it with those keyword
-  arguments, and any that OBJECT itself got;
++ (kids) is the joined meaning of what OBJECT holds, read only if asked; or, if it holds no pieces yet shows a string, as
+  ~code~, an entity, or a bare link does, of that string, as plain-text.  (kids :KEY VALUE …) reads it with those
+  keyword arguments, and any that OBJECT itself got;
 + (interpret DATA :KEY VALUE …) is likewise the meaning of DATA, when that's not all that OBJECT holds;
 + (inherited) is what PARENT means by OBJECT, whose `kids' are still read by NAME;
 + (payload WANTED) takes, and returns, the element right after OBJECT, if of that type, or satisfying that predicate;
@@ -302,9 +360,8 @@ declare.  Sans it, a meaning may be any plist.  Within BODY,
 + for a list item, (item-text) is its own text, as typed, and (item-body) the elements that follow it, for `interpret'.
   Its text is the paragraph it opens with; or, by (item-text TYPE) and (item-body TYPE), all before its first TYPE.
 
-  (org-definterpreter outline (&key (depth 1))
+  (org-definterpreter outline (&key (depth 1) &inherits org-outline)
     \"Reads nested lists as numbered depths, and #+rows: as how many rows its table has.\"
-    (:inherits org-outline)
     (plain-list (_) (kids))
     (\"rows\" (title) (list :text (format \"%s: %d \" title (length (org-element-contents (payload 'table))))))
     (paragraph (p) (list :text (org-interpret-raw p)))
@@ -312,18 +369,15 @@ declare.  Sans it, a meaning may be any plist.  Within BODY,
 
   (org-interpret-org 'outline \"#+rows: Teas\\n| green |\\n+ a\\n  + b\")  ⇒  (:text \"Teas: 1 1 a2 b\")"
   (declare (indent defun) (doc-string 3))
-  (unless (memq (car arglist) '(nil &key))
-    (error "org-definterpreter: %s takes only keyword arguments, as in (&key (depth 0)); not %S" name arglist))
-  (let* ((interpreter (intern (format "org--%s-interpreter" name)))
-         (parent      (cadr (assq :inherits clauses)))
-         (returns     (cdr (assq :returns clauses)))
-         (clauses     (cl-remove-if (lambda (it) (memq (car it) '(:inherits :returns))) clauses))
-         (otherwise   (assq t clauses))
-         ;; Each is VAR, (VAR DEFAULT SUPPLIED?), or ((:KEY VAR) DEFAULT SUPPLIED?), as for `cl-defun'.
-         (keywords    (cl-loop for it in (cdr arglist) for var = (if (consp it) (car it) it)
-                               collect (if (consp var) (car var) (intern (format ":%s" var)))))
-         (variables   (cl-loop for it in (cdr arglist) for var = (if (consp it) (car it) it)
-                               collect (if (consp var) (cadr var) var))))
+  (org--interpreter-check-types name clauses)
+  (pcase-let* ((interpreter (intern (format "org--%s-interpreter" name)))
+               (`(,arglist ,parent ,returns) (org--interpreter-signature name arglist))
+               (otherwise   (assq t clauses))
+               ;; Each is VAR, (VAR DEFAULT SUPPLIED?), or ((:KEY VAR) DEFAULT SUPPLIED?), as for `cl-defun'.
+               (keywords    (cl-loop for it in (cdr arglist) for var = (if (consp it) (car it) it)
+                                     collect (if (consp var) (car var) (intern (format ":%s" var)))))
+               (variables   (cl-loop for it in (cdr arglist) for var = (if (consp it) (car it) it)
+                                     collect (if (consp var) (cadr var) var))))
     `(progn
        ;; SELF is the interpreter that inherits this one, if any, and OTHERWISE its t clause.
        (defun ,interpreter (org--object org--env &optional org--self org--otherwise)
@@ -335,7 +389,7 @@ declare.  Sans it, a meaning may be any plist.  Within BODY,
            (ignore org--directive)
            (cl-labels ((interpret (data &rest down)
                          (org--interpret org--self data (append (org--interpret-check-args org--self down) org--env)))
-                       (kids (&rest down) (apply #'interpret (org-element-contents org--object) down))
+                       (kids (&rest down) (apply #'interpret (org--interpret-kids org--object) down))
                        (payload (wanted) (org--interpret-payload wanted))
                        (payloads (wanted) (org--interpret-payloads wanted))
                        (item-text (&optional until) (car (org--interpret-item-split org--object until)))

@@ -55,9 +55,8 @@
                                      ("#+other: T\n+ a" . "[1]a")))
     (should (equal (org-interpret-org 'osbe-test-outline text) (list :text shown)))))
 
-(org-definterpreter osbe-test-child ()
+(org-definterpreter osbe-test-child (&inherits osbe-test-shout)
   "Reads Org as osbe-test-shout does, bar italics, and naming anything else."
-  (:inherits osbe-test-shout)
   (t (o) (list :text (format "<%s>" (org-element-type o))))
   (italic (_) (org-interpret-join '(:text "~") (kids))))
 
@@ -66,9 +65,8 @@
                                                               text '(bold italic code verbatim))))))
     (should (equal (funcall read "*a /b/* =c=") '(:text "STOP A ~B <verbatim>" :loud t)))))
 
-(org-definterpreter osbe-test-grandchild (&key low)
+(org-definterpreter osbe-test-grandchild (&key low &inherits osbe-test-child)
   "Reads Org as osbe-test-child does, yet marks bold, and reads its strings by its own clause."
-  (:inherits osbe-test-child)
   (bold (o) (org-interpret-join '(:text "{") (inherited) (interpret (org-element-contents o) :low t) '(:text "}")))
   (plain-text (s) (if low (list :text s) (inherited))))
 
@@ -80,7 +78,7 @@
 (deftest "a parent's new definition reaches its children at once, sans evaluating them again" [interpret]
   (let ((read (lambda () (plist-get (org-interpret 'osbe-test-young "x") :text))))
     (eval '(org-definterpreter osbe-test-old () "Old." (plain-text (s) (list :text s))) t)
-    (eval '(org-definterpreter osbe-test-young () "Young." (:inherits osbe-test-old)) t)
+    (eval '(org-definterpreter osbe-test-young (&inherits osbe-test-old) "Young.") t)
     (should (equal (funcall read) "x"))
     (eval '(org-definterpreter osbe-test-old () "Old." (plain-text (s) (list :text (concat s "!")))) t)
     (should (equal (funcall read) "x!"))))
@@ -108,10 +106,9 @@
     (let ((block "#+begin_osbe-test-outline\n+ a\n  + b\n#+end_osbe-test-outline"))
       (should (string-search "[1]a[2]b" (org-export-string block 'html))))))
 
-(org-definterpreter org-interpret-test-items (&key until)
+(org-definterpreter org-interpret-test-items (&key until &inherits org-outline)
   "Reads each item as (TEXT . how many elements follow it), up to a nested list of type UNTIL, if set; and #+all: ARGS as how
 many tables follow it."
-  (:inherits org-outline)
   (plain-list (_) (kids))
   (item (_) (list :items (list (cons (string-trim (item-text until)) (length (item-body until))))))
   ("all" (_) (list :tables (list (length (payloads 'table)))))
@@ -131,15 +128,14 @@ many tables follow it."
                  (org-interpret-org 'org-interpret-test-items "#+all: x\n| a |\n\n| b |\n\nprose\n\n| c |")))
   (should (equal '(:tables (0)) (org-interpret-org 'org-interpret-test-items "#+all: x"))))
 
-(org-definterpreter osbe-test-lambda (&key (low 1) (high (* 10 low)) ((:as name) "x" named?))
+(org-definterpreter osbe-test-lambda (&key (low 1) (high (* 10 low)) ((:as name) "x" named?) &inherits osbe-test-outline
+    &inherits osbe-test-outline)
   "Reads an item as its keyword arguments, each as `cl-defun' would have it."
-  (:inherits osbe-test-outline)
   (paragraph (_) nil)
   (item (_) (list :args (list (list low high name named?)))))
 
-(org-definterpreter osbe-test-lambda-child (&key extra)
+(org-definterpreter osbe-test-lambda-child (&key extra &inherits osbe-test-lambda)
   "Reads items as osbe-test-lambda does, handing it its own arguments."
-  (:inherits osbe-test-lambda)
   (plain-list (_) (org-interpret-join (kids :low 5) (list :extra (list extra)))))
 
 (deftest "an arglist is `cl-defun's: defaults, which see earlier parameters; (:KEY VAR); and whether it's supplied" [interpret]
@@ -161,8 +157,8 @@ many tables follow it."
   (should (equal (org-interpret-test--shout "tea[fn::hot]  and ~x~") '(:text "TEA  AND x" :notes ("HOT")))))
 
 (deftest "a stray construct's error shows its text, whom its interpreter inherits, and the clause to write" [interpret]
-  (eval '(org-definterpreter osbe-test-heir2 () "Outline." (:inherits org-outline)) t)
-  (eval '(org-definterpreter osbe-test-heir () "Heir." (:inherits osbe-test-shout) (link (_) nil)) t)
+  (eval '(org-definterpreter osbe-test-heir2 (&inherits org-outline) "Outline.") t)
+  (eval '(org-definterpreter osbe-test-heir (&inherits osbe-test-shout) "Heir." (link (_) nil)) t)
   (let ((err (lambda (name text types)
                (cadr (should-error (org-interpret name (org-element-parse-secondary-string text types)) :type 'user-error)))))
     (should (equal (funcall err 'osbe-test-shout "a _so_ b" '(underline))
@@ -182,7 +178,7 @@ many tables follow it."
 
 (defun org-interpret-test--error (returns &rest clauses)
   "Returns the error of reading “a *b*” by an interpreter of CLAUSES that RETURNS a plist of types; else its meaning."
-  (eval `(org-definterpreter osbe-test-typed () "Typed." ,@(and returns `((:returns ,@returns))) ,@clauses) t)
+  (eval `(org-definterpreter osbe-test-typed ,(and returns `(&returns ,@returns)) "Typed." ,@clauses) t)
   (condition-case err
       (org-interpret 'osbe-test-typed (org-element-parse-secondary-string "a *b*" '(bold)))
     (error (cadr err))))
@@ -195,7 +191,7 @@ many tables follow it."
     (should (string-match-p "a bold, as in “\\*b\\*”, is .*plist"
                             (org-interpret-test--error nil '(plain-text (s) (list :text s)) `(bold (_) ',wrong))))))
 
-(deftest ":returns has a misspelt key, or a value of another type, be an error; nil is of every type" [interpret]
+(deftest "&returns has a misspelt key, or a value of another type, be an error; nil is of every type" [interpret]
   (let ((read (lambda (bold) (org-interpret-test--error '(:text string :notes list) '(plain-text (s) (list :text s))
                                                         `(bold (_) ',bold)))))
     (should (equal (funcall read '(:text "B" :notes (1))) '(:text "a B" :notes (1))))
@@ -210,14 +206,68 @@ many tables follow it."
 (deftest "an heir returns what its parent does, and what it adds; its own type for a key wins" [interpret]
   (org-interpret-test--error '(:text string :size string) '(plain-text (s) (list :text s)) '(bold (_) nil))
   (let ((read (lambda (returns bold)
-                (eval `(org-definterpreter osbe-test-typed-heir () "Heir." (:inherits osbe-test-typed)
-                         ,@(and returns `((:returns ,@returns))) (bold (_) ',bold)) t)
+                (eval `(org-definterpreter osbe-test-typed-heir (&inherits osbe-test-typed &returns ,@returns) "Heir."
+                         (bold (_) ',bold)) t)
                 (condition-case err
                     (org-interpret 'osbe-test-typed-heir (org-element-parse-secondary-string "a *b*" '(bold)))
                   (error (cadr err))))))
     (should (equal (funcall read '(:loud (member t)) '(:text "B" :loud t)) '(:text "a B" :loud t)))
     (should (string-search "unknown key, :loud" (funcall read nil '(:loud t))))
     (should (equal (funcall read '(:size integer) '(:size 3)) '(:text "a " :size 3)))))
+
+(deftest "&returns types nest: (list TYPE), (plist KEY TYPE …), and `and', `or', and `not' of those; else, `cl-typep's" [interpret]
+  (pcase-dolist (`(,type ,good ,bad)
+                 '(((list string)                        (("a") ("a" "b") nil)      (("a" 1) "a" ("a" . "b")))
+                   ((list (list integer))                (((1) (2 3)) (nil))        ((1) (("a"))))
+                   ((list (plist :x string :y integer))  (((:x "a" :y 1) (:y 2)))   (((:x 1)) ((:z 1)) (1)))
+                   ((or string (list string))            ("a" ("b"))                (1 (1)))
+                   ((and list (not (list string)))       ((1))                      (("a") 1))
+                   ((integer 0 5)                        (0 5)                      (6 "a"))
+                   ((satisfies stringp)                  ("a")                      (1))
+                   ((member t)                           (t)                        (yes))))
+    (dolist (it good) (ert-info ((format "%S : %S" it type)) (should (org--interpret-typep it type))))
+    (dolist (it bad)  (ert-info ((format "%S : %S" it type)) (should-not (org--interpret-typep it type)))))
+  (should (string-search "has as its :notes (1), which is no (list string)"
+                         (org-interpret-test--error '(:text string :notes (list string)) '(plain-text (s) (list :text s))
+                                                    '(bold (_) (list :notes (list 1)))))))
+
+(deftest "&key, &inherits, and &returns may be in any order; else the arglist is an error" [interpret]
+  (dolist (arglist '((&key (a 1) b &inherits p &returns :x string) (&returns :x string &inherits p &key (a 1) b)))
+    (should (equal (org--interpreter-signature 'me arglist) '((&key (a 1) b) p (:x string)))))
+  (should (equal (org--interpreter-signature 'me nil) '(nil nil nil)))
+  (dolist (wrong '((a) (&key a &rest b) (&inherits p q) (&returns :x) (&returns x string)))
+    (should-error (org--interpreter-signature 'me wrong))))
+
+(deftest "a clause for what Org has none of is an error, saying what to write instead, if it's plain" [interpret]
+  (pcase-dolist (`(,clause . ,hint) '(((blod (_) nil) . "‘blod’") ((quote (_) nil) . "do you mean quote-block?")
+                                      ((:inherits tree) . "write &inherits among its arguments")
+                                      ((:returns :x string) . "write &returns among its arguments")))
+    (should (string-search hint (cadr (should-error (macroexpand-1 `(org-definterpreter me () "Me." ,clause))))))))
+
+(org-definterpreter osbe-test-words (&returns :text string)
+  "Reads Org as the strings it shows, by two clauses alone."
+  (plain-text (s) (list :text s))
+  (t (_) (kids)))
+
+(deftest "(kids) of what shows a string, rather than holds pieces, reads it as plain-text; what isn't shown is nothing" [interpret]
+  (pcase-dolist (`(,org . ,shown) '(("*a* ~b *c*~ =d= $x$ \\alpha [1/2]" . "a b *c* d $x$ α [1/2]")
+                                    ("[[https://o.org]] [[https://o.org][w]]" . "https://o.org w")
+                                    ("<2026-12-31 Thu>" . "<2026-12-31 Thu>")
+                                    ("a@@html:b@@<<c>>d" . "ad")))
+    (should (equal (plist-get (org-interpret 'osbe-test-words (org-element-parse-secondary-string
+                                                               org (org-element-restriction 'paragraph))) :text)
+                   shown)))
+  (should (equal (org-interpret-org 'osbe-test-words "#+begin_src python\nx = 1\n#+end_src\n# note\n") '(:text "x = 1\n"))))
+
+(deftest "org-interpret.el compiles in a fresh Emacs, though its macro needs its own functions; issue: MELPA's did not" [interpret]
+  (let* ((dir (make-temp-file "osbe-compile" t)) (file (expand-file-name "org-interpret.el" dir)))
+    (unwind-protect
+        (progn
+          (copy-file (expand-file-name "~/org-special-block-extras/lisp/org-interpret.el") file)
+          (should (eq 0 (call-process (expand-file-name invocation-name invocation-directory) nil nil nil "--batch"
+                                      "--eval" "(package-initialize)" "-f" "batch-byte-compile" file)))
+          (should (file-exists-p (concat file "c"))))
+      (delete-directory dir t))))
 
 (provide 'org-interpret-tests)
 ;;; org-interpret-tests.el ends here
