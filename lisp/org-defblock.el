@@ -301,12 +301,13 @@ links, by `org--internal-links'.  A derived BACKEND, such as a blog's, may need 
 its :input-file, which a string's export lacks; should it fail so, its base backend, html or latex, renders TEXT."
   (let ((org-export-before-parsing-functions (remq 'org--docs-prepare org-export-before-parsing-functions))
         (base (org--base-backend backend))
-        (text (org--footnotes-inlined text)))
+        (text (org--footnotes-inlined text))
+        (bare '(:with-toc nil))) ; Else Markdown opens TEXT, even a phrase, with a “# Table of Contents”.
     (if (eq base backend)
-        (org-export-string-as (org--internal-links text backend) backend t)
+        (org-export-string-as (org--internal-links text backend) backend t bare)
       (condition-case nil
-          (org-export-string-as (org--internal-links text backend) backend t)
-        (error (org-export-string-as (org--internal-links text base) base t))))))
+          (org-export-string-as (org--internal-links text backend) backend t bare)
+        (error (org-export-string-as (org--internal-links text base) base t bare))))))
 
 (defun org--export-inline (text backend)
   "Returns Org TEXT exported along BACKEND as a phrase, sans the paragraph Org wraps it in; e.g., for HTML,

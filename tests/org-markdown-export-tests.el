@@ -163,5 +163,14 @@ By (Symmetry).
   (should (equal (org--tooltip-html "A /typed/ monoid; e.g., (* 25).") "<p>\nA <i>typed</i> monoid; e.g., (* 25).</p>"))
   (should (equal (org--tooltip-html "(* 25)\nthe '/etc/passwd' <file>" :plain) "<pre>(* 25)\nthe '/etc/passwd' &lt;file&gt;</pre>")))
 
+(deftest "a :details: section, or a details block whose title has markup, folds in Markdown; issue: the title was a “Table of Contents”" [markdown details]
+  (org-special-block-extras-mode 1)
+  (let ((md (org-export-string-as "See [[#old]].\n\n* Old /way/ :details:\n:PROPERTIES:\n:CUSTOM_ID: old\n:END:\n- x\n\n* New\n#+begin_details More /words/\nHidden\n#+end_details"
+                                  'md t '(:with-toc nil))))
+    (should-not (string-search "Table of Contents" md))
+    (should (string-match-p "<summary>.*More <i>words</i></font></strong></summary>" md))
+    ;; Only amid blank lines is a heading within HTML still Markdown.
+    (should (string-match-p "<details[^>]*>\n<summary>\n\n<a id=\"old\"></a>\n\n# Old \\*way\\*\n\n</summary>\n\n\\(?:.\\|\n\\)*x\\(?:.\\|\n\\)*</details>" md))))
+
 (provide 'org-markdown-export-tests)
 ;;; org-markdown-export-tests.el ends here

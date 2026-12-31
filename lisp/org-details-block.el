@@ -86,7 +86,10 @@ SEE ALSO
                                    "<summary><strong><font face=\"Courier\" size=\"3\" color=\"%s\">%s</font></strong></summary>\n"
                                    "%s\n"
                                    "</details>")
-                           background-color title-color (org-inline title) contents))))
+                           background-color title-color
+                           ;; Markdown reads nothing within a line of HTML, so there the title is HTML too.
+                           (if (org-export-markdown-p) (org--export-inline title 'html) (org-inline title))
+                           contents))))
 
 ;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.
 (org-defblock-attribute details :arguments
