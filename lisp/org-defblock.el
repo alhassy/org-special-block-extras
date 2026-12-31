@@ -145,9 +145,17 @@ LINK is t, or a display vector such as [:face …]; see `org-defblock'."
                          (or docstring "") name name name)
                 ,(vconcat `[:help-echo (format "%s:%s\n\n%s" ',name label ,(or docstring ""))]
                           (and (vectorp link) link))
-                (s-replace-regexp "@@" ""
-                                  (,(intern (format "org--%s-block" name)) backend (or description label) label
-                                   :contents-occur-as-link-description t))))
+                (org--defblock-link-text
+                 (,(intern (format "org--%s-block" name)) backend (or description label) label
+                  :contents-occur-as-link-description (if description t 'bare))
+                 backend)))
+
+(defun org--defblock-link-text (rendering backend)
+  "Returns a block's RENDERING along BACKEND as its link shows it: sans the @@ of export snippets; or, if it holds Org
+between the pieces it exports, as a solution's does by `org-parse', exported, since no one reads a link's output again."
+  (if (string-match-p "^[ \t]*#\\+end_export" rendering)
+      (string-trim (org--export-nested (format "#+begin_export %s\n%s\n#+end_export" backend rendering) backend))
+    (string-replace "@@" "" rendering)))
 
 (defun org--defblock-tag-form (name spec subsections)
   "(NAME, SPEC, SUBSECTIONS) ↦ the `org-deftag' form whose sections tagged :NAME: export as NAME blocks around their text.
@@ -271,13 +279,28 @@ targets."
                                          (lambda () (push (match-string 1) org--inline-targets) "")
                                          linked))))))
 
+(defun org--footnotes-inlined (text)
+  "Returns Org TEXT whose each [fn:NAME] holds its definition in the current buffer, [fn:NAME:DEFINITION], as TEXT, being
+exported on its own, lacks it; one that TEXT itself defines, or that nothing does, is left be."
+  (if (not (string-match-p "\\[fn:[^]:[:space:]]+\\]" text)) text
+    (replace-regexp-in-string
+     "\\[fn:\\([^]:[:space:]]+\\)\\]"
+     (lambda (reference)
+       (let ((name (substring reference 4 -1)))
+         (if-let* (((not (string-match-p (format "^%s\\|%s" (regexp-quote reference) (regexp-quote (format "[fn:%s:" name))) text)))
+                   (definition (save-match-data (nth 3 (org-footnote-get-definition name)))))
+             (format "[fn:%s:%s]" name (replace-regexp-in-string "\n[ \t\n]*\n" "\n" (string-trim definition)))
+           reference)))
+     text t t)))
+
 (defun org--export-nested (text backend)
   "Returns the body-only export of Org TEXT along BACKEND, within an export already under way.
 The nested export keeps the outer one's glossary, which `org--docs-prepare' would otherwise reset; and its internal
 links, by `org--internal-links'.  A derived BACKEND, such as a blog's, may need what only the outer export has, such as
 its :input-file, which a string's export lacks; should it fail so, its base backend, html or latex, renders TEXT."
   (let ((org-export-before-parsing-functions (remq 'org--docs-prepare org-export-before-parsing-functions))
-        (base (org--base-backend backend)))
+        (base (org--base-backend backend))
+        (text (org--footnotes-inlined text)))
     (if (eq base backend)
         (org-export-string-as (org--internal-links text backend) backend t)
       (condition-case nil
@@ -462,7 +485,7 @@ On offer, as `org--block-context-keys' lists them:
 + meaning      ⇒ the contents as this block's own `org-definterpreter', of the
                  same name, reads them; for a block that reinterprets Org.
 + args         ⇒ the plist of every keyword argument the block was given.
-+ link?        ⇒ whether we are rendering a link's description, not a block.
++ link?        ⇒ whether we are rendering a link's description, not a block; `bare', when the link has none.
 + anchor       ⇒ the block's #+name:, else nil.
 
 This is dependency injection, by keyword: every block is offered the

@@ -1320,6 +1320,36 @@ a + b
   (dolist (text '("on (0, 1]" "on [0, 1)" "a ] b"))
     (should (equal (org--math-markup (format "x \\text{%s} *y*" text) 'latex) (format "x \\text{%s} \\boldsymbol{y}" text)))))
 
+(deftest "a run of = is a relation, never =words=, whether a hint is beside it or not" [math]
+  (dolist (backend '(html latex))
+    (should (string-search "p == q == p" (org--math-markup "p == q == p" backend)))
+    (let ((out (org--math-block backend "p ∧ q =={ Golden Rule } p == q == r\n=={ by symmetry } s" nil)))
+      (should (string-search "p == q == r" out))
+      (should-not (string-search "\\text{=" out)))))
+
+(deftest "a bare tooltip in text hovers over the atom before it, else over itself; a plain one, over itself" [math]
+  (dolist (org '("\\text{z tooltip:tip}" "\\text{z tooltip:{tip}}" "\\text{z [[tooltip:tip]]}"))
+    (let ((org--math-tips nil))
+      (should (string-match-p "z \\$\\\\class{[^}]+}{\\\\text{tip}}" (org--math-markup org 'html))))))
+
+(deftest "keys, and the parts of a badge, are read whole in maths" [math]
+  (should (equal (org--math-markup "x + badge:stars|42|green + y" 'html) "x + \\text{stars 42} + y"))
+  (should (string-search "\\texttt{C-c z}" (org--math-markup "x + kbd:C-c_z + y" 'html))))
+
+(deftest "a doc: link's name may hold hyphens, in maths and in its text, as in prose; doc:n-1 is one less than an n" [math]
+  (let ((org--docs '(("natural-number" "Natural" "0, 1, …") ("n" "En" "a number"))) (org--math-tips nil))
+    (should (string-match-p "{Natural} \\+ x\\'" (org--math-markup "doc:natural-number + x" 'html)))
+    (should (string-match-p "{\\\\text{Natural}}\\$, so}\\'" (org--math-markup "\\text{a doc:natural-number, so}" 'html)))
+    (should (string-match-p "{En}-1\\'" (org--math-markup "doc:n-1" 'html)))
+    ;; Emacs' own documentation serves too.
+    (should (string-match-p "{thread-first} \\+ x\\'" (org--math-markup "doc:thread-first + x" 'html)))))
+
+(deftest "a block's link shows no Org, though the block's rendering holds some, as a solution's does" [links]
+  (dolist (backend '(html latex))
+    (let ((out (org-export-string-as "a solution:why b" backend t)))
+      (should (string-search "why" out))
+      (should-not (string-search "#+" out)))))
+
 (provide 'org-math-block-tests)
 ;;; Citations with words, and definitions page-wide
 

@@ -29,17 +29,19 @@
 ;;;; Links
 ;;;;;; melpa link
 
-(org-deflink melpa (package)
+(org-deflink melpa (package &optional _description backend)
   "Produce a Melpa badge for PACKAGE, which links to the Melpa page.
-We try to get the package's version from a constant “⟨PACKAGE⟩-version” if it exists."
+We try to get the package's version from a constant “⟨PACKAGE⟩-version” if it exists.
+In LaTeX, which has no such badges, PACKAGE's name is the link."
   :face '(:box "purple" :foreground "purple")
   :manual "https://alhassy.com/org-special-block-extras#what-does-it-do"
-  :export (format (concat "<a href=\"https://melpa.org/#/%s\">"
-                          "<img alt=\"MELPA\" src=\"https://img.shields.io/badge/%s-%s-green?logo=Gnu-Emacs\"></img>"
-                          "</a>")
-                  package
-                  (s-replace "_" "__" (s-replace "-" "--" package)) ;; shields.io conventions
-                  (or (ignore-errors (eval (intern (concat package "-version")))) "Melpa")))
+  :export (if (equal backend 'latex) (format "\\href{https://melpa.org/\\#/%s}{%s}" package (s-replace "_" "\\_" package))
+            (format (concat "<a href=\"https://melpa.org/#/%s\">"
+                            "<img alt=\"MELPA\" src=\"https://img.shields.io/badge/%s-%s-green?logo=Gnu-Emacs\"></img>"
+                            "</a>")
+                    package
+                    (s-replace "_" "__" (s-replace "-" "--" package)) ;; shields.io conventions
+                    (or (ignore-errors (eval (intern (concat package "-version")))) "Melpa"))))
 
 ;;;;;; #+html_export_style: THEME
 
@@ -112,6 +114,12 @@ TEXT is Org, exported as such; or PLAIN? text, such as a docstring, shown as is.
       (format "<pre>%s</pre>" (org-html-encode-plain-text (string-trim text)))
     (string-trim (org--export-nested text 'html))))
 
+(defun org--kbd-parts (keys &optional description)
+  "Returns (LABEL FUNCTION . DOCS) of the kbd: link to KEYS: the keys it shows, the command they run, and DESCRIPTION,
+else that command's documentation, else “”; e.g., for “C-x_C-s”, (\"C-x C-s\" save-buffer . \"Save current buffer…\")."
+  (let* ((label (s-trim (s-replace "_" " " keys))) (function (ignore-errors (key-binding (kbd label)))))
+    (cl-list* label function (or description (ignore-errors (documentation function)) ""))))
+
 (org-deflink kbd (keys &optional description backend)
   "Show keysequence KEYS in a nice grey button-like font, along with a tooltip of its documentation, if any.
 
@@ -127,9 +135,10 @@ Examples:
   ≈ kbd:C-x_C-s"
   :display 'full
   :manual "#nice-keystroke-renditions"
-  :let (the-label  (s-trim (s-replace "_" " " keys))
-        lisp-func  (ignore-errors (key-binding (kbd the-label)))
-        tooltip    (or description (ignore-errors (documentation lisp-func)) "")
+  :let (parts      (org--kbd-parts keys description)
+        the-label  (car parts)
+        lisp-func  (cadr parts)
+        tooltip    (cddr parts)
         tooltip?   (not (equal tooltip ""))
         style      (if tooltip? "border-color: red" "")
         keystrokes (progn (org-html-head-require 'org--kbd-html-head)

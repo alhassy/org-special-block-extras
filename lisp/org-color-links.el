@@ -137,7 +137,7 @@ A paragraph in hot pink.
 
 (org-defblock highlight
               (&optional (color "yellow") &allow-other-keys :latex-head ("xcolor") :manual "#Highlights"
-               :link [:face (list :background (or (org-string-nw-p label) "yellow"))]
+               :link [:face (list :background (if (color-defined-p (or label "")) label "yellow"))]
                &context backend raw-contents contents link?)
               "Highlight text with a background of COLOR, yellow by default.
 
@@ -163,6 +163,8 @@ ALONG EACH BACKEND
   HTML       A colored div; as a link, a span.
   LaTeX      A full-width paragraph box, by xcolor; a hex COLOR, such as #e5f5e5, needs no quotes.
   Markdown   Each paragraph <mark>ed, which GitHub shows yellow, whatever COLOR is."
+              ;; The word of a plain highlight:word names no color.
+              (when (eq link? 'bare) (setq color "yellow"))
               (pcase (if (org-export-markdown-p) 'md backend)
                 ('md (if link?
                          (format "<mark>%s</mark>" contents)

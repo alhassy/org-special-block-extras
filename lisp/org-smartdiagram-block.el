@@ -169,7 +169,7 @@ A src block is a centred box as wide as its widest line; a rule spans the diagra
         (org-export-filter-horizontal-rule-functions
          (cons (lambda (text &rest _) (s-replace "\\textwidth" "\\linewidth" text))
                org-export-filter-horizontal-rule-functions)))
-    (s-trim (org-export-string-as (s-trim org) 'latex t))))
+    (s-trim (org--export-nested (s-trim org) 'latex))))
 
 (defun org--smartdiagram-label (text)
   "An item's or title's TEXT ↦ LaTeX; a `\\\\' breaks the line, mid-line too, as in a graph's labels."

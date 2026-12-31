@@ -36,6 +36,8 @@
 
 (declare-function org--tooltip-template "org-links")
 (declare-function org--latex-margin-note "org-margin-blocks")
+(defvar org--docs)
+(defvar org--docs-from-libraries)
 
 (defconst org--math-delimited-re "\\`\\(\\$\\$?\\|\\\\[[(]\\)\\(\\(?:.\\|\n\\)*\\)\\(\\$\\$?\\|\\\\[])]\\)\\'"
   "Maths with its delimiters: $…$, $$…$$, \\(…\\), or \\[…\\]; group 1 opens it, group 2 is its inside, and group 3
@@ -157,7 +159,17 @@ follow the maths.  TIP is Org, or PLAIN? text, as for `org--html-tooltip'.
                    (match-string 1 path)
                  path))
          (meaning (org-markup-link-meaning type path desc)))
-    (org--math-meaning meaning (or (plist-get meaning :text) desc path))))
+    (org--math-meaning meaning (or (org--math-meaning-text meaning)
+                                   (and desc (if (plist-get meaning :words) (format "\\text{%s}" desc) desc))
+                                   path))))
+
+(defun org--math-meaning-text (meaning)
+  "Returns the :text that MEANING, a plist of `org-markup-links', shows, as maths: code, words, or maths itself; if any."
+  (-when-let (text (plist-get meaning :text))
+    (let ((escaped (s-replace-all org--math-code-escapes text)))
+      (cond ((plist-get meaning :code) (format "\\texttt{%s}" escaped))
+            ((plist-get meaning :words) (format "\\text{%s}" escaped))
+            (t text)))))
 
 ;;;; Emphasis ---Org's markers, as maths' commands
 
@@ -172,7 +184,8 @@ follow the maths.  TIP is Org, or PLAIN? text, as for `org--html-tooltip'.
 E.g., in “\\text{by *x* and $*y*$}”, at *x* yes, and at *y* no."
   (save-match-data
     (with-syntax-table org--math-syntax
-      (-when-let (brace (--last (save-excursion (goto-char it) (looking-back "\\\\text\\(?:bf\\|it\\|tt\\)?" (line-beginning-position)))
+      (-when-let (brace (--last (save-excursion (goto-char it) (looking-back "\\\\\\(?:text\\(?:bf\\|it\\|tt\\)?\\|colorbox{[^{}]*}\\)"
+                                                                          (line-beginning-position)))
                                 (nth 9 (parse-partial-sexp (point-min) pos))))
         (let ((prose (buffer-substring (1+ brace) pos)))
           (and (cl-evenp (cl-count ?$ prose))
@@ -259,24 +272,41 @@ it marks the ATOM before it."
         (insert (org--math-tip atom tip))))))
 
 (defvar org--math-plain-link-cache nil
-  "(LINKS . REGEXP): the regexp `org--math-plain-link-re' last made, and the `org-markup-links' it was made of.")
+  "(TYPES . REGEXP): the regexp `org--math-plain-link-re' last made, and the `org-markup-link-types' it was made of.")
 
 (defun org--math-plain-link-re ()
   "Returns the regexp of a TYPE: of `org-markup-links', group 1 its TYPE, made anew only when that list changes.
 A web link's path is no maths, so it is only ever bracketed, [[https://…][…]]; whence https:/ is no TYPE:ATOM."
-  (unless (eq (car org--math-plain-link-cache) org-markup-links)
+  (let ((types (org-markup-link-types)))
+   (unless (eq (car org--math-plain-link-cache) types)
     (setq org--math-plain-link-cache
-          (cons org-markup-links
+          (cons types
                 (format "\\_<\\(%s\\):"
-                        (regexp-opt (--remove (member it '("http" "https")) (mapcar #'car org-markup-links)))))))
-  (cdr org--math-plain-link-cache))
+                        (regexp-opt (--remove (member it '("http" "https")) types))))))
+  (cdr org--math-plain-link-cache)))
+
+(defun org--math-name-end (start type)
+  "Returns the end of the TYPE:NAME at START whose NAME is no maths, as in kbd:C-x_C-s or badge:stars|42, where Org has it
+end; or, as in doc:natural-number, past its hyphens, unless it's “natural” that the glossary defines, as in doc:n-1; else
+nil, as for red:x^2, which colors x alone, and TYPE:{NAME}."
+  (save-excursion
+    (goto-char start)
+    (cond ((equal type "doc")
+           (and (looking-at "doc:\\(\\([[:alnum:]]+\\)\\(?:-+[[:alnum:]]+\\)+\\)")
+                (let ((known? (lambda (name) (or (assoc name org--docs) (assoc name org--docs-from-libraries)))))
+                  (or (funcall known? (match-string-no-properties 1)) (not (funcall known? (match-string-no-properties 2)))))
+                (match-end 0)))
+          ((and (or (equal type "kbd") (not (assoc type org-markup-links)))
+                (not (looking-at-p "[^:]+:{"))
+                (looking-at org-link-plain-re))
+           (match-end 0)))))
 
 (defun org--math-match-plain-link (limit)
   "Font-lock matcher: up to LIMIT, the next TYPE:ATOM of `org-markup-links', group 1 its TYPE; else nil."
   (let ((re (org--math-plain-link-re)) found)
     (while (and (not found) (with-syntax-table org--math-syntax (re-search-forward re limit t)))
       (-when-let* ((link (list (match-beginning 0) (match-beginning 1) (match-end 1)))
-                   (end (org--math-atom-end)))
+                   (end (or (org--math-name-end (match-beginning 1) (match-string 1)) (org--math-atom-end))))
         (set-match-data (list (nth 0 link) end (nth 1 link) (nth 2 link)))
         (goto-char end)
         (setq found t)))
@@ -354,13 +384,17 @@ a [fn:NAME] is defined in the buffer given as :origin."
            (link (org-element-property :raw-link o))
            (desc (and (org-element-contents o) (org-element-interpret-data (org-element-contents o))))
            (text (lambda (words) (format "\\text{%s}" words))))
-      (cond ((and (equal type "tooltip") (not desc)) (list :latex (org--math-tip-mark path)))
-            ((assoc type org-markup-links)
+      (cond ((and (equal type "tooltip") (not desc) (string-prefix-p "[[" (org-element-interpret-data o))
+                  (not (org-element-property :braced o)))
+             (list :latex (org--math-tip-mark path t)))
+            ((member type (org-markup-link-types))
              (let ((meaning (org-markup-link-meaning type path desc)))
                (org--math-in-text
-                (org--math-meaning meaning (funcall text (or (plist-get meaning :text)
-                                                             (and desc (plist-get (kids) :latex))
-                                                             path))))))
+                (org--math-meaning meaning (cond ((or (plist-get meaning :code) (plist-get meaning :words))
+                                                  (or (org--math-meaning-text meaning) (funcall text (plist-get (kids) :latex))))
+                                                 (t (funcall text (or (plist-get meaning :text)
+                                                                      (and desc (plist-get (kids) :latex))
+                                                                      path))))))))
             ((org--math-section-link-p link)
              (org--math-in-text (org--math-section-link link (and desc (funcall text (plist-get (kids) :latex))))))
             (desc (kids))
@@ -371,9 +405,10 @@ a [fn:NAME] is defined in the buffer given as :origin."
   (org--parse-only text '(bold italic underline strike-through code verbatim link latex-fragment footnote-reference
                                export-snippet)))
 
-(defun org--math-tip-mark (tip)
-  "Returns the mark of TIP, a character of private use, that `org--math-text' replaces."
-  (propertize "\uE000" 'osbe-tip tip))
+(defun org--math-tip-mark (tip &optional itself?)
+  "Returns the mark of TIP, a character of private use, that `org--math-text' replaces; sans an atom before it, TIP
+hovers over ITSELF?, else over nothing."
+  (propertize "\uE000" 'osbe-tip tip 'osbe-itself itself?))
 
 (defun org--math-footnote-tip (name origin)
   "Returns the definition of [fn:NAME], “[fn:NAME] TIP”, in the ORIGIN buffer, as in prose."
@@ -405,9 +440,9 @@ is the buffer of its footnotes' definitions.  E.g., “by *red:x*” gives “by
     (insert (or (plist-get (org-interpret 'math-text (org--math-text-objects text) (list :code code? :origin origin)) :latex) ""))
     (goto-char (point-min))
     (while (search-forward "\uE000" nil t)
-      (let ((tip (get-text-property (1- (point)) 'osbe-tip)))
+      (let ((tip (get-text-property (1- (point)) 'osbe-tip)) (itself? (get-text-property (1- (point)) 'osbe-itself)))
         (delete-char -1)
-        (-when-let (atom (org--math-text-atom))
+        (-when-let (atom (or (org--math-text-atom) (and itself? (cons (point) (format "\\text{%s}" tip)))))
           (delete-region (car atom) (point))
           (insert "$" (org--math-tip (cdr atom) (string-trim tip)) "$"))))
     (buffer-substring-no-properties (point-min) (point-max))))
@@ -428,7 +463,8 @@ E.g., after “by $x$”, that is x; and after “the law”, \\text{law}."
   (concat "\\\\text\\(?:bf\\|it\\|tt\\)?{"
           ;; ~code~ and =words=, whose markers hug them, and are apart from what's about them; see `org--math-markup'.
           "\\|\\(?:^\\|[-[:space:]('\"{$]\\)"
-          "\\(?1:\\(?2:[=~]\\)\\(?3:[^[:space:]]\\|[^[:space:]].*?[^[:space:]]\\)\\2\\)"
+          ;; Nor do they begin or end by = or ~ themselves, lest “p == q == r” be the words “= q =”.
+          "\\(?1:\\(?2:[=~]\\)\\(?3:[^[:space:]=~]\\|[^[:space:]=~].*?[^[:space:]=~]\\)\\2\\)"
           "\\(?:[-[:space:].,:!?;'\")}^_\\[$]\\|$\\)")
   "Text within maths: a \\text{…}, up to its {; else group 1 is ~code~ or =words=, 2 its marker, and 3 what it holds.")
 
@@ -484,7 +520,7 @@ ORIGIN, by default the current buffer, defines its footnotes."
           (delete-region start end)
           (goto-char start)
           (save-excursion (insert (cond ((org--math-section-link-p link) (org--math-section-link link desc))
-                                        ((assoc type org-markup-links) (org--math-link type path desc))
+                                        ((member type (org-markup-link-types)) (org--math-link type path desc))
                                         (t (or desc link)))))))
       (goto-char (point-min))
       (org--math-plain-links)
@@ -520,7 +556,7 @@ ORIGIN, by default the current buffer, defines its footnotes."
 `org-markup-links', since Org reads red:a}^{cyan:b as one link; `org--math-match-plain-link' then shows the maths' own.
 Org prepended the link's face to those beneath, LaTeX's, which we keep."
   (while (re-search-forward org-link-plain-re limit t)
-    (-when-let* ((type (car (assoc (match-string 1) org-markup-links)))
+    (-when-let* ((type (car (member (match-string 1) (org-markup-link-types))))
                  (beg (match-beginning 0)) (end (match-end 0))
                  (link-face (org--math-link-type-face type (match-string 2))))
       (remove-text-properties beg end '(mouse-face nil keymap nil help-echo nil htmlize-link nil))

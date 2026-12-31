@@ -361,7 +361,7 @@ as a label holds no maths; so $\\alpha_{1}$ shows as \\alpha_{1} does, an α sub
 (defun org--graph-link-meaning (o)
   "Returns the meaning of O, a link of `org-markup-links', else nil; e.g., for red:x, (:color \"red\").
 It is noted on O, as a label's every reader asks for it, and a doc: link's meaning costs a glossary lookup."
-  (when (and (eq (org-element-type o) 'link) (assoc (org-element-property :type o) org-markup-links))
+  (when (and (eq (org-element-type o) 'link) (member (org-element-property :type o) (org-markup-link-types)))
     (or (org-element-property :osbe-meaning o)
         (let ((meaning (org-markup-link-meaning (org-element-property :type o) (org-element-property :path o)
                                                 (-some-> (org-element-contents o) org-element-interpret-data
@@ -376,7 +376,7 @@ else its text as typed, as for code quoting a link to another node, since code d
          (parsed (and org-code-honours-markup (eq (org-element-type code) 'code)
                       (org--parse-only typed (remq 'export-snippet org--code-markup)))))
     (if (and parsed (org-element-map parsed 'link
-                      (lambda (link) (not (assoc (org-element-property :type link) org-markup-links))) nil t))
+                      (lambda (link) (not (member (org-element-property :type link) (org-markup-link-types)))) nil t))
         (list typed)
       (or parsed (list typed)))))
 
@@ -560,8 +560,10 @@ TAGS), that its links draw; its :urls and :images; and its :footnotes and :tips,
        ((org--graph-image-link-p o) (list :images (list path)))
        ;; A markup link shows its text, a color's as <FONT COLOR>; it may lead somewhere too, as a web link does.
        (meaning
-        (-let* (((&plist :text :color :url :tip) meaning)
-                (shown (cond (text (funcall showing (org--graph-show text)))
+        (-let* (((&plist :text :code :color :url :tip) meaning)
+                (shown (cond ((and text code)
+                              (funcall showing (org--graph-mark-up (org--graph-show text) "<FONT FACE=\"monospace\">" "</FONT>")))
+                             (text (funcall showing (org--graph-show text)))
                              ((org-element-contents o) (kids))
                              ;; A path such as \\lambda, in $red:\\lambda$, is Org: here, an entity.
                              (t (let ((objs (org--graph-parse-objects path org--graph-objects)))
