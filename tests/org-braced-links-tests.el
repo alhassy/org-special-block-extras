@@ -44,6 +44,29 @@
     (should (string-search "<code>f <span style=\"color:red;\">two words</span></code>"
                            (org-braced-test--html "~f red:{two words}~")))))
 
+(deftest "TYPE:c, of one character, is a link for our types alone, amid punctuation and markup too" [braced-links]
+  (pcase-dolist (`(,plain . ,bracketed) '(("a red:c, b" . "a [[red:c]], b") ("*green:Δ*." . "*[[green:Δ]]*.")
+                                          ("(kbd:q)" . "([[kbd:q]])") ("red:cd e" . "[[red:cd]] e")
+                                          ("| red:c |" . "| [[red:c]] |") ("red:c/d" . "[[red:c/d]]")))
+    (should (equal (org-braced-test--html plain) (org-braced-test--html bracketed))))
+  (dolist (org '("http:x y" "file:x y" "nored:c" "red:" "red:, c"))
+    (should-not (string-match-p "<a \\|<span" (org-braced-test--html org))))
+  (should (string-search "{\\color{red}c}" (org-braced-test--html "$red:c$")))
+  (should (string-search "label=<<FONT COLOR=\"red\">c</FONT>>" (org--graph-raw->dot "+ red:c" nil)))
+  ;; With the mode off, Org's rule is as ever.
+  (org-special-block-extras-mode -1)
+  (unwind-protect (should (equal "a red:c" (org-braced-test--html "a red:c"))) (org-special-block-extras-mode 1)))
+
+(deftest "in Emacs, red:c is red, as red:cd is" [braced-links]
+  (with-temp-buffer
+    (org-mode)
+    (insert "a red:c b")
+    (font-lock-ensure)
+    (should (string-search "red" (format "%s" (get-text-property 7 'face))))
+    (should-not (get-text-property 9 'face))
+    (goto-char 7)
+    (should (equal "red" (org-element-property :type (org-element-context))))))
+
 (deftest "in Emacs, all of a braced link wears its color, not just its first word" [braced-links]
   (with-temp-buffer
     (org-mode)

@@ -456,6 +456,8 @@ processing, on the buffer as written, runs again there for the text of #+INCLUDE
     (org-do-emphasis-faces :around org--emphasis-fontify-by-quotes)
     ;; red:{two words} is a link, and may hold more.
     (org-element-link-parser :around org--parse-braced-link)
+    ;; So is red:c, though Org wants two characters.
+    (org-link-make-regexps :after org--link-one-character-too)
     (org-element--parse-objects :filter-args org--braced-links-nest)
     ;; ~f *x*~ has a bold x, for those who opt in.
     (org-html-code :around org--code-honour-in-html)
@@ -518,6 +520,7 @@ HTML exports carry our tooltips' CSS and JS, inlined; see `org-special-block-add
           (add-hook hook function depth)
           (when parsing-depth (add-hook 'org-export-before-parsing-functions function parsing-depth)))
         (pcase-dolist (`(,symbol ,how ,function) org--mode-advice) (advice-add symbol how function))
+        (org-link-make-regexps)
         ;; C-TAB within a math block folds, or unfolds, all its hints; elsewhere, Org leaves it unbound, so it is as ever.
         (define-key org-mode-map (kbd "C-<tab>")
                     `(menu-item "" org--math-cycle-hints :filter ,(lambda (command) (and (org--math-block-contents-start) command))))
@@ -532,6 +535,7 @@ HTML exports carry our tooltips' CSS and JS, inlined; see `org-special-block-add
       (remove-hook hook function)
       (when parsing-depth (remove-hook 'org-export-before-parsing-functions function)))
     (pcase-dolist (`(,symbol ,_ ,function) org--mode-advice) (advice-remove symbol function))
+    (org-link-make-regexps)
     (define-key org-mode-map (kbd "C-<tab>") nil)
     (pcase-dolist (`(,matcher . ,_) org--mode-font-lock) (font-lock-remove-keywords 'org-mode `((,matcher))))
     (dolist (buffer (buffer-list))

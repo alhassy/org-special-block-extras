@@ -1,4 +1,4 @@
-;;; org-braced-links.el --- red:{two words} is a link, as a_{two words} is a subscript  -*- lexical-binding: t; -*-
+;;; org-braced-links.el --- red:{two words} is a link, as a_{two words} is a subscript; so is red:c  -*- lexical-binding: t; -*-
 
 ;; Copyright (c) 2026 Musa Al-hassy
 
@@ -20,8 +20,10 @@
 ;;     red:{two *bold* words}   ≡   [[red:][two *bold* words]]
 ;;     doc:{natural number}     ≡   [[doc:natural number]]
 ;;
-;; Org ends a plain link, red:two, at a space, and wants two characters at the least; braces, as in Org's own a_{…},
-;; say where it ends, so red:{x} is a link too.
+;; Org ends a plain link, red:two, at a space; braces, as in Org's own a_{…}, say where it ends.
+;;
+;; Org also wants two characters of a plain link, lest a stray http:x be one.  Our types are no accident, so red:c is a
+;; link, as are green:Δ and kbd:q; Org's own types keep Org's rule.
 ;;
 ;; Unlike [[…][…]], whose words may hold no other link, braced links nest:
 ;;
@@ -41,6 +43,22 @@
 (require 'org)
 (require 'org-element)
 (require 'org-color-links)
+
+(defun org--link-types-of-ours ()
+  "Returns the link types that `org-deflink' and `org-defblock' made, such as \"red\"."
+  (cl-loop for (type . parameters) in org-link-parameters
+           for export = (plist-get parameters :export)
+           when (and export (eq export (intern-soft (format "org--%s-link" type)))) collect type))
+
+(defun org--link-one-character-too (&rest _)
+  "Has Org's regexps of plain links match a TYPE:c of one character too, for TYPE a link of ours.
+Org's own `org-link-plain-re' has the TYPE as group 1, and the path as group 2; so does ours."
+  (when-let* ((types (org--link-types-of-ours)))
+    (let ((one (concat "\\<" "\\(?1:" (regexp-opt types) "\\):\\(?2:[[:word:]]\\)\\>")))
+      ;; Org's comes first, being the longer.
+      (setq org-link-plain-re (format "\\(?:%s\\|%s\\)" org-link-plain-re one)
+            ;; Sans groups, as this regexp's own are those of a bracket link.
+            org-link-any-re   (concat org-link-any-re "\\|" (replace-regexp-in-string "\\\\(\\?[12]:" "\\(?:" one t t))))))
 
 (defun org--braced-link-colors-p (type)
   "Returns whether TYPE: links color their words, as red: and highlight: do, rather than naming something, as doc: does."
