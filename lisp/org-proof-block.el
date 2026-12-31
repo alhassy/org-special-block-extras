@@ -33,6 +33,7 @@
 nested items its premises.  A conclusion is maths, and a reason is text, both as typed; text amid the premises, such as
 ⋮, is a premise too."
   (:inherits org-outline)
+  (:returns :trees list)
   (plain-list (_) (kids))
   (item (_)
     (let* ((parts    (s-split-up-to " :: " (s-trim (item-text 'plain-list)) 1))

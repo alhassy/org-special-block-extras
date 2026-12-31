@@ -369,6 +369,7 @@ It is within $…$, as MathJax reads no macro in \\text{…} sans its textmacros
 read by `org--math-markup' as ever; and what is no markup is as typed, bar amid ~code~, when CODE is set.  Its [fn::TIP],
 or bare [[tooltip:TIP]], is a mark of its TIP, for `org--math-text' to hover over the atom before it, once all is read;
 a [fn:NAME] is defined in the buffer ORIGIN."
+  (:returns :latex string)
   (plain-text     (s) (list :latex (if code (s-replace-all org--math-code-escapes s) s)))
   (bold           (_) (org--math-in-text "\\textbf{%s}" (kids)))
   (italic         (_) (org--math-in-text "\\textit{%s}" (kids)))

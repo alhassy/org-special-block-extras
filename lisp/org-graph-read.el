@@ -209,6 +209,7 @@ A bare table belongs to the directive right above it, as do those right after it
 anything else, it is a record, drawn as written: its lines are the :table; see `org--graph-attribute-table-p'.
 A #+graph:, #+node:, or #+edge: line may hold rows itself, KEY=VALUE pairs; see `org--graph-keyword-rows'."
   (:inherits org-outline)
+  (:returns :graph-rows list :node-rows list :edge-rows list :attr-rows list :table list :kinds list :items list :notes list)
   (("graph" "node" "edge") (args name)
    (let* ((own    (org--graph-keyword-rows name args))
           (tables (-mapcat #'org--graph-table-rows (payloads #'org--graph-bare-table-p))))

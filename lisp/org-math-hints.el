@@ -122,6 +122,7 @@ checkbox, [ ], [X], or [-], is ☐, ☑, or ◩; a description, “TERM :: WORDS
 hang below its words.  E.g., “- a⏎  b⏎  - c” gives (\"\\\\bullet\\\\ \" . \"a\"), (\"\\\\phantom{\\\\bullet\\\\ }\" . \"b\"), and
 (\"\\\\quad\\\\bullet\\\\ \" . \"c\").  What means nothing special in a hint is its lines, as typed."
   (:inherits org-outline)
+  (:returns :rows list)
   (plain-list (list) (org-interpret-join (kids) (org--math-hint-gaps list)))
   (item (item)
     (let* ((bullet (string-trim (org-element-property :bullet item)))

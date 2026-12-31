@@ -223,6 +223,7 @@ item's CELL is {{TERM},{DESCRIPTION}}.  A Graphviz row, such as an :edge one, is
   "Reads a smartdiagram's body as a graph's, bar what only Graphviz draws; and the Org about its list, which a graph has
 no place for, as its :prose: strings, in order, with `diagram' where each list or heading is."
   (:inherits graph-scope)
+  (:returns :prose list)
   ((plain-list headline) (_) (org-interpret-join (list :prose (list 'diagram)) (inherited)))
   ((paragraph footnote-definition) (element)
     (if within (inherited) (org--smartdiagram-prose element nil)))

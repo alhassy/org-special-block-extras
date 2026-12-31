@@ -180,5 +180,44 @@ many tables follow it."
                  '((osbe-test-grandchild bold plain-text) (osbe-test-child t italic)
                    (osbe-test-shout code footnote-reference)))))
 
+(defun org-interpret-test--error (returns &rest clauses)
+  "Returns the error of reading “a *b*” by an interpreter of CLAUSES that RETURNS a plist of types; else its meaning."
+  (eval `(org-definterpreter osbe-test-typed () "Typed." ,@(and returns `((:returns ,@returns))) ,@clauses) t)
+  (condition-case err
+      (org-interpret 'osbe-test-typed (org-element-parse-secondary-string "a *b*" '(bold)))
+    (error (cadr err))))
+
+(deftest "a clause that returns no plist, as when it forgets (list :text …), is an error naming the construct" [interpret]
+  (should (equal (org-interpret-test--error nil '(plain-text (s) s) '(bold (_) (kids)))
+                 (concat "osbe-test-typed: the meaning of a plain text, as in “a”, is \"a \", yet ought to be a plist, "
+                         "such as (:text \"…\")")))
+  (dolist (wrong '("B" 3 (:text) ("B" "C") (:text . "B") t))
+    (should (string-match-p "a bold, as in “\\*b\\*”, is .*plist"
+                            (org-interpret-test--error nil '(plain-text (s) (list :text s)) `(bold (_) ',wrong))))))
+
+(deftest ":returns has a misspelt key, or a value of another type, be an error; nil is of every type" [interpret]
+  (let ((read (lambda (bold) (org-interpret-test--error '(:text string :notes list) '(plain-text (s) (list :text s))
+                                                        `(bold (_) ',bold)))))
+    (should (equal (funcall read '(:text "B" :notes (1))) '(:text "a B" :notes (1))))
+    (should (equal (funcall read '(:text nil :notes nil)) '(:text "a ")))
+    (should (equal (funcall read nil) '(:text "a ")))
+    (should (equal (funcall read '(:txt "B"))
+                   (concat "osbe-test-typed: the meaning of a bold, as in “*b*”, has an unknown key, :txt; "
+                           "osbe-test-typed returns (:text string :notes list)")))
+    (should (string-search "has as its :notes \"B\", which is no list" (funcall read '(:notes "B"))))
+    (should (string-search "has as its :text 3, which is no string" (funcall read '(:text 3))))))
+
+(deftest "an heir returns what its parent does, and what it adds; its own type for a key wins" [interpret]
+  (org-interpret-test--error '(:text string :size string) '(plain-text (s) (list :text s)) '(bold (_) nil))
+  (let ((read (lambda (returns bold)
+                (eval `(org-definterpreter osbe-test-typed-heir () "Heir." (:inherits osbe-test-typed)
+                         ,@(and returns `((:returns ,@returns))) (bold (_) ',bold)) t)
+                (condition-case err
+                    (org-interpret 'osbe-test-typed-heir (org-element-parse-secondary-string "a *b*" '(bold)))
+                  (error (cadr err))))))
+    (should (equal (funcall read '(:loud (member t)) '(:text "B" :loud t)) '(:text "a B" :loud t)))
+    (should (string-search "unknown key, :loud" (funcall read nil '(:loud t))))
+    (should (equal (funcall read '(:size integer) '(:size 3)) '(:text "a " :size 3)))))
+
 (provide 'org-interpret-tests)
 ;;; org-interpret-tests.el ends here
