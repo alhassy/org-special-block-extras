@@ -335,6 +335,17 @@ DESC, the heading shows, as text; Markdown's maths has no links, so there DESC a
           ((eq org--math-backend 'latex) (format "\\hyperref[%s]{%s}" link desc))
           (t (format "\\href{%s}{%s}" link desc)))))
 
+(defun org--math-org-link (link desc)
+  "Returns DESC, LaTeX maths, leading to where LINK, of Org's own, leads in prose along the same backend; e.g., for
+file:notes.org, notes.html in HTML, yet notes.org in LaTeX.  Sans DESC, the LINK's file shows, as text.
+Markdown's maths has no links, so there DESC alone."
+  (let* ((desc (or desc (format "\\text{%s}" (s-replace-all org--math-code-escapes (string-remove-prefix "file:" link)))))
+         (prose (unless (org-export-markdown-p)
+                  (ignore-errors (org--export-nested (format "[[%s][osbe]]" link) org--math-backend))))
+         (url (and prose (string-match "href\\(?:=\"\\([^\"]+\\)\"\\|{\\(.+\\)}{osbe}\\)" prose)
+                   (string-replace "&amp;" "&" (or (match-string 1 prose) (match-string 2 prose))))))
+    (if url (format "\\href{%s}{%s}" url desc) desc)))
+
 ;;;; Text within maths ---a \text{…}, a hint's prose, ~code~, and =words= are Org, whereas maths is TeX
 
 (defun org--math-section-link-p (link)
@@ -397,8 +408,7 @@ a [fn:NAME] is defined in the buffer given as :origin."
                                                                       path))))))))
             ((org--math-section-link-p link)
              (org--math-in-text (org--math-section-link link (and desc (funcall text (plist-get (kids) :latex))))))
-            (desc (kids))
-            (t (list :latex link))))))
+            (t (org--math-in-text (org--math-org-link link (and desc (funcall text (plist-get (kids) :latex))))))))))
 
 (defun org--math-text-objects (text)
   "Returns TEXT parsed as the Org objects that text within maths may hold; all else, such as a_1, is as typed."
@@ -521,7 +531,7 @@ ORIGIN, by default the current buffer, defines its footnotes."
           (goto-char start)
           (save-excursion (insert (cond ((org--math-section-link-p link) (org--math-section-link link desc))
                                         ((member type (org-markup-link-types)) (org--math-link type path desc))
-                                        (t (or desc link)))))))
+                                        (t (org--math-org-link link desc)))))))
       (goto-char (point-min))
       (org--math-plain-links)
       ;; Org's own emphasis: a marker hugs its text, and follows a space, (, {, ', or a hint's $, as in Org's prose; so

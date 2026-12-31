@@ -20,11 +20,11 @@
 (deftest "in maths, a COLOR: sans atom is no link, and a word merely ending in a color's name is no link either"
   (should (equal (org--math-markup "f : A \\to B, Fred:x" 'latex) "f : A \\to B, Fred:x")))
 
-(deftest "in maths, [[TYPE:PATH][DESC]] is TYPE's LaTeX; an unknown TYPE shows its DESC alone"
+(deftest "in maths, [[TYPE:PATH][DESC]] is TYPE's LaTeX, be TYPE of ours or of Org"
   (should (equal (org--math-markup "[[red:][a + b]] [[color:#ff0066][c]] [[color:navy][d]]" 'latex)
                  "{\\color{red}a + b} {\\color[RGB]{255,0,102}c} {\\color{navy}d}"))
   (should (equal (org--math-markup "[[https://orgmode.org][\\mathrm{Org}]] [[file:x.png][x]]" 'latex)
-                 "\\href{https://orgmode.org}{\\mathrm{Org}} x")))
+                 "\\href{https://orgmode.org}{\\mathrm{Org}} \\href{x.png}{x}")))
 
 (defun org-math-tests--tips (math backend)
   "(MATH, BACKEND) ↦ (MATH in LaTeX . its tooltips' <template>s, oldest first), each gensym numbered from g1."
@@ -1349,6 +1349,22 @@ a + b
     (let ((out (org-export-string-as "a solution:why b" backend t)))
       (should (string-search "why" out))
       (should-not (string-search "#+" out)))))
+
+(deftest "a link of Org's own, as to a file, leads in maths, and in its text, where it leads in prose" [math links]
+  (pcase-dolist (`(,link ,html ,latex)
+                 '(("file:x.pdf" "x.pdf" "x.pdf") ("./x_1.pdf" "./x_1.pdf" "./x\\_1.pdf") ("../x.pdf" "../x.pdf" "../x.pdf")
+                   ("/tmp/a/" "file:///tmp/a/" "file:///tmp/a/") ("file:notes.org" "notes.html" "notes.org")
+                   ("mailto:a@b.c" "mailto:a@b.c" "mailto:a@b.c")))
+    (pcase-dolist (`(,backend ,url) `((html ,html) (latex ,latex)))
+      (ert-info ((format "%s in %s" link backend))
+        (should (equal (org--math-markup (format "[[%s][w]] + 1" link) backend) (format "\\href{%s}{w} + 1" url)))
+        (should (string-search (format "\\href{%s}{\\text{w}}" url)
+                               (org--math-markup (format "\\text{see [[%s][w]]}" link) backend))))))
+  (should (equal (org--math-markup "[[file:x_1.pdf]]" 'html) "\\href{x_1.pdf}{\\text{x$\\_$1.pdf}}")))
+
+(deftest "a link to a relative file, amid an exported tooltip, leads to that file, not to a section" [links]
+  (should (string-search "<a href=\"./x.pdf\">w</a>" (org-export-string-as "a tooltip:{see [[./x.pdf][w]]} b" 'html t)))
+  (should-not (string-search "osbe-link" (org-export-string-as "a tooltip:{see [[./x.pdf][w]]} b" 'html t))))
 
 (provide 'org-math-block-tests)
 ;;; Citations with words, and definitions page-wide

@@ -110,7 +110,8 @@ ENV is a plist of what each construct in DATA is `given'.  Org keeps the spaces 
 shown, after what the object shows."
   (let ((interpreter (org--interpreter name)))
     (cond ((null data) nil)
-          ((stringp data) (funcall interpreter data env))
+          ;; Org's parser keeps the whole parse tree in the properties of its every string; no meaning wants that.
+          ((stringp data) (funcall interpreter (substring-no-properties data) env))
           ((org-element-type data)
            (let ((blank (and (memq (org-element-type data) org-element-all-objects)
                              (org-element-property :post-blank data)))

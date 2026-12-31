@@ -215,8 +215,9 @@ So, say, a named block's #+name: and #+caption: label what it begins with."
 (defconst org--section-link-re "\\`\\(?:[*#]\\|id:\\)"
   "A link to a section: [[*Heading]], [[#custom-id]], or [[id:ID]].")
 
-(defconst org--link-scheme-re "\\`[[:alpha:]][[:alnum:]+.-]*:"
-  "A link's URI scheme, such as https: or id:; a link sans one, such as [[target]], is internal.")
+(defconst org--link-scheme-re "\\`\\(?:[[:alpha:]][[:alnum:]+.-]*:\\|[/~]\\|\\.\\.?/\\)"
+  "A link's URI scheme, such as https: or id:, or the start of a file's path, such as ./; a link sans either, such as
+[[target]], is internal.")
 
 (defun org--section-link-title (link)
   "Returns the section LINK names, sans its prefix; e.g., “Folds” for *Folds, #folds, or id:folds."
