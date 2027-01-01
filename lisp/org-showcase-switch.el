@@ -43,6 +43,10 @@
 ;;
 ;; A `live' showcase, `:showcase live', keeps no snapshot: its rendering varies by machine, say, so it is rendered afresh each
 ;; export and checks nothing; so C-c C-c in it is the block's own, such as a graph's.
+;; A `:showcase "KEYS"' shows what pressing KEYS does to the block, rather than what it exports to; say, with ▮ for
+;; the cursor, `:showcase "C-c C-v C-d"' around a tip shows it split in two.  KEYS are as `kbd' reads them, and answer
+;; any prompts too: "M-x org-sort RET a".  The snapshot is then of the Org that results, along every backend alike.
+;;
 ;; With `:ignore t', the source is just the contents, sans the #+begin_ and #+end_ lines; hence
 ;;
 ;;     #+begin_org :ignore t :showcase t
@@ -165,6 +169,49 @@ page around it resolves, as the page's own would; see `org--math-ref-names-aroun
               ((symbol-function 'org-export-new-reference) (lambda (references) (1+ (length references)))))
       (string-trim (org-export-string-as (format "\n%s\n" source) backend t)))))
 
+(defun org--showcase-keys (site)
+  "Returns the keys whose pressing SITE's showcase shows, as `kbd' reads them; nil for one that shows an export."
+  (let ((showcase (plist-get (nth 5 site) :showcase)))
+    (and (stringp showcase) (string-replace "⏎" " RET " showcase))))
+
+(defconst org--showcase-cursor "▮" "Marks, in the source of a `:showcase \"KEYS\"', where the cursor is when we press KEYS.")
+
+(defun org--showcase-press (source keys)
+  "Returns Org SOURCE as it is after we press KEYS at its ▮, else at its start; in a buffer of its own, by a keyboard macro.
+So KEYS may answer prompts; yet all that they type must be within them, as a macro that runs out of keys is an error."
+  (let ((buffer (generate-new-buffer " *showcase*"))
+        ;; A space is a space in a prompt, rather than a completion.
+        (minibuffer-local-completion-map (let ((map (make-sparse-keymap)))
+                                           (set-keymap-parent map minibuffer-local-completion-map)
+                                           (define-key map " " #'self-insert-command)
+                                           map))
+        (transient-mark-mode t) ; As we have it in Emacs, yet not in batch.
+        (kill-ring nil) (kill-ring-yank-pointer nil) (interprogram-cut-function nil) (interprogram-paste-function nil))
+    (unwind-protect
+        (save-window-excursion
+          (with-current-buffer buffer
+            (insert source)
+            (let ((org-inhibit-startup t)) (org-mode))
+            (goto-char (point-min))
+            (when (search-forward org--showcase-cursor nil t) (replace-match ""))
+            ;; A macro acts on the selected window's buffer.
+            (switch-to-buffer buffer)
+            (execute-kbd-macro (kbd keys)))
+          (with-current-buffer buffer (string-trim-right (buffer-substring-no-properties (point-min) (point-max)))))
+      (with-current-buffer buffer (set-buffer-modified-p nil))
+      (kill-buffer buffer))))
+
+(defun org--showcase-rendering (site backend)
+  "Returns what SITE's showcase shows beside its source: its BACKEND export, else the Org that its keys leave."
+  (-if-let (keys (org--showcase-keys site))
+      (progn (setq org--showcase-heads nil)
+             (org--showcase-press (org--showcase-source site backend) keys))
+    (org--showcase-export (org--showcase-source site backend) backend)))
+
+(defun org--showcase-backends (site)
+  "Returns the backends of SITE's snapshot: `org-showcase-backends', yet just `org' for keys, whose result is Org."
+  (if (org--showcase-keys site) '(org) org-showcase-backends))
+
 (defun org--showcase-hash (source)
   "SOURCE ↦ the hash its snapshot is stamped with, as #+RESULTS[HASH]:, so that a changed source is told apart."
   (substring (secure-hash 'sha1 source) 0 10))
@@ -208,8 +255,8 @@ END is the end of its :end: line; RENDERINGS is an alist (BACKEND . TEXT), from 
     (cond ((not (equal hash (org--showcase-hash source)))
            (format "%s changed since its snapshot; C-c C-c on it takes a new one" where))
           ((not (equal (org--showcase-normalise (alist-get backend renderings)) (org--showcase-normalise rendering)))
-           (format "%s renders to %s otherwise than its snapshot; C-c C-c on it takes a new one, if that is intended"
-                   where backend)))))
+           (format "%s %s otherwise than its snapshot; C-c C-c on it takes a new one, if that is intended"
+                   where (-if-let (keys (org--showcase-keys site)) (format "has %s do" keys) (format "renders to %s" backend)))))))
 
 (defun org--showcase-sites (&optional outermost)
   "↦ the `org--block-switch-site' of each :showcase block, or section, of the buffer, the last first; if OUTERMOST, sans
@@ -243,7 +290,7 @@ Every snapshotted backend is checked; a showcase sans snapshot, or a `live' one,
              when snapshot
              append (cl-loop for (backend) in (nth 2 snapshot)
                              for source = (org--showcase-source site backend)
-                             for problem = (org--showcase-problem site source backend snapshot (org--showcase-export source backend))
+                             for problem = (org--showcase-problem site source backend snapshot (org--showcase-rendering site backend))
                              when problem collect problem
                              ;; A stale snapshot is stale along every backend; once is enough.
                              until (and problem (not (equal (nth 1 snapshot) (org--showcase-hash source))))))))
@@ -268,19 +315,19 @@ Every snapshotted backend is checked; a showcase sans snapshot, or a `live' one,
         (and (org--showcase-site-p site) site)))))
 
 (defun org--showcase-refresh-site (site)
-  "Snapshot what SITE's showcase renders to, along each of `org-showcase-backends', in a #+RESULTS: drawer after it."
+  "Snapshot what SITE's showcase renders to, along each of `org--showcase-backends', in a #+RESULTS: drawer after it."
   (pcase-let* ((`(,_ ,end ,indent) site)
                (snapshot (org--showcase-snapshot site))
                (blocks (mapconcat (lambda (backend)
                                     (format "#+begin_export %s\n%s\n#+end_export\n" backend
                                             (org-escape-code-in-string
-                                             (condition-case err (org--showcase-export (org--showcase-source site backend) backend)
+                                             (condition-case err (org--showcase-rendering site backend)
                                                (error (user-error "%s fails to render: %s" (org--showcase-where site)
                                                                   (error-message-string err)))))))
-                                  org-showcase-backends ""))
+                                  (org--showcase-backends site) ""))
                ;; The hash is of the source along the first backend, as `org--showcase-problem' checks it so.
                (drawer (format "#+RESULTS[%s]:\n:results:\n%s:end:"
-                               (org--showcase-hash (org--showcase-source site (car org-showcase-backends))) blocks)))
+                               (org--showcase-hash (org--showcase-source site (car (org--showcase-backends site)))) blocks)))
     (save-excursion
       (goto-char end)
       (delete-region end (if snapshot (car snapshot) end))
@@ -294,7 +341,7 @@ Every snapshotted backend is checked; a showcase sans snapshot, or a `live' one,
   (-when-let (site (and (not current-prefix-arg) (derived-mode-p 'org-mode) (org--showcase-site-at-point)))
     (unless (org--showcase-live-p site)
       (org--showcase-refresh-site site)
-      (message "Snapshot taken, along %s" (mapconcat #'symbol-name org-showcase-backends " and "))
+      (message "Snapshot taken, along %s" (mapconcat #'symbol-name (org--showcase-backends site) " and "))
       t)))
 
 (defun org-showcase-refresh-section ()
@@ -303,7 +350,7 @@ It runs only where Org's own C-c C-c has nothing to do, so a table or checkbox w
   (-when-let (site (and (not current-prefix-arg) (derived-mode-p 'org-mode) (org--showcase-section-site-at-point)))
     (unless (org--showcase-live-p site)
       (org--showcase-refresh-site site)
-      (message "Snapshot taken, along %s" (mapconcat #'symbol-name org-showcase-backends " and "))
+      (message "Snapshot taken, along %s" (mapconcat #'symbol-name (org--showcase-backends site) " and "))
       t)))
 
 (add-hook 'org-ctrl-c-ctrl-c-final-hook #'org-showcase-refresh-section)
@@ -324,8 +371,8 @@ It runs only where Org's own C-c C-c has nothing to do, so a table or checkbox w
 (defconst org--showcase-write "We write Org …" "The caption of a showcase's source, as of a `showcase''s.")
 (defconst org--showcase-get "… and get this" "The caption of what a showcase renders to, as of a `showcase''s.")
 
-(defun org--showcase-cards (longest write color)
-  "Returns the HTML before, between, and after a source, captioned WRITE, and its rendering: two cards, side by side.
+(defun org--showcase-cards (longest write color &optional get)
+  "Returns the HTML before, between, and after a source, captioned WRITE, and its rendering, captioned GET: two cards.
 LONGEST is the width of the source's longest line, and COLOR that of the cards."
   (let ((card (lambda (flex caption)
                 (format "<div style=\"flex: %s; min-width: 0;\"><div style=\"font-weight: bold;\">%s</div>\
@@ -336,7 +383,7 @@ font-size: 0.9em;\"> "
     ;; wrapping; the rendering, at least 20em, takes the rest, by its huge grow factor; else it wraps beneath.
     (list (concat "<div class=\"osbe-showcase\" style=\"display: flex; flex-wrap: wrap; gap: 1em; margin: 1em 0;\">"
                   (funcall card (format "1 1 min(%.1fem, 45%%)" (+ 4 (* 0.6 longest))) write))
-          (concat " </div></div>" (funcall card "999 1 20em" org--showcase-get))
+          (concat " </div></div>" (funcall card "999 1 20em" (or get org--showcase-get)))
           " </div></div></div>")))
 
 (defun org--showcase-show (backend source rendering color)
@@ -361,6 +408,28 @@ narrow to leave the rendering 20em.  In Markdown, the captions are bold; else, e
               (format "#+begin_box %s\n#+begin_export %s\n%s\n#+end_export\n#+end_box"
                       org--showcase-get backend (org-escape-code-in-string rendering))))))
 
+(defun org--showcase-show-keys (backend source keys result color)
+  "Returns Org showing SOURCE, then the RESULT of pressing KEYS there, as `org--showcase-show' does a rendering."
+  (let* ((keys (replace-regexp-in-string " *\\_<RET\\_>" " ⏎" (replace-regexp-in-string " *\\_<SPC\\_> *" " " (string-trim keys))))
+         (get (format "… and press %s" keys)))
+    (if (and (eq backend 'html) (not (org-export-markdown-p)))
+        (-let* ((longest (apply #'max 0 (mapcar #'string-width (split-string source "\n"))))
+                (pre (lambda (org) (format "<pre class=\"src src-org osbe-pressed\" style=\"margin: 0; padding: 0; border: 0; \
+background: none; white-space: pre-wrap;\">%s</pre>"
+                                           (org-showcase--fontified org))))
+                ((before between after)
+                 (org--showcase-cards longest org--showcase-write color
+                                      (format "… and press <kbd>%s</kbd>" (org-html-encode-plain-text keys)))))
+          (format "#+begin_export html\n%s\n#+end_export"
+                  (org-escape-code-in-string (concat before (funcall pre source) between (funcall pre result) after))))
+      ;; TeX's typewriter fonts have no ▮.
+      (when (eq backend 'latex) (setq source (string-replace org--showcase-cursor "|" source)))
+      (mapconcat (pcase-lambda (`(,caption . ,org))
+                   (format (if (org-export-markdown-p) "*%s*\n#+begin_src org\n%s\n#+end_src\n"
+                             "#+begin_box %s\n#+begin_example\n%s\n#+end_example\n#+end_box")
+                           (if (eq backend 'latex) (string-replace "⏎" "RET" caption) caption) (org-escape-code-in-string org)))
+                 `((,org--showcase-write . ,source) (,get . ,result)) "\n"))))
+
 (defun org--showcase-rewrite (site backend)
   "Replace SITE's showcase, and its snapshot, by its showing along BACKEND, checked as `org-showcase-check' says.
 Its other switches then apply to that showing; e.g., :folded t folds the showcase away."
@@ -380,20 +449,24 @@ Its other switches then apply to that showing; e.g., :folded t folds the showcas
       ;; Our own source, not the contents handed us: those have lost the #+begin_ line, and :ignore's effect.
       (lambda (_)
         (let* ((source (org--showcase-source site backend))
-               (rendering (org--showcase-export source (if markdown? 'md backend)))
-               (problem (and snapshot (not markdown?) (alist-get backend (nth 2 snapshot)) org-showcase-check
-                             (org--showcase-problem site source backend snapshot rendering))))
+               (keys (org--showcase-keys site))
+               (rendering (org--showcase-rendering site (if (and markdown? (not keys)) 'md backend)))
+               ;; What keys do is the same along every backend, Markdown's included.
+               (markdown? (and markdown? (not keys)))
+               (along (if keys 'org backend))
+               (problem (and snapshot (not markdown?) (alist-get along (nth 2 snapshot)) org-showcase-check
+                             (org--showcase-problem site source along snapshot rendering)))
+               (shown (if (and snapshot (not markdown?) (equal (nth 1 snapshot) (org--showcase-hash source)))
+                          (or (alist-get along (nth 2 snapshot)) rendering)
+                        rendering)))
           ;; The host document needs what the showcase's blocks need atop it.
           (pcase-let ((`(,latex ,html) org--showcase-heads))
             (dolist (it latex) (cl-pushnew it org--latex-head-used :test #'equal))
             (dolist (it html) (org-html-head-require it)))
           (when problem
             (if (eq org-showcase-check 'error) (user-error "%s" problem) (display-warning 'org-showcase-switch problem)))
-          (org--showcase-show backend source
-                          (if (and snapshot (not markdown?) (equal (nth 1 snapshot) (org--showcase-hash source)))
-                              (or (alist-get backend (nth 2 snapshot)) rendering)
-                            rendering)
-                          color)))
+          (if keys (org--showcase-show-keys backend source keys shown color)
+            (org--showcase-show backend source shown color))))
       header))
     ;; A heading that stays is a showcase no more, lest the pass after #+INCLUDE: show it again.
     (when (and (eq (nth 6 site) 'section) (plist-get (nth 5 site) :ignore))
@@ -412,6 +485,18 @@ We run first of all the rewrites, on the block as written; and again later, for 
     ;; Org prunes a commented subtree only later, so we spare rendering its showcases, which would show nowhere.
     (unless (save-excursion (goto-char (car site)) (org-in-commented-heading-p))
       (org--showcase-rewrite site backend))))
+
+;; Org runs `org-export-before-processing-functions', then brings in each #+INCLUDE:, then has Babel replace each src
+;; block by its results, and only then runs `org-export-before-parsing-functions'.  So a showcase of an #+INCLUDE:d file,
+;; were it left to the latter, would have lost the src blocks it shows.
+(defun org--rewrite-included-showcases (&rest _)
+  "Replaces each showcase that an #+INCLUDE: brought, ere Babel gets to the src blocks within; while our mode is on."
+  (when (and org-export-current-backend (memq #'org--rewrite-showcases org-export-before-processing-functions))
+    (org--math-ref-names-record org-export-current-backend)
+    (org--rewrite-showcases org-export-current-backend)))
+
+(declare-function org--math-ref-names-record "org-math-refs")
+(advice-add 'org-babel-exp-process-buffer :before #'org--rewrite-included-showcases)
 
 (provide 'org-showcase-switch)
 ;;; org-showcase-switch.el ends here

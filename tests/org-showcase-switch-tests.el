@@ -152,7 +152,8 @@ Bye
                                (progn (goto-char (point-min)) (search-forward "Bye") (1- (line-number-at-pos))))))))
 
 (deftest "every showcase of the manual renders as its snapshot" [showcase manual]
-  (should-not (org-showcase-failures (expand-file-name "~/org-special-block-extras/org-special-block-extras.org"))))
+  (let ((org-confirm-babel-evaluate nil)) ; Its guide's showcases define blocks.
+    (should-not (org-showcase-failures (expand-file-name "~/org-special-block-extras/org-special-block-extras.org")))))
 
 (deftest "every showcase of tests/demos.org, those that are tests rather than docs, renders as its snapshot" [showcase]
   (should-not (org-showcase-failures (expand-file-name "~/org-special-block-extras/tests/demos.org"))))
@@ -275,4 +276,70 @@ By [[splits][it]].
         (let ((html (org-export-string-as (format "#+include: %s" file) 'html t)))
           (should (string-search "[fn:a]" html))
           (should-not (string-match-p "fn:-[0-9]" html)))
+      (delete-file file))))
+;;; :showcase "KEYS": what pressing keys does
+
+(defconst org-showcase-switch-tests--split "#+begin_org :ignore t :showcase \"C-c C-v C-d\"
+,#+begin_box Mind
+One.
+▮Two.
+,#+end_box
+#+end_org"
+  "A showcase of splitting a block in two.")
+
+(org-deftest "C-c C-c on a :showcase KEYS snapshots the Org that pressing KEYS at its ▮ leaves, and touches nothing else" [showcase keys]
+  :text org-showcase-switch-tests--split
+  :at "One"
+  (org-ctrl-c-ctrl-c)
+  (should (s-contains? "#+begin_export org
+,#+begin_box Mind
+One.
+,#+end_box
+
+,#+begin_box Mind
+Two.
+,#+end_box
+#+end_export" (buffer-string)))
+  (should (string-prefix-p org-showcase-switch-tests--split (buffer-string)))
+  (should-not (s-contains? "begin_export html" (buffer-string)))
+  (should-not (org-showcase-failures))
+  (goto-char (point-max)) (search-backward "Two.") (replace-match "Too.")
+  (should (string-match-p "has C-c C-v C-d do otherwise than its snapshot" (car (org-showcase-failures)))))
+
+(deftest "a :showcase KEYS exports as its source, then what KEYS leave, captioned by KEYS: along HTML, LaTeX, and Markdown" [showcase keys]
+  (let ((html (org-showcase-switch-tests--plain (org-export-string-as org-showcase-switch-tests--split 'html t)))
+        (latex (org-export-string-as org-showcase-switch-tests--split 'latex t))
+        (md (progn (require 'ox-md) (org-export-string-as org-showcase-switch-tests--split 'md t))))
+    (should (string-match-p "▮Two" html))
+    (should (string-match-p "press <kbd>C-c C-v C-d</kbd>" html))
+    (should (= 3 (s-count-matches "begin_box Mind" html)))
+    (should (string-match-p "|Two" latex))
+    (should-not (string-match-p "▮" latex))
+    (should (= 3 (s-count-matches "begin_box Mind" latex)))
+    (should (string-match-p "press C-c C-v C-d" md))
+    (should (= 3 (s-count-matches "begin_box Mind" md)))))
+
+(deftest "a :showcase KEYS has prefix arguments, commands by name, and answers to prompts, spaces and ⏎ included" [showcase keys]
+  (should (equal "Hi THERE" (org--showcase-press "Hi ▮there" "M-u")))
+  (should (equal "Hi▮" (concat (org--showcase-press "▮Hi there you" "M-f C-u 2 M-d") "▮")))
+  (should (equal "HI there" (org--showcase-press "Hi there" "M-x upcase-word RET")))
+  (should (equal "#+begin_math :hints (beside folded)\nx\n#+end_math"
+                 (org--showcase-press "#+begin_math\nx▮\n#+end_math" "C-c C-v C-j hints RET (beside SPC folded) RET"))))
+
+(deftest "a :showcase KEYS whose keys err says so, and leaves no buffer behind" [showcase keys]
+  (should-error (org--showcase-press "Hi" "M-x no-such-command-at-all RET"))
+  (should-not (--some (string-prefix-p " *showcase*" (buffer-name it)) (buffer-list))))
+
+(deftest "an #+include:d showcase keeps its src blocks, and runs them; issue: Babel had them first, so our guide's blocks were undefined" [showcase babel]
+  (let ((file (make-temp-file "osbe-" nil ".org" "#+begin_org :ignore t :showcase t
+,#+begin_src emacs-lisp :exports results :results none
+(org-deflink osbe-included (label) \"Shout LABEL.\" :export (upcase label))
+,#+end_src
+[[osbe-included:hello]]
+#+end_org"))
+        (org-confirm-babel-evaluate nil))
+    (unwind-protect
+        (let ((html (org-showcase-switch-tests--plain (org-export-string-as (format "#+include: \"%s\"" file) 'html t))))
+          (should (string-match-p "org-deflink osbe-included" html))
+          (should (string-match-p "HELLO" html)))
       (delete-file file))))

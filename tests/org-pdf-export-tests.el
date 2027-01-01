@@ -34,6 +34,7 @@ such as `org-latex-export-to-latex'; with HEADING-DEPTH stars before each exampl
 (defun org-pdf-test--compile-org (name export org-text)
   "(NAME, EXPORT, ORG-TEXT) ↦ the first LaTeX error, else nil, of compiling ORG-TEXT to NAME.pdf via EXPORT."
   (let* ((org-defblock-evaluate-switches t)
+         (org-confirm-babel-evaluate nil)
          (dir (make-temp-file "osbe-pdf-" t))
          (org (expand-file-name (concat name ".org") dir)))
     (with-temp-file org (insert org-text))

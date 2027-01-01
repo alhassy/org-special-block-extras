@@ -428,6 +428,7 @@ Outer switches apply to this showing; e.g., :verbatim t :folded t folds away the
 An html src block's is the page its code makes instead, running: a reader clicks on it and types in it."
   :values (("t" "C-c C-c snapshots what it exports to; each export checks it still does")
            ("live" "no snapshot, for an export that varies")
+           ("\"C-c C-v C-d\"" "what pressing those keys does, at the ▮ in its contents, rather than what it exports to")
            ("results" "the page alone, of an html src block"))
   :depth -45 ;; Within :folded, so the page is folded away too; around :filename, which stays atop the code.
   ;; Any other block's showing is RENDER itself, by `org--rewrite-showcases'.
