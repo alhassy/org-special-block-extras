@@ -52,6 +52,12 @@
     (should (string-match-p "<div class=\"osbe-tab-title\"><strong>Python3</strong></div>" html))
     (should (string-match-p "window.osbeTabs" html))))
 
+(deftest "a link to what a hidden tab holds shows that tab first, upon a click, or as the page opens there" [switches tab]
+  (let ((html (org-export-string "#+begin_src haskell :tab t\nf = 1\n#+end_src")))
+    (should (string-match-p (regexp-quote "closest('a[href^=\"#\"]')") html))
+    (should (string-match-p (regexp-quote "addEventListener('hashchange', function () { reveal(location.hash); })") html))
+    (should (string-match-p (regexp-quote "addEventListener('load', function () { reveal(location.hash); })") html))))
+
 (deftest "a :tab block, along LaTeX, is beneath its title in bold" [switches tab]
   (should (string-match-p "\\\\textbf{Haskell}"
                           (org-export-string "#+begin_src haskell :tab Haskell\nf = 1\n#+end_src" 'latex))))

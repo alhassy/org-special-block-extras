@@ -205,6 +205,28 @@ a = b   teal:<<splits>>
       ;; What we wrote is shown as written.
       (should (string-search "By [[splits][it]]." html)))))
 
+(deftest "a demo's maths cites a tag of prose's \\[…\\] within a demo beside it; issue: the link led nowhere" [demo math]
+  (let ((html (org-export-string "
+#+begin_org :ignore t :demo live
+\\[
+x & = y   teal:<<telephone>>
+\\]
+#+end_org
+
+#+name: calculation
+#+begin_math :demo live
+  a
+={ [[telephone][definition]] }
+  b   orange:<<later>>
+#+end_math
+
+#+begin_org :ignore t :demo live
+By [[later][it]].
+#+end_org")))
+    (should (string-search "\\href{#mjx-eqn%3Atelephone}" html))
+    (should (string-search "<a href=\"#mjx-eqn%3Alater\">it</a>" html))
+    (should-not (string-search "osbe-link:" html))))
+
 ;;; org-demo-tests.el ends here
 
 (deftest "a demo's numbered gensyms are symbols still, as macros expanding a handler first called within it need" [demo]

@@ -150,6 +150,7 @@ everywhere; in the page's own colors, `Canvas' and translucent greys, so a dark 
         panel.setAttribute('role', 'tabpanel');
         var title = panel.querySelector('.osbe-tab-title');
         title.style.display = 'none';
+        panel.osbeShow = function () { select(i); };
         var b = document.createElement('button');
         b.type = 'button';
         b.setAttribute('role', 'tab');
@@ -169,6 +170,19 @@ everywhere; in the page's own colors, `Canvas' and translucent greys, so a dark 
       select(0);
     });
   }
+  // A link to something within a hidden tab first shows that tab, as the browser cannot scroll to what is hidden.
+  function reveal (hash) {
+    var target = hash && hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1)));
+    var hidden = false;
+    for (var e = target; e; e = e.parentElement) if (e.osbeShow && e.hidden) { e.osbeShow(); hidden = true; }
+    if (hidden) target.scrollIntoView();
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^=\"#\"]');
+    if (a) reveal(a.getAttribute('href'));
+  });
+  window.addEventListener('hashchange', function () { reveal(location.hash); });
+  window.addEventListener('load', function () { reveal(location.hash); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tabs); else tabs();
 })();
 </script>" (json-encode org--tab-style))

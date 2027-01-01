@@ -75,18 +75,20 @@ leaves them be."
 
 (defun org--math-ref-names ()
   "↦ each name a math block of the buffer gives its maths to cite, as (NAME NESTED . PRIMARY): its tags,
-“COLOR:<<NAME>>”, and its #+name:; a NESTED one is within a hint's \\[ … \\], whose maths is an aligned, sans \\tag
-nor \\eqref.  A line's later tags are aliases of its first, PRIMARY, whose label they cite; else PRIMARY is NAME."
+“COLOR:<<NAME>>”, and its #+name:; likewise for prose's \\[ … \\], which a demo may hold, so is yet to be a math block.
+A NESTED one is within a hint's \\[ … \\], whose maths is an aligned, sans \\tag nor \\eqref.  A line's later tags are
+aliases of its first, PRIMARY, whose label they cite; else PRIMARY is NAME."
   (save-excursion
     (goto-char (point-min))
-    (let ((case-fold-search t) names)
-      (while (re-search-forward "^[ \t]*#\\+begin_math\\b" nil t)
+    (let ((case-fold-search t) names close)
+      (while (re-search-forward "^[ \t]*\\(?:#\\+begin_math\\b\\|\\(\\\\\\[\\)\\)" nil t)
+        (setq close (if (match-beginning 1) "\\\\\\]" "^[ \t]*#\\+end_math\\b"))
         (save-excursion
           (beginning-of-line)
           ;; Its affiliated keywords, #+name: among them, are the lines just above it.
           (while (and (zerop (forward-line -1)) (looking-at "[ \t]*#\\+\\([[:alnum:]_]+\\):[ \t]*\\(.*?\\)[ \t]*$"))
             (when (equal (downcase (match-string 1)) "name") (push (list (match-string 2) nil) names))))
-        (let ((from (point)) (end (save-excursion (and (re-search-forward "^[ \t]*#\\+end_math\\b" nil t) (point))))
+        (let ((from (point)) (end (save-excursion (and (re-search-forward close nil t) (point))))
               (open 0) eol primary)
           (while (and end (re-search-forward org--math-tag-re end t))
             (let ((name (match-string 1)) (at (match-beginning 0)))

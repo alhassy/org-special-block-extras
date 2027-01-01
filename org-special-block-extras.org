@@ -3363,6 +3363,84 @@ LaTeX!
 
 Reading in glare?  [[palette:][Pick a background]] ---a pale color soothes the eyes.
 
+** ✨ Org markup, honoured everywhere
+  :PROPERTIES:
+  :CUSTOM_ID: org-markup-honoured-everywhere
+  :END:
+
+Prose, code, maths, and graphs: all are written in Org, and may link to one another. By way of example, here is binary
+search as the telephone game: what we write, then what we get.
+
+#+begin_org :ignore t :demo live :tab Org
+Kids play telephone; if the first and last
+words /differ/, someone misheard.  Write $x \𝓩 y$
+for “$x$ and $y$ heard different words”:
+like $l..r = l..m ∪ m..r$, it [[splits][splits]], so asking
+the middle kid halves the hunt ---no +sorted
+array+ needed--- until [[(culprit)][the culprit]].
+
+,#+begin_parallel 68% 32%
+,#+begin_src haskell -r
+search z l r
+  | l + 1 == r = l     (ref:culprit)
+  | l `z` m    = search z l m
+  | otherwise  = search z m r
+  where m = (l + r) `div` 2
+,#+end_src
+
+| kids | asked |
+|------+-------|
+|   10 |     4 |
+| 1000 |    10 |
+| 10^6 |    20 |
+,#+TBLFM: $2=ceil(log($1, 2))
+,#+end_parallel
+
+Applications:
+\[
+x \𝓩 y & ≡ \h x ≠ \h y  teal:<<telephone>>
+x \𝓩 y & ≡ good\ x ∧ ¬ good\ y  orange:<<bisect>>
+x \𝓩 y & ≡ a[x] < a[y]          purple:<<hill>>
+\]
+#+end_org
+
+#+begin_math :demo live :tab Math
+\def\𝓩{\; 𝓩 \;}
+\def\h{\mathsf{heard}\,}
+
+  l \𝓩 r
+={ [[telephone][definition]] of $𝓩$ }
+  \h l ≠ \h r
+⇒{ contrapositive of:
+   #+begin_tree
+   + trans :: \h l = \h r
+     - \h l = \h m
+     - \h m = \h r
+   #+end_tree
+   }
+  ¬(\h l = \h m ∧ \h m = \h r)
+={ *De Morgan* }
+  \h l ≠ \h m ∨ \h m ≠ \h r
+={ [[telephone][definition]] of $𝓩$ }
+  l \𝓩 m ∨ m \𝓩 r       teal:<<splits>>
+#+end_math
+
+#+begin_graph Binary Search :demo live :tab Graph
+,#+node: shape=box
+
++ <<loop>> =start + 1 = end= ?
+  | shape | diamond |
+  + yes :: /start/ is the culprit
+    | shape        | oval |
+    | :edge.minlen | 3    |
+  + no :: ask the middle kid =m=
+    | shape | diamond |
+    + =start 𝓩 m= :: keep =start..m=
+      + again :: [[loop]]
+    + =m 𝓩 end= :: keep =m..end=
+      + again :: [[loop]]
+#+end_graph
+
 ** 🎯 One block, wherever we write
   :PROPERTIES:
   :CUSTOM_ID: one-block-wherever-we-write
