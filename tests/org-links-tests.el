@@ -2,8 +2,6 @@
 
 (unless (fboundp 'define-org-call-test)
   (load-file (expand-file-name "~/org-special-block-extras/tests/org-test-utils.el")))
-(unless (featurep 'org-pdf-export-tests)
-  (load-file (expand-file-name "~/org-special-block-extras/tests/org-pdf-export-tests.el")))
 
 (define-org-call-test "melpa link produces an <a> pointing to melpa.org."
   :call (org--melpa-link "some-pkg" nil 'html)
@@ -105,15 +103,6 @@ See the subroutine ‘basic-save-buffer’ for more information.
     (should (s-prefix? "\\href{https://github.com/me/it}{" stars))
     (should (equal (mapcar #'caddr (org-test--badge-latex-boxes stars)) '("github stars" "me/it"))))
   (should (equal (mapcar #'caddr (org-test--badge-latex-boxes (org--melpa-link "some-pkg" nil 'latex))) '("some-pkg" "Melpa"))))
-
-(deftest "a PDF of badges, amid prose, a heading, and a table, compiles without loading xcolor ourselves" [badge pdf]
-  (skip-unless (and (executable-find "latexmk") (executable-find "lualatex")))
-  (should-not (org-pdf-test--compile-org "badges" #'org-latex-export-to-latex "
-#+latex_compiler: lualatex
-* A heading badge:key|value|blue
-Amid prose, [[badge:key :color #ff0 :url https://x.org/?a=1&b=%20#c][*R* & D]], and tweet:https://alhassy.com.
-| melpa:some-pkg | github-stars:me/it |
-")))
 
 (deftest "doc link wraps the label in an <abbr> tooltip for HTML."
   (let ((org--docs nil)

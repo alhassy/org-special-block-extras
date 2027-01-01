@@ -77,5 +77,14 @@ A note.
 #+end_margin
 #+end_parallel")))
 
+(deftest "a PDF of badges, amid prose, a heading, and a table, compiles without loading xcolor ourselves" [badge pdf]
+  (skip-unless (and (executable-find "latexmk") (executable-find "lualatex")))
+  (should-not (org-pdf-test--compile-org "badges" #'org-latex-export-to-latex "
+#+latex_compiler: lualatex
+* A heading badge:key|value|blue
+Amid prose, [[badge:key :color #ff0 :url https://x.org/?a=1&b=%20#c][*R* & D]], and tweet:https://alhassy.com.
+| melpa:some-pkg | github-stars:me/it |
+")))
+
 (provide 'org-pdf-export-tests)
 ;;; org-pdf-export-tests.el ends here
