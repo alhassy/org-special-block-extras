@@ -204,7 +204,7 @@ Hi
 #+end_red"))))
 
 (deftest "a :tile block, along LaTeX, is a box titled as the tile is, in a minipage" [switches tile]
-  (should (string-match-p "\\\\begin{minipage}\\[t\\]{1.000\\\\linewidth}\n\\\\colorlet[^\n]*\\\\begin{tcolorbox}\\[title={Haskell}"
+  (should (string-match-p "\\\\begin{minipage}\\[t\\]{1.000\\\\linewidth}\n\\\\definecolor[^\n]*\\\\begin{tcolorbox}\\[title={Haskell}"
                           (org-export-string "
 #+begin_src haskell :tile Haskell
 f = 1

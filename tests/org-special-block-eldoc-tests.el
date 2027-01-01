@@ -15,7 +15,7 @@
 
 (deftest "`org-block-signature' shows a block's main and keyword arguments with their defaults"
   (should (equal (org-block-signature "details")
-                 "#+begin_details TITLE=\"Details\" :background-color \"#e5f5e5\" :title-color \"green\""))
+                 "#+begin_details TITLE=\"Details\" :background-color \"#fffdf8\" :title-color \"#1a1a1a\""))
   ;; Keywords without a default are shown bare; an anonymous main argument, not at all.
   (should (equal (org-block-signature "red") "#+begin_red"))
   (should (equal (org-block-signature "box")
@@ -194,7 +194,7 @@ body
 (deftest "C-c C-v C-j offers a block's own keywords, with their defaults, then the switches it does not shadow" [eldoc insert-arg]
   (let ((specs (org--block-arg-specs "details")))
     (should (equal (car specs) '(:title "Details" "What shows while folded" (("Hint" "a title of your own") ("Details" "the default")))))
-    (should (equal (cadr (assq :title-color specs)) "green"))
+    (should (equal (cadr (assq :title-color specs)) "#1a1a1a"))
     (should (assq :folded specs))
     (should (assq :copy specs))))
 

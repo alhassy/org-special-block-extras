@@ -52,8 +52,8 @@ ARGUMENTS
 
   In HTML, the answer is thus a fold, within a box, within a fold; elsewhere, those nest unfolded."
               (org-thread-blockcall raw-contents
-                                    (details really :title-color "red")
-                                    (box reprimand :background-color "blue")
+                                    (details really)
+                                    (box reprimand)
                                     (details title)))
 
 ;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.

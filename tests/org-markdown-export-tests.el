@@ -93,11 +93,11 @@ By (Symmetry).
           *bold*
           #+end_org"
   :to md
-  :equals "**What You Write**
+  :equals "**We write Org …**
 
     *bold*
 
-**What You Get**
+**… and get this**
 
 **bold**
 

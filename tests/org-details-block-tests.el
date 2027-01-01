@@ -6,9 +6,9 @@
 (define-org-call-test "details block uses \"Details\" as the default title in HTML."
   :call (org--details-block 'html "body text" nil)
   :returns "#+begin_export html
-<details class=\"code-details\" style=\"padding: 1em; background-color: #e5f5e5; border-radius: 15px;
-color: hsl(157 75% 20%); font-size: 0.9em; box-shadow: 0.05em 0.1em 5px 0.01em #00000057;\">
-<summary><strong><font face=\"Courier\" size=\"3\" color=\"green\">Details</font></strong></summary>
+<details class=\"code-details\" style=\"padding: 1em; background-color: #fffdf8; border: 1px solid
+#ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;\">
+<summary><strong><font face=\"Courier\" size=\"3\" color=\"#1a1a1a\">Details</font></strong></summary>
 
 #+end_export
 body text
@@ -20,9 +20,9 @@ body text
 (define-org-call-test "details block renders a custom title in HTML."
   :call (org--details-block 'html "content" "Spoiler")
   :returns "#+begin_export html
-<details class=\"code-details\" style=\"padding: 1em; background-color: #e5f5e5; border-radius: 15px;
-color: hsl(157 75% 20%); font-size: 0.9em; box-shadow: 0.05em 0.1em 5px 0.01em #00000057;\">
-<summary><strong><font face=\"Courier\" size=\"3\" color=\"green\">Spoiler</font></strong></summary>
+<details class=\"code-details\" style=\"padding: 1em; background-color: #fffdf8; border: 1px solid
+#ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;\">
+<summary><strong><font face=\"Courier\" size=\"3\" color=\"#1a1a1a\">Spoiler</font></strong></summary>
 
 #+end_export
 content
@@ -34,9 +34,9 @@ content
 (define-org-call-test "details block passes background-color through to HTML."
   :call (org--details-block 'html "content" nil :background-color "#ff0000")
   :returns "#+begin_export html
-<details class=\"code-details\" style=\"padding: 1em; background-color: #ff0000; border-radius: 15px;
-color: hsl(157 75% 20%); font-size: 0.9em; box-shadow: 0.05em 0.1em 5px 0.01em #00000057;\">
-<summary><strong><font face=\"Courier\" size=\"3\" color=\"green\">Details</font></strong></summary>
+<details class=\"code-details\" style=\"padding: 1em; background-color: #ff0000; border: 1px solid
+#ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;\">
+<summary><strong><font face=\"Courier\" size=\"3\" color=\"#1a1a1a\">Details</font></strong></summary>
 
 #+end_export
 content
@@ -48,7 +48,7 @@ content
 (define-org-call-test "details block produces a tcolorbox for LaTeX."
   :call (org--details-block 'latex "content" nil)
   :returns "#+begin_export latex
-\\definecolor{osbe-bg}{HTML}{e5f5e5}\\colorlet{osbe-fg}{green}\\begin{quote}
+\\definecolor{osbe-bg}{HTML}{fffdf8}\\definecolor{osbe-fg}{HTML}{1a1a1a}\\begin{quote}
 \\begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={Details},sharp corners,boxrule=0.4pt]
 
 #+end_export
@@ -62,7 +62,7 @@ content
 (define-org-call-test "details block renders a custom title in LaTeX."
   :call (org--details-block 'latex "content" "My Title")
   :returns "#+begin_export latex
-\\definecolor{osbe-bg}{HTML}{e5f5e5}\\colorlet{osbe-fg}{green}\\begin{quote}
+\\definecolor{osbe-bg}{HTML}{fffdf8}\\definecolor{osbe-fg}{HTML}{1a1a1a}\\begin{quote}
 \\begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={My Title},sharp corners,boxrule=0.4pt]
 
 #+end_export

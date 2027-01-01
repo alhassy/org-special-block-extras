@@ -16,7 +16,7 @@ Hi *there*
                                   (org-demo--hash "#+begin_box Title\nHi *there*\n#+end_box"))
                           (buffer-string)))
   (should (s-contains? "Hi <b>there</b>" (buffer-string)))
-  (should (s-contains? "#+begin_export latex\n\\colorlet" (buffer-string)))
+  (should (s-contains? "#+begin_export latex\n\\definecolor" (buffer-string)))
   (should (string-suffix-p "#+end_export\n:end:" (buffer-string))))
 
 (org-deftest "C-c C-c on a :demo block replaces its snapshot, not adds another" [demo]
@@ -49,13 +49,17 @@ Hi
     (org-demo-refresh-buffer)
     (buffer-string)))
 
-(deftest "a demo exports as What You Write, its source sans switches, then What You Get, its snapshot" [demo]
-  (let ((html (org-export-string (org-demo-tests--snapshotted "
+(defun org-demo-tests--plain (html)
+  "Returns HTML sans the styles of a demo's source, whose colors are org-showcase-block-tests.el's concern."
+  (replace-regexp-in-string "<span style=[^>]*>\\|</span>\\| style=\"margin: 0; white-space: pre-wrap;\"" "" html))
+
+(deftest "a demo exports as a showcase: its source sans switches, then its snapshot, each beneath its caption" [demo]
+  (let ((html (org-demo-tests--plain (org-export-string (org-demo-tests--snapshotted "
 #+begin_box Title :demo t
 Hi *there*
-#+end_box"))))
-    (should (string-match-p (concat "﴾What You Write﴿ </h6> <pre class=\"src src-org\">#\\+begin_box Title\nHi \\*there\\*\n#\\+end_box</pre>"
-                                    ".*﴾What You Get﴿ </h6> <div style=[^>]*> <h3>Title</h3>\\s-*<p>\\s-*Hi <b>there</b>")
+#+end_box")))))
+    (should (string-match-p (concat "We write Org …</div><div[^>]*> <pre class=\"src src-org\">#\\+begin_box Title\nHi \\*there\\*\n#\\+end_box</pre>"
+                                    ".*… and get this</div><div[^>]*> <div style=[^>]*> <h3>Title</h3>\\s-*<p>\\s-*Hi <b>there</b>")
                             html))
     (should-not (s-contains? "RESULTS" html))))
 
@@ -74,7 +78,7 @@ Hi
 Hi
 #+end_box")))
          (org-demo-check nil))
-    (should (string-match-p "﴾What You Get﴿ </h6> <div[^>]*> <h3></h3>\\s-*<p>\\s-*Anew" (org-export-string org)))))
+    (should (string-match-p "… and get this</div><div[^>]*> <div[^>]*> <h3></h3>\\s-*<p>\\s-*Anew" (org-export-string org)))))
 
 (deftest "an export reports a demo that renders otherwise than its snapshot, as org-demo-check says" [demo]
   (let ((org (s-replace "<p>\nHi" "<p>\nHo" (org-demo-tests--snapshotted "
@@ -98,47 +102,36 @@ Hi
                    "The box :demo on line 3 changed since its snapshot; C-c C-c on it takes a new one"))))
 
 (deftest "with :ignore t, a demo's source is its contents alone; a comma escapes a heading, as in an example block" [demo]
-  (let ((html (org-export-string "
+  (let ((html (org-demo-tests--plain (org-export-string "
 #+begin_org :ignore t :demo t
 ,* A heading
 /italics/
-#+end_org")))
+#+end_org"))))
     (should (s-contains? "<pre class=\"src src-org\">* A heading\n/italics/</pre>" html))
-    (should (string-match-p "﴾What You Get﴿ </h6> <div id=\"outline-container-org0000001\" class=\"outline-2\">\n<h2 id=\"org0000001\">A heading</h2>" html))))
+    (should (string-match-p "… and get this</div><div[^>]*> <div id=\"outline-container-org0000001\" class=\"outline-2\">\n<h2 id=\"org0000001\">A heading</h2>" html))))
 
 (deftest "a demo's other switches apply to it; :let to its source, :folded to the whole showing" [demo]
-  (let ((html (org-export-string "
+  (let ((html (org-demo-tests--plain (org-export-string "
 #+begin_box :demo t :let (WHO \"Jasim\") :folded \"Peek\"
 Hi WHO
-#+end_box")))
-    (should (string-match-p "<summary>.*Peek.*</summary>\n<div[^>]*><div[^>]*> <h6[^>]*> ﴾What You Write﴿ </h6> <pre class=\"src src-org\">#\\+begin_box\nHi Jasim\n" html))))
+#+end_box"))))
+    (should (string-match-p "<summary>.*Peek.*</summary>\n\\(?:<div[^>]*>\\)+We write Org …</div><div[^>]*> <pre class=\"src src-org\">#\\+begin_box\nHi Jasim\n" html))))
 
 (deftest "an inner demo's snapshot is not part of its outer's source, nor shown in it" [demo]
-  (let ((html (org-export-string (org-demo-tests--snapshotted "
+  (let ((html (org-demo-tests--plain (org-export-string (org-demo-tests--snapshotted "
 #+begin_org :ignore t :demo t
 #+begin_tip :demo t
 Inner.
 #+end_tip
-#+end_org"))))
+#+end_org")))))
     (should (s-contains? "<pre class=\"src src-org\">#+begin_tip :demo t\nInner.\n#+end_tip</pre>" html))
     (should-not (s-contains? "RESULTS" html))))
 
-(deftest "a demo naming a symbol folds away its definition, wherever it is defined" [demo]
-  (let ((html (org-export-string "
-#+begin_box :demo org--box-block
-Hi
-#+end_box")))
-    (should (string-match-p "﴾How It’s Implemented﴿</summary> \\(?:.\\|\n\\)*?<div class=\"org-src-container\">\n<pre class=\"src src-emacs-lisp\"><code>(.*org-defblock.* box (.*&amp;optional.* (title" html))))
-
-(org-deftest "a symbol's definition is found in its file, else in the current buffer; a primitive's, nowhere" [demo]
-  :text "
-#+begin_src emacs-lisp
-(defun org-demo-tests--nowhere-but-here (x) x)
-#+end_src"
-  (should (string-prefix-p "(defun s-trim (s)" (org-demo--definition 's-trim)))
-  (should (string-prefix-p "(defcustom org-demo-check 'warn" (org-demo--definition 'org-demo-check)))
-  (should (equal "(defun org-demo-tests--nowhere-but-here (x) x)" (org-demo--definition 'org-demo-tests--nowhere-but-here)))
-  (should-not (org-demo--definition 'mapcar)))
+(deftest "a demo's panels take the box's color, which a file's header-args:box sets; cream by default" [demo]
+  (let ((demo "#+begin_org :ignore t :demo live\nHi\n#+end_org"))
+    (should (= 2 (s-count-matches "background-color: #fffdf8;" (org-export-string demo))))
+    (should (= 2 (s-count-matches "background-color: #abcdef;"
+                                  (org-export-string (concat "#+property: header-args:box :background-color \"#abcdef\"\n\n" demo)))))))
 
 ;;; In the large: every demo of a file
 
@@ -180,10 +173,10 @@ Untouched."
   ;; The snapshot sits before the next heading, within the section, yet apart from its source.
   (should (< (point) (save-excursion (search-forward "* After"))))
   (should-not (org-demo-failures))
-  (let ((html (org-export-as 'html nil nil t)))
-    (should (string-match-p "What You Write" html))
+  (let ((html (org-demo-tests--plain (org-export-as 'html nil nil t))))
+    (should (string-match-p "We write Org …" html))
     (should (string-match-p "\\* Greeting\nHi \\*there\\*" html))
-    (should (string-match-p "What You Get" html))
+    (should (string-match-p "… and get this" html))
     (should (string-match-p "<b>there</b>" html))
     (should (string-match-p "Untouched" html)))
   (search-forward "<b>there</b>") (replace-match "<b>Here</b>")
@@ -193,14 +186,14 @@ Untouched."
 (deftest "a demo's [[NAME]] cites a math block's tag beside it, even one itself a demo; issue: the link was unresolved" [demo math]
   ;; A demo renders its source as a document of its own, sans the page's math blocks, which demos rewrite first.
   (dolist (math '("#+begin_math" "#+begin_math :demo live"))
-    (let ((html (org-export-string (format "
+    (let ((html (org-demo-tests--plain (org-export-string (format "
 #+begin_org :ignore t :demo live
 By [[splits][it]].
 #+end_org
 
 %s
 a = b   teal:<<splits>>
-#+end_math" math))))
+#+end_math" math)))))
       (should (string-search "<a href=\"#mjx-eqn%3Asplits\">it</a>" html))
       ;; What we wrote is shown as written.
       (should (string-search "By [[splits][it]]." html)))))

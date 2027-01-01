@@ -69,11 +69,16 @@ A fuller example: a pink box with shadows, centered on the page, folded away unt
 ARGUMENTS
 
   TITLE                   Atop the box, in bold; none by default.
-  :background-color       The box's color: green by default in HTML, a pale red in LaTeX.  In HTML, a named
-                          color is softened to a pastel, by `org-subtle-colors'; a hex code is left be.
+  :background-color       The box's color; #fffdf8, a cream paper, by default.  In HTML, a named color is softened
+                          to a pastel, by `org-subtle-colors'; a hex code is left be.
   :shadow                 Another look: a box half the page wide, centered, with colored shadows; see below.
-  :frame-color            LaTeX's only: the frame, red!75!black by default.
-  :title-background-color LaTeX's only: the title's band, yellow!50!red by default.
+  :frame-color            LaTeX's only: the frame, #444444, a dark gray, by default.
+  :title-background-color LaTeX's only: the title's band, #eee8da, a darker cream, by default.
+
+DEFAULTS OF YOUR OWN
+
+  The colors are only defaults, cream paper and dark ink; for a whole file, set yours by a header argument:
+  #+property: header-args:box :background-color pink
 
 SHADOWS
 
@@ -86,7 +91,7 @@ SHADOWS
 
 ALONG EACH BACKEND
 
-  HTML       A padded, rounded div.
+  HTML       A padded div, a double rule atop it, as a newspaper has.
   LaTeX      A tcolorbox, whose package is loaded for us.
   Markdown   A quote, opening with TITLE in bold, sans colors."
               (pcase (if (org-export-markdown-p) 'md backend)
@@ -95,18 +100,19 @@ ALONG EACH BACKEND
                                         raw-contents)))
                 ;; Colors are named first, since tcolorbox options cannot take hex codes such as #CCFFCC.
                 ('latex
-                 (concat (org--latex-define-color "osbe-box-back" (or background-color "red!5!white"))
-                         (org--latex-define-color "osbe-box-frame" (or frame-color "red!75!black"))
-                         (org--latex-define-color "osbe-box-title" (or title-background-color "yellow!50!red"))
+                 (concat (org--latex-define-color "osbe-box-back" (or background-color "#fffdf8"))
+                         (org--latex-define-color "osbe-box-frame" (or frame-color "#444444"))
+                         (org--latex-define-color "osbe-box-title" (or title-background-color "#eee8da"))
                          (format (concat "\\begin{tcolorbox}[title={%s},colback=osbe-box-back,colframe=osbe-box-frame,"
-                                         "colbacktitle=osbe-box-title,coltitle=red!25!black, fonttitle=\\bfseries,"
-                                         "subtitle style={boxrule=0.4pt, colback=yellow!50!red!25!white}]"
+                                         "colbacktitle=osbe-box-title,coltitle=black, fonttitle=\\bfseries,"
+                                         "subtitle style={boxrule=0.4pt, colback=osbe-box-title}]"
                                          "%s\\end{tcolorbox}")
                                  (org-inline title) contents)))
                 (_ (format "<div style=\"%s\"> <h3>%s</h3> %s </div>"
                            (s-join ";" (list "padding: 1em"
-                                             (format "background-color: %s" (org-subtle-colors (format "%s" (or background-color "green"))))
-                                             "border-radius: 15px"
+                                             (format "background-color: %s" (org-subtle-colors (format "%s" (or background-color "#fffdf8"))))
+                                             "border: 1px solid #ddd"
+                                             "border-top: 3px double #444"
                                              "font-size: 0.9em"
                                              (org--box-shadow shadow)))
                            (org-inline title) contents))))
@@ -115,15 +121,15 @@ ALONG EACH BACKEND
 (org-defblock-attribute box :arguments
   ((:title "Atop the box, in bold" ("Lemma" "a title of your own"))
    (:background-color "The box's color; in HTML, a named one is softened to a pastel"
-                      ("pink") ("yellow") ("blue") ("gray") ("\"#e5f5e5\"" "any hex code, quoted"))
+                      ("\"#fffdf8\"" "cream, the default; any hex code, quoted") ("pink") ("yellow") ("blue") ("gray"))
    (:shadow "Another look: a centered box with colored shadows"
             ("t" "yellow, red, and cyan, spread about it")
             ("inset" "those, within the box")
             ("pink" "one shadow, behind it")
             ("(cyan pink orange yellow)" "left, right, deep right, deep left")
             ("(cyan \"inset pink\")" "an inset color falls within the box"))
-   (:frame-color "LaTeX's frame" ("red!75!black" "the default") ("blue!50!black"))
-   (:title-background-color "LaTeX's title band" ("yellow!50!red" "the default") ("cyan!20"))))
+   (:frame-color "LaTeX's frame" ("\"#444444\"" "the default") ("blue!50!black"))
+   (:title-background-color "LaTeX's title band" ("\"#eee8da\"" "the default") ("cyan!20"))))
 
 (org-defblock-attribute box :example "
 # TITLE is optional; :background-color tints the box.

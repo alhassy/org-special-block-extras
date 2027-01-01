@@ -33,7 +33,7 @@
 ;;     #+end_export
 ;;     :end:
 ;;
-;; Upon export, the block shows as ﴾What You Write﴿, its source, then ﴾What You Get﴿, its snapshot.  So a demo is
+;; Upon export, the block shows as “We write Org …”, its source, then “… and get this”, its snapshot.  So a demo is
 ;; three things at once:
 ;;
 ;; + In the docs, a demonstration: a block's source, then what it renders to.
@@ -41,10 +41,8 @@
 ;; + In the large, a test suite: `org-demo-failures' checks every demo of a file, along every snapshotted backend:
 ;;       (ert-deftest manual () (should-not (org-demo-failures "manual.org")))
 ;;
-;; Its value says what else to show: `:demo t' nothing; `:demo org--box-block' the definition of `org--box-block',
-;; folded away; `:demo (f v)' those of the function f and variable v.  A `live' demo, `:demo live', keeps no
-;; snapshot: its rendering varies by machine, say, so it is rendered afresh each export and checks nothing; so C-c C-c
-;; in it is the block's own, such as a graph's.
+;; A `live' demo, `:demo live', keeps no snapshot: its rendering varies by machine, say, so it is rendered afresh each
+;; export and checks nothing; so C-c C-c in it is the block's own, such as a graph's.
 ;; With `:ignore t', the source is just the contents, sans the #+begin_ and #+end_ lines; hence
 ;;
 ;;     #+begin_org :ignore t :demo t
@@ -60,13 +58,14 @@
 
 (require 'dash)
 (require 'cl-lib)
-(require 'find-func)
 (require 'org)
 (require 'org-element)
 (require 'org-deflink)
 (require 'org-block-switches)
 (require 'org-block-export)
 (require 'org-box-block)
+(require 'org-block-header-args)
+(require 'org-showcase-block)
 
 (defcustom org-demo-backends '(html latex)
   "The backends along which C-c C-c snapshots what a :demo block renders to; see `org-demo-refresh'."
@@ -91,8 +90,8 @@ The snapshot is shown, unless the block's source changed since it was taken; the
   (and site (plist-get (nth 5 site) :demo)))
 
 (defun org-demo--live-p (site)
-  "SITE ↦ whether its demo is a `live' one, keeping no snapshot; e.g., `:demo live' or `:demo (live f)'."
-  (memq 'live (ensure-list (plist-get (nth 5 site) :demo))))
+  "SITE ↦ whether its demo is a `live' one, keeping no snapshot; e.g., `:demo live'."
+  (eq 'live (plist-get (nth 5 site) :demo)))
 
 (defun org-demo--source (site backend)
   "(SITE, BACKEND) ↦ its block as written sans switches; for :ignore, just its contents.
@@ -314,70 +313,49 @@ It runs only where Org's own C-c C-c has nothing to do, so a table or checkbox w
 
 ;;;; In the small: each export shows, and checks, each demo
 
-(defun org-demo--definition (symbol)
-  "SYMBOL ↦ the source of its definition, as a function, variable, or face: from its file, else the current buffer.
-A primitive, written in C, has none for us; nor does a symbol that is defined nowhere we can find."
-  (unless (subr-primitive-p (symbol-function symbol))
-    (or (cl-loop with buffers = (buffer-list)
-                 for type in '(nil defvar defface)
-                 thereis (pcase (ignore-errors (find-definition-noselect symbol type))
-                           (`(,buffer . ,(and pos (pred integerp)))
-                            (prog1 (with-current-buffer buffer (save-excursion (goto-char pos) (thing-at-point 'sexp t)))
-                              (unless (memq buffer buffers) (kill-buffer buffer))))))
-        ;; Say, a src block in the document itself, evaluated by C-c C-c; so it has no file.
-        (save-excursion
-          (goto-char (point-min))
-          (when (re-search-forward (format "^[ \t]*([^ \t\n]+[ \t]+'?%s\\_>" (regexp-quote (symbol-name symbol))) nil t)
-            (goto-char (match-beginning 0))
-            (skip-chars-forward " \t")
-            (thing-at-point 'sexp t))))))
+(defconst org-demo--write "We write Org …" "The caption of a demo's source, as of a `showcase''s.")
+(defconst org-demo--get "… and get this" "The caption of what a demo renders to, as of a `showcase''s.")
 
-(defun org-demo--show (backend source rendering symbols)
-  "↦ Org showing SOURCE, then its BACKEND RENDERING, then the definition of each of SYMBOLS, folded away.
-In HTML, ﴾What You Write﴿ and ﴾What You Get﴿ are colored panels, side by side when the source is thin enough to leave
-the rendering 20em, else one above the other; in Markdown, bold labels; else, boxes."
-  (let ((definitions (-non-nil (mapcar #'org-demo--definition symbols))))
-    (cond
-     ((org-export-markdown-p)
-      (format "*What You Write*\n#+begin_src org\n%s\n#+end_src\n\n*What You Get*\n\n#+begin_export md\n%s\n#+end_export"
-              (org-escape-code-in-string source) (org-escape-code-in-string rendering)))
-     ((eq backend 'html)
-      (let ((title (lambda (it) (format "<h6 style=\"text-align:center; font-family: Lorna; padding: 0; margin: 0;\"> ﴾%s﴿ </h6>" it)))
-            ;; A flex row that wraps: the source is as wide as its longest line; the rendering, at least 20em, takes
-            ;; the rest, its huge grow factor leaving the source no more than it needs; else it wraps beneath.
-            (panel (lambda (color flex body)
-                     (format "<div style=\"flex: %s; min-width: 0; overflow-x: auto; \
-padding: 1em;background-color: %s;border-radius: 15px;font-size: 0.9em;\"> %s </div>"
-                             flex (org-subtle-colors color) body))))
-        (format "#+begin_export html\n%s\n#+end_export"
-                (org-escape-code-in-string
-                 (concat
-                  "<div style=\"display: flex; flex-wrap: wrap; gap: 1em; align-items: flex-start;\">"
-                  (funcall panel "lime" "1 1 auto" (format "%s <pre class=\"src src-org\">%s</pre>"
-                                                           (funcall title "What You Write")
-                                                           (org-html-encode-plain-text source)))
-                  (funcall panel "peach" "999 1 20em" (format "%s %s" (funcall title "What You Get") rendering))
-                  "</div>"
-                  (when definitions
-                    (format "<br> <details style=\"background-color: %s\"><summary style=\"text-align:center; font-family: Lorna; padding: 0; margin: 0; cursor: pointer;\">﴾How It’s Implemented﴿</summary> %s </details>"
-                            (org-subtle-colors "custard")
-                            (org-export-string-as (format "\n#+begin_src emacs-lisp\n%s\n#+end_src\n" (string-join definitions "\n\n"))
-                                                  'html t))))))))
-     (t
-      (concat (format "#+begin_box What You Write :background-color %s\n#+begin_example\n%s\n#+end_example\n#+end_box\n"
-                      (org-subtle-colors "lime") (org-escape-code-in-string source))
-              (format "#+begin_box What You Get :background-color %s\n#+begin_export %s\n%s\n#+end_export\n#+end_box"
-                      (org-subtle-colors "peach") backend (org-escape-code-in-string rendering))
-              (when definitions
-                (format "\n#+begin_details How It’s Implemented\n#+begin_src emacs-lisp\n%s\n#+end_src\n#+end_details"
-                        (org-escape-code-in-string (string-join definitions "\n\n")))))))))
+(defun org-demo--show (backend source rendering color)
+  "Returns Org showing SOURCE, then its BACKEND RENDERING, in the format of a `showcase', each beneath its caption.
+In HTML, they are cards of the given COLOR, side by side; yet one above the other on a page, such as a phone's, too
+narrow to leave the rendering 20em.  In Markdown, the captions are bold; else, each is in a box."
+  (cond
+   ((org-export-markdown-p)
+    (format "*%s*\n#+begin_src org\n%s\n#+end_src\n\n*%s*\n\n#+begin_export md\n%s\n#+end_export"
+            org-demo--write (org-escape-code-in-string source) org-demo--get (org-escape-code-in-string rendering)))
+   ((eq backend 'html)
+    (let ((card (lambda (flex caption body)
+                  (format "<div style=\"flex: %s; min-width: 0;\"><div style=\"font-weight: bold;\">%s</div>\
+<div style=\"overflow-x: auto; padding: 1em;background-color: %s;border: 1px solid #ddd;border-top: 3px double #444;\
+font-size: 0.9em;\"> %s </div></div>"
+                          flex caption (org-subtle-colors color) body)))
+          (longest (apply #'max 0 (mapcar #'string-width (split-string source "\n")))))
+      (format "#+begin_export html\n%s\n#+end_export"
+              (org-escape-code-in-string
+               ;; A flex row that wraps: the source is as wide as its longest line, though at most 45%, its longer lines
+               ;; wrapping; the rendering, at least 20em, takes the rest, by its huge grow factor; else it wraps beneath.
+               (concat "<div class=\"osbe-demo\" style=\"display: flex; flex-wrap: wrap; gap: 1em; margin: 1em 0;\">"
+                       (funcall card (format "1 1 min(%.1fem, 45%%)" (+ 4 (* 0.6 longest))) org-demo--write
+                                (format "<pre class=\"src src-org\" style=\"margin: 0; white-space: pre-wrap;\">%s</pre>"
+                                        (org-showcase--fontified source)))
+                       (funcall card "999 1 20em" org-demo--get rendering)
+                       "</div>")))))
+   ;; These boxes take their colors as any box does.
+   (t (concat (format "#+begin_box %s\n#+begin_example\n%s\n#+end_example\n#+end_box\n"
+                      org-demo--write (org-escape-code-in-string source))
+              (format "#+begin_box %s\n#+begin_export %s\n%s\n#+end_export\n#+end_box"
+                      org-demo--get backend (org-escape-code-in-string rendering))))))
 
 (defun org-demo--rewrite (site backend)
   "Replace SITE's demo, and its snapshot, by its showing along BACKEND, checked as `org-demo-check' says.
 Its other switches then apply to that showing; e.g., :folded t folds the demo away."
   (pcase-let* ((`(,begin ,end ,_ ,name ,header ,switches) site)
                (snapshot (and (not (org-demo--live-p site)) (org-demo--snapshot site)))
-               (symbols (--filter (and (symbolp it) (not (memq it '(t live)))) (ensure-list (plist-get switches :demo))))
+               ;; A demo's panels are boxes, whence a file's #+property: header-args:box :background-color colors them too.
+               (color (format "%s" (or (plist-get (org--block-header-args `(special-block (:begin ,(marker-position begin))) "box")
+                                                  :background-color)
+                                       "#fffdf8")))
                ;; The source shows :ignore's effect, so the showing must not have it twice.
                (switches (org-plist-delete (copy-sequence switches) :ignore))
                (markdown? (org-export-markdown-p)))
@@ -401,7 +379,7 @@ Its other switches then apply to that showing; e.g., :folded t folds the demo aw
                           (if (and snapshot (not markdown?) (equal (nth 1 snapshot) (org-demo--hash source)))
                               (or (alist-get backend (nth 2 snapshot)) rendering)
                             rendering)
-                          symbols)))
+                          color)))
       header))))
 
 (defun org--rewrite-demos (backend)

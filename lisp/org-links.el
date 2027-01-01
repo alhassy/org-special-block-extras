@@ -649,7 +649,7 @@ Entries of the buffer, or of `org-docs-libraries', are Org; see `org-docs-get'."
 ;;;;;;; Documentation
 
 (org-defblock documentation
-              (&optional (name (error "Documentation block: Name must be provided")) &key label show (color "green")
+              (&optional (name (error "Documentation block: Name must be provided")) &key label show color
                &allow-other-keys
                ;; A heading tagged :documentation: is an entry in its own right; see `org--docs-read-buffer'.
                :tag nil :manual "#Glossaries" &context raw-contents)
@@ -680,7 +680,7 @@ ARGUMENTS
   :label     What doc:LABEL cites: one symbol, or a list of aliases, (lbl₀ lbl₁ …).  Whatever it is, NAME with
              underscores for spaces, and that in lower case, cite the entry too; e.g., doc:natural_transformation.
   :show      Shows the entry where it is defined, in a box; else it exports to nothing.
-  :color     The box's color, under :show; green by default.
+  :color     The box's color, under :show; the box's own by default.
 
 CITING
 
@@ -701,7 +701,7 @@ AS A SECTION
   ((:name "The term defined; required" ("Monoid" "a term of your own"))
    (:label "What doc:LABEL cites" ("monoid" "one label") ("(nat natural-transformation)" "many aliases"))
    (:show "Shows the entry where it is defined, in a box; else nothing" ("t"))
-   (:color "The box's color, under :show" ("green" "the default") ("blue") ("pink"))))
+   (:color "The box's color, under :show; the box's own by default" ("blue") ("pink"))))
 
 (org-defblock-attribute documentation :example "
 # Define a term once; doc:LABEL cites it anywhere, its definition hovering over it in HTML.

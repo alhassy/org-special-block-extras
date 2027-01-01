@@ -6,7 +6,7 @@
 (define-org-call-test "box block wraps content in a styled <div> for HTML."
   :call (org--box-block 'html "inner text" nil)
   :returns "#+begin_export html
-<div style=\"padding: 1em;background-color: #CCFFCC;border-radius: 15px;font-size: 0.9em;\"> <h3></h3> 
+<div style=\"padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;\"> <h3></h3> 
 #+end_export
 inner text
 #+begin_export html
@@ -16,7 +16,7 @@ inner text
 (define-org-call-test "box block renders the title in an <h3> for HTML."
   :call (org--box-block 'html "content" "My Box")
   :returns "#+begin_export html
-<div style=\"padding: 1em;background-color: #CCFFCC;border-radius: 15px;font-size: 0.9em;\"> <h3>My Box</h3> 
+<div style=\"padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;\"> <h3>My Box</h3> 
 #+end_export
 content
 #+begin_export html
@@ -26,7 +26,7 @@ content
 (define-org-call-test "box block passes background-color to the HTML div style."
   :call (org--box-block 'html "text" nil :background-color "blue")
   :returns "#+begin_export html
-<div style=\"padding: 1em;background-color: #CCFFFF;border-radius: 15px;font-size: 0.9em;\"> <h3></h3> 
+<div style=\"padding: 1em;background-color: #CCFFFF;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;\"> <h3></h3> 
 #+end_export
 text
 #+begin_export html
@@ -36,10 +36,10 @@ text
 (define-org-call-test "box block uses tcolorbox for LaTeX."
   :call (org--box-block 'latex "content" nil)
   :returns "#+begin_export latex
-\\colorlet{osbe-box-back}{red!5!white}\\colorlet{osbe-box-frame}{red!75!black}
-\\colorlet{osbe-box-title}{yellow!50!red}\\begin{tcolorbox}[title={},colback=osbe-box-back,
-colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=red!25!black, fonttitle=\\bfseries,
-subtitle style={boxrule=0.4pt, colback=yellow!50!red!25!white}]
+\\definecolor{osbe-box-back}{HTML}{fffdf8}\\definecolor{osbe-box-frame}{HTML}{444444}
+\\definecolor{osbe-box-title}{HTML}{eee8da}\\begin{tcolorbox}[title={},colback=osbe-box-back,
+colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\\bfseries,subtitle
+style={boxrule=0.4pt, colback=osbe-box-title}]
 #+end_export
 content
 #+begin_export latex
@@ -49,10 +49,10 @@ content
 (define-org-call-test "box block passes the title to tcolorbox in LaTeX."
   :call (org--box-block 'latex "content" "Title")
   :returns "#+begin_export latex
-\\colorlet{osbe-box-back}{red!5!white}\\colorlet{osbe-box-frame}{red!75!black}
-\\colorlet{osbe-box-title}{yellow!50!red}\\begin{tcolorbox}[title={Title},colback=osbe-box-back,
-colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=red!25!black, fonttitle=\\bfseries,
-subtitle style={boxrule=0.4pt, colback=yellow!50!red!25!white}]
+\\definecolor{osbe-box-back}{HTML}{fffdf8}\\definecolor{osbe-box-frame}{HTML}{444444}
+\\definecolor{osbe-box-title}{HTML}{eee8da}\\begin{tcolorbox}[title={Title},colback=osbe-box-back,
+colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\\bfseries,subtitle
+style={boxrule=0.4pt, colback=osbe-box-title}]
 #+end_export
 content
 #+begin_export latex

@@ -28,7 +28,7 @@
 
 ;;;;;; details
 
-(org-defblock details (&optional (title "Details") &key (background-color "#e5f5e5") (title-color "green")
+(org-defblock details (&optional (title "Details") &key (background-color "#fffdf8") (title-color "#1a1a1a")
                       &allow-other-keys :latex-head ("xcolor" "tcolorbox") :manual "#Folded-Details"
                       &context backend contents)
               "Enclose contents in a folded up box, for HTML: a click on its title unfolds it.
@@ -47,8 +47,13 @@ print has no clicks.
 ARGUMENTS
 
   TITLE               What shows while folded; “Details” by default.
-  :title-color        The title's color; green by default.
-  :background-color   The fold's color; #e5f5e5, a pale green, by default.
+  :title-color        The title's color; #1a1a1a, a dark ink, by default.
+  :background-color   The fold's color; #fffdf8, a cream paper, by default.
+
+DEFAULTS OF YOUR OWN
+
+  The colors are only defaults, cream paper and dark ink; for a whole file, set yours by a header argument:
+  #+property: header-args:details :background-color \"#ffffcc\"
 
 ALONG EACH BACKEND
 
@@ -81,8 +86,7 @@ SEE ALSO
                                                 "\\end{quote}")
                                         (org-inline title) contents)))
                 (_ (format (concat "<details class=\"code-details\" style=\"padding: 1em; background-color: %s; "
-                                   "border-radius: 15px; color: hsl(157 75%% 20%%); font-size: 0.9em; "
-                                   "box-shadow: 0.05em 0.1em 5px 0.01em #00000057;\">\n"
+                                   "border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;\">\n"
                                    "<summary><strong><font face=\"Courier\" size=\"3\" color=\"%s\">%s</font></strong></summary>\n"
                                    "%s\n"
                                    "</details>")
@@ -94,8 +98,8 @@ SEE ALSO
 ;; What C-c C-v C-j offers of each argument; see `org-special-block-insert-arg'.
 (org-defblock-attribute details :arguments
   ((:title "What shows while folded" ("Hint" "a title of your own") ("Details" "the default"))
-   (:title-color "The title's color" ("green" "the default") ("purple") ("red") ("\"#0969da\"" "any hex code, quoted"))
-   (:background-color "The fold's color" ("\"#e5f5e5\"" "a pale green; the default") ("\"#ffffcc\"" "a pale yellow")
+   (:title-color "The title's color" ("\"#1a1a1a\"" "a dark ink; the default") ("purple") ("red") ("\"#0969da\"" "any hex code, quoted"))
+   (:background-color "The fold's color" ("\"#fffdf8\"" "a cream paper; the default") ("\"#ffffcc\"" "a pale yellow")
                       ("white"))))
 
 (org-defblock-attribute details :example "

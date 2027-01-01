@@ -47,8 +47,8 @@
           #+begin_box Exercise :let (N 6 ANSWER (* N 7))
           What is N × 7? It is ANSWER; whereas Nx, and the word answer, are untouched.
           #+end_box"
-  :equals "<div style=\"padding: 1em;background-color: #CCFFCC;border-radius: 15px;font-size: 0.9em;\">
-<h3>Exercise</h3>
+  :equals "<div style=\"padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double
+#444;font-size: 0.9em;\"> <h3>Exercise</h3>
 <p>
 What is 6 × 7? It is 42; whereas Nx, and the word answer, are untouched.
 </p>
@@ -147,11 +147,11 @@ p ⇒ q
           #+begin_red :boxed \"Heads up\" :folded t
           Mind the gap.
           #+end_red"
-  :equals "<details class=\"code-details\" style=\"padding: 1em; background-color: #e5f5e5; border-radius: 15px;
-color: hsl(157 75% 20%); font-size: 0.9em; box-shadow: 0.05em 0.1em 5px 0.01em #00000057;\">
-<summary><strong><font face=\"Courier\" size=\"3\" color=\"green\">Red</font></strong></summary>
-<div style=\"padding: 1em;background-color: #CCFFCC;border-radius: 15px;font-size: 0.9em;\">
-<h3>Heads up</h3>
+  :equals "<details class=\"code-details\" style=\"padding: 1em; background-color: #fffdf8; border: 1px solid
+#ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;\">
+<summary><strong><font face=\"Courier\" size=\"3\" color=\"#1a1a1a\">Red</font></strong></summary>
+<div style=\"padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double
+#444;font-size: 0.9em;\"> <h3>Heads up</h3>
 <span style=\"color:red;\">
 <p>
 Mind the gap.
@@ -168,10 +168,10 @@ Mind the gap.
           Mind the gap.
           #+end_red"
   :to latex
-  :equals "\\colorlet{osbe-box-back}{red!5!white}\\colorlet{osbe-box-frame}{red!75!black}
-\\colorlet{osbe-box-title}{yellow!50!red}\\begin{tcolorbox}[title={},colback=osbe-box-back,
-colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=red!25!black, fonttitle=\\bfseries,
-subtitle style={boxrule=0.4pt, colback=yellow!50!red!25!white}]
+  :equals "\\definecolor{osbe-box-back}{HTML}{fffdf8}\\definecolor{osbe-box-frame}{HTML}{444444}
+\\definecolor{osbe-box-title}{HTML}{eee8da}\\begin{tcolorbox}[title={},colback=osbe-box-back,
+colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\\bfseries,subtitle
+style={boxrule=0.4pt, colback=osbe-box-title}]
 \\begingroup\\color{red}
 Mind the gap.
 \\endgroup\\,
@@ -196,8 +196,8 @@ Mind the gap.
           Rules.
           #+end_strict"
   :using (org-defblock strict (&key color &context contents) (format "STRICT %s" contents))
-  :equals "<div style=\"padding: 1em;background-color: #CCFFCC;border-radius: 15px;font-size: 0.9em;\">
-<h3>Strictly</h3>
+  :equals "<div style=\"padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double
+#444;font-size: 0.9em;\"> <h3>Strictly</h3>
 STRICT
 <p>
 Rules.
@@ -280,8 +280,8 @@ What is 6 × 7?
           #+begin_aside Mind :let (N 3) :boxed \"Exercise\"
           Pick N.
           #+end_aside"
-  :equals "<div style=\"padding: 1em;background-color: #CCFFCC;border-radius: 15px;font-size: 0.9em;\">
-<h3>Exercise</h3>
+  :equals "<div style=\"padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double
+#444;font-size: 0.9em;\"> <h3>Exercise</h3>
 <div class=\"aside\" id=\"org-id-1\">
 <p>
 Pick 3.
@@ -296,9 +296,9 @@ Pick 3.
           #+begin_quote :folded \"Wisdom\"
           Less is more.
           #+end_quote"
-  :equals "<details class=\"code-details\" style=\"padding: 1em; background-color: #e5f5e5; border-radius: 15px;
-color: hsl(157 75% 20%); font-size: 0.9em; box-shadow: 0.05em 0.1em 5px 0.01em #00000057;\">
-<summary><strong><font face=\"Courier\" size=\"3\" color=\"green\">Wisdom</font></strong></summary>
+  :equals "<details class=\"code-details\" style=\"padding: 1em; background-color: #fffdf8; border: 1px solid
+#ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;\">
+<summary><strong><font face=\"Courier\" size=\"3\" color=\"#1a1a1a\">Wisdom</font></strong></summary>
 <blockquote>
 <p>
 Less is more.
@@ -313,8 +313,8 @@ Less is more.
           #+begin_src emacs-lisp :boxed t :exports code :copy nil
           (+ 1 2)
           #+end_src"
-  :equals "<div style=\"padding: 1em;background-color: #CCFFCC;border-radius: 15px;font-size: 0.9em;\">
-<h3></h3>
+  :equals "<div style=\"padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double
+#444;font-size: 0.9em;\"> <h3></h3>
 <div class=\"org-src-container\">
 <pre class=\"src src-emacs-lisp\"><code>(+ 1 2)
 </code></pre>
@@ -328,8 +328,8 @@ Less is more.
           (+ 1 2)
           #+end_src"
   :equals "<div class=\"osbe-centered\" style=\"display: flex; justify-content: center;\">
-<div style=\"padding: 1em;background-color: #CCFFCC;border-radius: 15px;font-size: 0.9em;\">
-<h3>Hello world</h3>
+<div style=\"padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double
+#444;font-size: 0.9em;\"> <h3>Hello world</h3>
 <div class=\"org-src-container\">
 <pre class=\"src src-emacs-lisp\"><code>(+ 1 2)
 </code></pre>
@@ -685,8 +685,8 @@ Everywhere we care for.
           #+begin_blue :tags \"aside hint\"
           Think of a towel.
           #+end_blue"
-  :equals "<div style=\"padding: 1em;background-color: #CCFFCC;border-radius: 15px;font-size: 0.9em;\">
-<h3>Exercise</h3>
+  :equals "<div style=\"padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double
+#444;font-size: 0.9em;\"> <h3>Exercise</h3>
 <p>
 What is 6 × 7?
 </p>
@@ -721,8 +721,8 @@ Think of a towel.
           #+begin_red :within ((box \"Aside\" :background-color pink) center)
           Hi
           #+end_red"
-  :equals "<div style=\"padding: 1em;background-color: #FFCCFF;border-radius: 15px;font-size: 0.9em;\">
-<h3>Aside</h3>
+  :equals "<div style=\"padding: 1em;background-color: #FFCCFF;border: 1px solid #ddd;border-top: 3px double
+#444;font-size: 0.9em;\"> <h3>Aside</h3>
 <div class=\"org-center\">
 <span style=\"color:red;\">
 <p>

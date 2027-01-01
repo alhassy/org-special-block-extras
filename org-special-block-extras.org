@@ -2525,9 +2525,9 @@ A box, and [[box:][a box as a link! Boxception!]]
 <div id="outline-container-org0000001" class="outline-2">
 <h2 id="org0000001">A heading</h2>
 <div class="outline-text-2" id="text-org0000001">
-<div style="padding: 1em;background-color: #CCFFCC;border-radius: 15px;font-size: 0.9em;"> <h3></h3> 
+<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3></h3> 
 <p>
-A box, and <div style="padding: 1em;background-color: #CCFFCC;border-radius: 15px;font-size: 0.9em;"> <h3></h3> a box as a link! Boxception! </div>
+A box, and <div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3></h3> a box as a link! Boxception! </div>
 </p>
 </div>
 </div>
@@ -2536,8 +2536,8 @@ A box, and <div style="padding: 1em;background-color: #CCFFCC;border-radius: 15p
 #+begin_export latex
 \section*{A heading}
 \label{sec:org0000001}
-\colorlet{osbe-box-back}{red!5!white}\colorlet{osbe-box-frame}{red!75!black}\colorlet{osbe-box-title}{yellow!50!red}\begin{tcolorbox}[title={},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=red!25!black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=yellow!50!red!25!white}]
-A box, and \colorlet{osbe-box-back}{red!5!white}\colorlet{osbe-box-frame}{red!75!black}\colorlet{osbe-box-title}{yellow!50!red}\begin{tcolorbox}[title={},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=red!25!black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=yellow!50!red!25!white}]a box as a link! Boxception!\end{tcolorbox}
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+A box, and \definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]a box as a link! Boxception!\end{tcolorbox}
 \end{tcolorbox}
 #+end_export
 :end:
@@ -3716,12 +3716,24 @@ block ---an Org list, colored by ~#+name:~ tables folded in its ~:TEMPLATES:~ dr
 :TITLE:       org-special-block-extras: The block and link types
 :DESCRIPTION: Boxes, details, tooltips, glossaries, graphs, callouts, colors, and more ---each shown beside its export.
 :END:
+
+Our blocks look like a newspaper by default: dark ink on cream paper, with a double rule atop. To look otherwise, set a
+block's arguments for a whole file, as we would a src block's ---boxes, and so our demos, in pink; folds in pale yellow:
+
+#+begin_src org :tangle no
+,#+property: header-args:box     :background-color pink
+,#+property: header-args:details :background-color "#ffffcc" :title-color purple
+#+end_src
+
+One block's own arguments win over these; as does =:header-args:box:= in the drawer of its heading. For every file, set
+~org-babel-default-header-args:box~ in our init.
+
 ** Boxed Text —Calling out super duper info
    :PROPERTIES:
    :CUSTOM_ID: boxed-text
    :END:
 
-   #+begin_org :ignore t :demo org--box-block
+   #+begin_org :ignore t :demo t
    It can be useful to draw attention to some important text by
    enclosing it in a [[doc:org--box-block][box]].
 
@@ -3751,11 +3763,16 @@ block ---an Org list, colored by ~#+name:~ tables folded in its ~:TEMPLATES:~ dr
    ARGUMENTS
    
      TITLE                   Atop the box, in bold; none by default.
-     :background-color       The box’s color: green by default in HTML, a pale red in LaTeX.  In HTML, a named
-                             color is softened to a pastel, by ‘org-subtle-colors’; a hex code is left be.
+     :background-color       The box’s color; #fffdf8, a cream paper, by default.  In HTML, a named color is softened
+                             to a pastel, by ‘org-subtle-colors’; a hex code is left be.
      :shadow                 Another look: a box half the page wide, centered, with colored shadows; see below.
-     :frame-color            LaTeX’s only: the frame, red!75!black by default.
-     :title-background-color LaTeX’s only: the title’s band, yellow!50!red by default.
+     :frame-color            LaTeX’s only: the frame, #444444, a dark gray, by default.
+     :title-background-color LaTeX’s only: the title’s band, #eee8da, a darker cream, by default.
+   
+   DEFAULTS OF YOUR OWN
+   
+     The colors are only defaults, cream paper and dark ink; for a whole file, set yours by a header argument:
+     ,#+property: header-args:box :background-color pink
    
    SHADOWS
    
@@ -3768,7 +3785,7 @@ block ---an Org list, colored by ~#+name:~ tables folded in its ~:TEMPLATES:~ dr
    
    ALONG EACH BACKEND
    
-     HTML       A padded, rounded div.
+     HTML       A padded div, a double rule atop it, as a newspaper has.
      LaTeX      A tcolorbox, whose package is loaded for us.
      Markdown   A quote, opening with TITLE in bold, sans colors.
    
@@ -3786,7 +3803,7 @@ block ---an Org list, colored by ~#+name:~ tables folded in its ~:TEMPLATES:~ dr
      See ‘org-block-switches’ for the switches every block understands, such as :folded.</pre></template></abbr>.
    </p>
    
-   <div style="padding: 1em;background-color: #CCFFCC;border-radius: 15px;font-size: 0.9em;"> <h3>Uses of callout boxes</h3> 
+   <div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Uses of callout boxes</h3> 
    <p>
    Such boxes often callout tips, warnings, cautionary info or
    emphasises core information.
@@ -3797,7 +3814,7 @@ block ---an Org list, colored by ~#+name:~ tables folded in its ~:TEMPLATES:~ dr
    It can be useful to draw attention to some important text by
    enclosing it in a \hyperref[o-glossary-org--box-block]{box}\label{o-glossary-declaration-site-org--box-block}.
    
-   \colorlet{osbe-box-back}{red!5!white}\colorlet{osbe-box-frame}{red!75!black}\colorlet{osbe-box-title}{yellow!50!red}\begin{tcolorbox}[title={Uses of callout boxes},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=red!25!black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=yellow!50!red!25!white}]
+   \definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Uses of callout boxes},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
    Such boxes often callout tips, warnings, cautionary info or
    emphasises core information.
    \end{tcolorbox}
@@ -3830,7 +3847,7 @@ block ---an Org list, colored by ~#+name:~ tables folded in its ~:TEMPLATES:~ dr
  #+html: <br>
 Or, with the header option ~:shadow (:left "inset cyan" :right "inset pink"
 :deep-right orange)~ …
- #+begin_box Example: A super boring observation presented obscurely :background-color blue :shadow (:left "inset cyan" :right "inset pink" :deep-right orange)
+ #+begin_box Example: A super boring observation presented obscurely :background-color blue :shadow (:left "inset cyan" :right "inset pink" :deep-right orange) :folded "An example with many colors"
 
  If you start walking ---say, counterclockwise--- along the unit circle from its
  right-most point and walk 180ᵒ, then you will be at its left-most point. That
@@ -3903,7 +3920,7 @@ src_latex[:exports code]{\color{blue}} is a nightmare. )
   :CUSTOM_ID: folded-details
   :END:
 
-   #+begin_org :ignore t :demo org--details-block
+   #+begin_org :ignore t :demo t
    Sometimes there is a remark or a code snippet that is useful to
    have, but not relevant to the discussion at hand and so we want to
    /fold away such [[doc:org--details-block][details]]/.
@@ -3942,8 +3959,13 @@ src_latex[:exports code]{\color{blue}} is a nightmare. )
    ARGUMENTS
    
      TITLE               What shows while folded; “Details” by default.
-     :title-color        The title’s color; green by default.
-     :background-color   The fold’s color; #e5f5e5, a pale green, by default.
+     :title-color        The title’s color; #1a1a1a, a dark ink, by default.
+     :background-color   The fold’s color; #fffdf8, a cream paper, by default.
+   
+   DEFAULTS OF YOUR OWN
+   
+     The colors are only defaults, cream paper and dark ink; for a whole file, set yours by a header argument:
+     ,#+property: header-args:details :background-color "#ffffcc"
    
    ALONG EACH BACKEND
    
@@ -3981,8 +4003,8 @@ src_latex[:exports code]{\color{blue}} is a nightmare. )
      See ‘org-block-switches’ for the switches every block understands, such as :folded.</pre></template></abbr></i>.
    </p>
    
-   <details class="code-details" style="padding: 1em; background-color: #e5f5e5; border-radius: 15px; color: hsl(157 75% 20%); font-size: 0.9em; box-shadow: 0.05em 0.1em 5px 0.01em #00000057;">
-   <summary><strong><font face="Courier" size="3" color="green">Example use cases</font></strong></summary>
+   <details class="code-details" style="padding: 1em; background-color: #fffdf8; border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;">
+   <summary><strong><font face="Courier" size="3" color="#1a1a1a">Example use cases</font></strong></summary>
    <ul class="org-ul">
    <li>‘Conversation-style’ articles, where the author asks the reader questions
    whose answers are “folded away” so the reader can think about the exercise
@@ -4003,7 +4025,7 @@ src_latex[:exports code]{\color{blue}} is a nightmare. )
    have, but not relevant to the discussion at hand and so we want to
    \emph{fold away such \hyperref[o-glossary-org--details-block]{details}\label{o-glossary-declaration-site-org--details-block}}.
    
-   \definecolor{osbe-bg}{HTML}{e5f5e5}\colorlet{osbe-fg}{green}\begin{quote}
+   \definecolor{osbe-bg}{HTML}{fffdf8}\definecolor{osbe-fg}{HTML}{1a1a1a}\begin{quote}
    \begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={Example use cases},sharp corners,boxrule=0.4pt]
    \begin{itemize}
    \item ‘Conversation-style’ articles, where the author asks the reader questions
@@ -4047,7 +4069,7 @@ primitive recursion and thus computability. For example, what does
 ~(-reduce #'/ (number-sequence 1.0 𝓃))~ compute when given a whole
 number 𝓃?
 
-#+begin_details Solution :title-color pink
+#+begin_details Solution
 Rather than guess-then-check, let's /calculate/!
 
 #+begin_src emacs-lisp :tangle no
@@ -4271,7 +4293,7 @@ Let's have some sanity tests...
 Sometimes you want to remark on [[doc:org--details-block][details]] without drawing too much
 attention, and so a tooltip via [[doc:org--remark-block][remark]] suffices.
   
-   #+begin_org :ignore t :demo org--tooltip-block
+   #+begin_org :ignore t :demo t
    It can be annoying to make readers jump to the bottom of the page to
    read a footnote.  Instead, I prefer to write an /inline [[doc:org--tooltip-block][remark]]/
    containing, say, references or additional explanation.
@@ -4456,7 +4478,7 @@ attention, and so a tooltip via [[doc:org--remark-block][remark]] suffices.
 *** TODO COMMENT Extra notes, either make into yaml tests or more to an FAQ section
 
    
-#+begin_details "★ Example: A ‘margin’ with an ‘export’ in the middle" :title-color orange
+#+begin_details "★ Example: A ‘margin’ with an ‘export’ in the middle"
  An HTML “marquee”
  #+begin_tooltip
  An example is best:
@@ -4519,7 +4541,7 @@ The rest is an arduous exercise if you don't know what's going on.
 exercise to show that ℕ is fixedpoint of ~Maybe~.
 #+end_src
 #+end_details
-#+begin_details "★ Example: Lengthy ‘remark’ with multiple code blocks!" :title-color orange
+#+begin_details "★ Example: Lengthy ‘remark’ with multiple code blocks!"
 It's a
 #+begin_tooltip simple
   We show that there is an /isomorphism/; i.e., a non-lossy protocol between ~Maybe ℕ~
@@ -4709,7 +4731,7 @@ from∘to m = {! try it! }
   reference in LaTeX. Here 𝒳 is an Emacs Lisp function or variable, a word in the English
   dictionary ---via [[https://wordnet.princeton.edu][WordNet]]'s =wn=, should we have it--- or, best of all, a term of our own.
 
-  #+begin_org :ignore t :demo org--doc-link
+  #+begin_org :ignore t :demo t
   The ~doc~ link type can be used to show tooltips for Emacs Lisp commands such as
 
                            doc:thread-last
@@ -4867,7 +4889,7 @@ from∘to m = {! try it! }
   =<<<monoid>>>= is a unital semigroup”, Org already links each later “monoid” to its
   definition; in HTML, each such mention is also a tooltip of the defining paragraph.
 
-  #+begin_org :ignore t :demo org--documentation-block
+  #+begin_org :ignore t :demo t
   Our glossary, listing every term this page cites ---even those cited further below:
 
   #+print_glossary:
@@ -4959,7 +4981,7 @@ from∘to m = {! try it! }
   :CUSTOM_ID: parallel
   :END:
 
-     #+begin_org :ignore t :demo org--parallel-block
+     #+begin_org :ignore t :demo t
      Reduce the amount of whitespace noise in your articles by using the
      [[doc:org--parallel-block][parallel]] block to place ideas
      side-by-side ---with up to 𝓃-many columns.
@@ -5248,7 +5270,7 @@ Types are propositions.
   knows it page-wide. A line =# …= is a comment. Below, the first block is only definitions, and so
   shows nothing.
 
-  #+begin_org :ignore t :demo org--math-block
+  #+begin_org :ignore t :demo t
   Hello, in this blog post I'd like to talk about quantifiers.
 
   # First, I'll define some helpers that I use multiple times; they are declared, not shown.
@@ -5487,7 +5509,7 @@ p \land q =={ Golden Rule } p == q == p \lor q
 ,#+property: header-args:math :hints beside
     #+end_example
 
-#+begin_box "“Programming Comments  ≈  Proof Hints”" :background-color blue
+#+begin_box "“Programming Comments  ≈  Proof Hints”"
 Let's calculate that $a ⊆ e$...
 
 #+begin_parallel 50% 50%
@@ -5567,7 +5589,7 @@ Let's prove that $x ≤ z$, with a bracket left of each hint, and nothing right 
 Examples below: “1 + 1 = 2”, calculating a train's length, Euler's Handshaking Lemma, and
 rational root equivales perfect power.
 
-#+begin_details ★ "Proof of “1 + 1 = 2” with source"  :title-color orange
+#+begin_details ★ "Proof of “1 + 1 = 2” with source"
 <<1+1=2>>
 #+begin_math
 \def\suc{\mathsf{suc}\,}
@@ -5770,7 +5792,7 @@ For more on Graph Theory, [[https://ptwiddle.github.io/MAS341-Graph-Theory-2017/
 
 + [[https://web.archive.org/web/20190424201029/http://homepage.tudelft.nl/64a8q/papers/handshake.pdf][The power of shaking hands]] has a few non-trivial applications of this lemma.
 #+end_details
-#+begin_details ★ Rational root equivales perfect power :title-color orange
+#+begin_details ★ Rational root equivales perfect power
 <<rational-root-equivales-perfect-power>>
 #+begin_math
 \def\exp#1#2{\mathsf{exp}_#1\,#2}
@@ -5815,7 +5837,7 @@ For more on Graph Theory, [[https://ptwiddle.github.io/MAS341-Graph-Theory-2017/
 Possibly Useful links:
 + [[https://www.onemathematicalcat.org/MathJaxDocumentation/TeXSyntax.htm][TeX Commands available in MathJax]]
 
-#+begin_details "★ What if I want to do this in LaTeX (e.g., for math.stackexchange.com)?" :title-color orange
+#+begin_details "★ What if I want to do this in LaTeX (e.g., for math.stackexchange.com)?"
 <<equational-proofs-in-LaTeX>>
 Copy-paste the following...
 #+begin_src latex :tangle no :exports code
@@ -5963,7 +5985,7 @@ Hence, by [[Geometric]], $\Sn = {1 - r^n \over 1 - r}$ whenever $red:r ≠ 1$.
   :CUSTOM_ID: graphs
   :END:
 
-  #+begin_org :ignore t :demo (live org--graph-block)
+  #+begin_org :ignore t :demo live
   Org lists are already trees, so the ~graph~ block draws them with Graphviz:
   nesting makes an edge, and a two-column table styles the item above it.
 
@@ -6305,15 +6327,15 @@ function draw() {
   #+RESULTS[6de787e368]:
   :results:
   #+begin_export html
-  <div style="padding: 1em;background-color: #CCFFCC;border-radius: 15px;font-size: 0.9em;"> <h3>Exercise</h3> 
+  <div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Exercise</h3> 
   <p>
   What do the first 7 odd numbers sum to?
   </p>
   </div>
   
-  <details class="code-details" style="padding: 1em; background-color: #e5f5e5; border-radius: 15px; color: hsl(157 75% 20%); font-size: 0.9em; box-shadow: 0.05em 0.1em 5px 0.01em #00000057;">
-  <summary><strong><font face="Courier" size="3" color="green">Peek at the answer</font></strong></summary>
-  <div style="padding: 1em;background-color: #CCFFCC;border-radius: 15px;font-size: 0.9em;"> <h3>Answer</h3> 
+  <details class="code-details" style="padding: 1em; background-color: #fffdf8; border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;">
+  <summary><strong><font face="Courier" size="3" color="#1a1a1a">Peek at the answer</font></strong></summary>
+  <div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Answer</h3> 
   <p>
   The first 7 odd numbers sum to 7 × 7, which is 49.
   </p>
@@ -6323,7 +6345,7 @@ function draw() {
   
   
   
-  <div style="padding: 1em;background-color: #CCFFCC;border-radius: 15px;font-size: 0.9em;"> <h3>On the web only</h3> 
+  <div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>On the web only</h3> 
   <div style="column-count: 2;">
   <p>
   Columns suit wide screens.
@@ -6335,13 +6357,13 @@ function draw() {
   </div>
   #+end_export
   #+begin_export latex
-  \colorlet{osbe-box-back}{red!5!white}\colorlet{osbe-box-frame}{red!75!black}\colorlet{osbe-box-title}{yellow!50!red}\begin{tcolorbox}[title={Exercise},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=red!25!black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=yellow!50!red!25!white}]
+  \definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Exercise},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
   What do the first 7 odd numbers sum to?
   \end{tcolorbox}
   
-  \definecolor{osbe-bg}{HTML}{e5f5e5}\colorlet{osbe-fg}{green}\begin{quote}
+  \definecolor{osbe-bg}{HTML}{fffdf8}\definecolor{osbe-fg}{HTML}{1a1a1a}\begin{quote}
   \begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={Peek at the answer},sharp corners,boxrule=0.4pt]
-  \colorlet{osbe-box-back}{red!5!white}\colorlet{osbe-box-frame}{red!75!black}\colorlet{osbe-box-title}{yellow!50!red}\begin{tcolorbox}[title={Answer},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=red!25!black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=yellow!50!red!25!white}]
+  \definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Answer},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
   The first 7 odd numbers sum to 7 × 7, which is 49.
   \end{tcolorbox}
   
@@ -6609,8 +6631,8 @@ print(x)
   :CUSTOM_ID: demos
   :END:
 
-  Any block marked =:demo t= exports as ﴾What You Write﴿, the block as written sans its
-  switches, then ﴾What You Get﴿, what it renders to. Pressing =C-c C-c= within it snapshots
+  Any block marked =:demo t= exports as a [[#showcases][showcase]] does: /We write Org …/, the block as written sans its
+  switches, then /… and get this/, what it renders to. Pressing =C-c C-c= within it snapshots
   that rendering, along HTML and LaTeX ---~org-demo-backends~--- in a =#+RESULTS:= drawer just
   after it, as Babel does a src block's results:
 
@@ -6649,11 +6671,10 @@ Hi *there*
   ~M-x org-demo-refresh-buffer~ snapshots them all; =C-u C-c C-c= leaves =C-c C-c= to the
   block's own action, if any.
 
-  A demo's value says what else to show: =:demo org--box-block= folds away the definition of
-  ~org--box-block~, below the rendering; =:demo (f v)= those of the function =f= and the
-  variable =v=, wherever they are defined ---a library, or this very document. A =live= demo,
-  =:demo live=, keeps no snapshot: its rendering varies by machine, say, so it renders afresh
+  A /live/ demo, =:demo live=, keeps no snapshot: its rendering varies by machine, say, so it renders afresh
   each export and checks nothing; so =C-c C-c= in it is the block's own, such as a graph's.
+
+  The two panels are boxes, so a file's =#+property: header-args:box :background-color pink= colors them too.
 
   Its other switches apply as ever: =:let= to its source, =:folded= to the whole showing.
   With =:ignore t=, the block is bypassed, so the source is just its contents ---the way to
@@ -6897,7 +6918,7 @@ the fundamental notions of number, order, and function.
   Where =red:𝒳= colors text, =[[highlight:pink][𝒳]]= colors its background; the color
   defaults to yellow, and the link shows so highlighted in Emacs too.
 
-  #+begin_org :ignore t :demo org--highlight-block
+  #+begin_org :ignore t :demo t
   Skimming readers see [[highlight:yellow][the one sentence that matters]], and [[highlight:pink][the one to reread]].
 
   #+begin_highlight #e5f5e5
@@ -7959,7 +7980,7 @@ _Yields_
 
 --------------------------------------------------------------------------------
 
- #+begin_details "Implementing ‘remark’, from §ection 1, with more bells and whistles" :title-color pink
+ #+begin_details "Implementing ‘remark’, from §ection 1, with more bells and whistles"
  #+BEGIN_SRC emacs-lisp
 (defvar org-hide-editor-comments nil
   "Should editor comments be shown in the output or not.")
