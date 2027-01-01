@@ -113,23 +113,23 @@ Each step shrinks the list, and no list is shorter than the empty one.
 (defconst org--details-mark "<!--osbe-fold-->"
   "Marks, atop a section's text, the empty details block whose colors its fold takes; see `org--details-fold-headline'.")
 
-(org-deftag details ()
+(org-deftag details (&context backend heading tag-args properties drawer)
   "Export each section tagged :details: folded beneath its heading; or, when tagged :details_TITLE:, as a block of that title."
   (let ((spec (get 'org--details-block 'org-defblock-args)))
-    (if (or o-tag-args (plist-get o-properties :title)
-            (string-match-p ":ignore:" o-heading)) ;; ox-extra axes such a heading, so the fold needs a title of its own.
-        (org--defblock-section-to-block 'details o-heading o-drawer o-tag-args o-properties 'title
-                                        (org--block-declared-keywords spec) o-backend 'ignore (plist-get spec :other-keys))
-      (insert o-heading "\n" (or o-drawer ""))
+    (if (or tag-args (plist-get properties :title)
+            (string-match-p ":ignore:" heading)) ;; ox-extra axes such a heading, so the fold needs a title of its own.
+        (org--defblock-section-to-block 'details heading drawer tag-args properties 'title
+                                        (org--block-declared-keywords spec) backend 'ignore (plist-get spec :other-keys))
+      (insert heading "\n" (or drawer ""))
       (unless (bolp) (insert "\n"))
       ;; Paper has no clicks, so elsewhere the section is as any other.
-      (when (equal o-backend 'html)
+      (when (equal backend 'html)
         (let ((start (point)))
           (insert (format "#+begin_details%s\n@@html:%s@@\n#+end_details\n"
-                          (org--section-block-header o-properties nil (org--block-declared-keywords spec))
+                          (org--section-block-header properties nil (org--block-declared-keywords spec))
                           org--details-mark))
           (goto-char start)
-          (org-eval-replace-block (org-special-block-after-point 'details) o-backend))))))
+          (org-eval-replace-block (org-special-block-after-point 'details) backend))))))
 
 (defun org--details-fold-headline (headline _backend _info)
   "Returns the exported HEADLINE folded beneath its own title, when `org--details-mark' is within; else nil, to leave it be.
@@ -177,7 +177,7 @@ A heading too deep to be one is an item of a list, <li>Hint<br /> … </li>, and
 
 ;;;;;; Toggle all details blocks
 
-(org-deflink toggle-details (_label &optional (description "Unfold all details") backend)
+(org-deflink toggle-details (_label &optional (description "Unfold all details") &context backend)
   "A button, labelled DESCRIPTION, that unfolds every <details> on the page; pressed again, it folds them all.
 Only for HTML; elsewhere, nothing.
 

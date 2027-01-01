@@ -51,6 +51,7 @@
 (require 'org-special-block-indirect-edit)
 (require 'org-special-block-split)
 (require 'org-special-block-insert-arg)
+(require 'org-context)
 (require 'org-deftag)
 (require 'org-deflink)
 (require 'org-block-header-args)
@@ -140,7 +141,7 @@ variable, and nothing may precede `&optional' or `&key'.  Options such as `:tag 
   "(NAME, DOCSTRING, LINK option) ↦ the `org-deflink' form whose NAME: links render as NAME blocks.
   [[NAME:LABEL :key value][DESCRIPTION]]  ≈  #+begin_NAME LABEL :key value ⋯ DESCRIPTION ⋯ #+end_NAME
 LINK is t, or a display vector such as [:face …]; see `org-defblock'."
-  `(org-deflink ,name (label &optional description backend &rest args)
+  `(org-deflink ,name (label &optional description &rest args &context backend)
                 ,(format "%s\n\nAs a link, [[%s:LABEL :KEY VALUE][DESCRIPTION]] ≈ #+begin_%s LABEL :KEY VALUE ⋯ DESCRIPTION ⋯ #+end_%s."
                          (or docstring "") name name name)
                 ,(vconcat `[:help-echo (format "%s:%s\n\n%s" ',name label ,(or docstring ""))]
@@ -168,12 +169,12 @@ between the pieces it exports, as a solution's does by `org-parse', exported, si
 SPEC is the parsed arglist, see `org--defblock-parse-args'; and `org--defblock-section-to-block', SUBSECTIONS.
 A tag whose SUBSECTIONS are `contents' runs before every other tag, lest those rewrite its subheadings first; e.g., a
 graph node tagged :details:."
-  `(prog1 (org-deftag ,name ()
+  `(prog1 (org-deftag ,name (&context backend heading tag-args properties drawer)
                       ,(format "Export each section tagged :%s: as a %s block around its text; see `org-defblock'." name name)
-                      (org--defblock-section-to-block ',name o-heading o-drawer o-tag-args o-properties
+                      (org--defblock-section-to-block ',name heading drawer tag-args properties
                                                       ',(or (car (plist-get spec :main)) 'main-arg)
                                                       ',(org--block-declared-keywords spec)
-                                                      o-backend ',subsections ,(plist-get spec :other-keys)))
+                                                      backend ',subsections ,(plist-get spec :other-keys)))
      ,@(when (eq subsections 'contents)
          `((remove-hook 'org-export-before-parsing-functions #',(intern (format "org--%s-tag" name)))
            (add-hook 'org-export-before-parsing-functions #',(intern (format "org--%s-tag" name)) -60))))))
@@ -409,7 +410,7 @@ KWDS may also carry options, which are not arguments:
   link and tag still work, through `org--NAME-block'.
 + `:link nil' declines the link type NAME:; `:link t' makes it; and `:link
   [:face … :display …]' makes it with that `org-deflink' display, which sees
-  the link's arglist (label &optional description backend); e.g.,
+  the link's arglist (label &optional description &context backend); e.g.,
   [:face \='(:foreground \"red\")] shows such links in red.
 + `:tag nil' declines the tag: otherwise a section tagged :NAME: exports as a
   NAME block around its text; the tag's underscore-separated items form the
@@ -667,15 +668,12 @@ Features:
    ;; Mimicking (cl-defun f () 'x 'y) then (f) ⇒ 'y
    ((not (stringp docstring)) (setq body (cons docstring body)) (setq docstring "")))
   (let* ((spec (org--defblock-parse-args args))
-         (context (plist-get spec :context))
+         (legacy  (org--context-legacy org--block-context-keys (cons args body)))
+         (context (append (plist-get spec :context) legacy))
          (defun-name (intern (format "org--%s-block" name)))
          (main-arg-name (or (car (plist-get spec :main)) 'main-arg))
          (main-arg-default-value (cadr (plist-get spec :main)))
          (keyword-names (org--block-declared-keywords spec)))
-    (-when-let (clash (-intersection (org--injected-vars name context org--block-context-keys)
-                                     (cons main-arg-name keyword-names)))
-      (error "‘org-defblock %s’: %s is both an argument and in &context; rename the latter, as ((:%s VAR))"
-             name (car clash) (car clash)))
     `(prog1
          (cl-defun ,defun-name
              ;; Names of our own, which BODY cannot capture; it sees just what its &context asks for.
@@ -722,13 +720,14 @@ Features:
              ;; The body must yield a string: otherwise, e.g. the nil of a stray `when',
              ;; would silently export as the text “nil”.
              (let* ((org--inline-targets nil)
-                    (result (cl-destructuring-bind (&key ,@context &allow-other-keys)
-                               (list :backend org--backend :raw-contents org--raw-contents
-                                     ;; Only when asked for, as reading them may be an error.
-                                     ,@(when (--any (memq (car (-flatten it)) '(meaning :meaning)) context)
-                                         `(:meaning (org-interpret-org ',name org--raw-contents)))
-                                     :contents (org-parse org--raw-contents) :args org--handler-args
-                                     :link? org--link? :anchor org--handler-anchor)
+                    (result (let ,(org--context-lets
+                                   (format "org-defblock %s" name) context
+                                   `((:backend . org--backend) (:raw-contents . org--raw-contents)
+                                     (:contents . (org-parse org--raw-contents))
+                                     ;; Only when asked for, as is any other, since reading them may be an error.
+                                     (:meaning . (org-interpret-org ',name org--raw-contents))
+                                     (:args . org--handler-args) (:link? . org--link?) (:anchor . org--handler-anchor))
+                                   (cons main-arg-name keyword-names))
                              ,@body)))
                ,(macroexpand-all `(lf-assert ',name  t
                                              result (stringp it)))
@@ -739,6 +738,7 @@ Features:
                                       result)))
                (org--block-note-heads ',defun-name org--backend result)
                (org-export result))))
+       ,@(org--context-legacy-warning 'org-defblock name legacy)
        ;; The user's docstring, verbatim, for anything that wants it; e.g., custom special blocks
        ;; such as the one used to make the docs for this package.
        (put ',defun-name 'variable-documentation ,docstring)

@@ -118,10 +118,7 @@ WORDS pairs each kind with its word."
         (pcase-dolist (`(,type . ,word) words)
           (ert-info ((format "#+begin_%s reads not %s" block (format spelling type word)))
             (should-not (string-match-p (format "\\(?:^\\|[ >]\\)%s:{*%s\\|\\[\\[%1$s:" type word) out))
-            ;; LaTeX draws no badges, as `org-make-badge' says.
-            (unless (or (member type org-markup-property--wordless)
-                        (and (eq block 'smartdiagram)
-                             (equal "" (funcall (intern (format "org--%s-link" type)) word word 'latex))))
+            (unless (member type org-markup-property--wordless)
               (should (string-search word out)))))))))
 
 (deftest "~code~ honours no scripts, being full of snake_case; nor does =verbatim= honour any markup" [markup]

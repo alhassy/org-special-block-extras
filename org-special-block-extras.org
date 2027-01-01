@@ -580,9 +580,6 @@ jobs:
   ;; Some doc:𝒳 links refer to my personal docs, so let's get those.
   (org-docs-load-libraries (list "~/org-special-block-extras/documentation.org"))
 
-  ;; FIXME: I should not have to set this up; this is an error with “show:𝒳”?
-  (setq o-value "whoops")
-
   (should (org-html-export-to-html)))
 #+end_src
 
@@ -768,7 +765,7 @@ The notable features of the system are as follows.
  For export purposes, an Org link can be thought of as a string-valued function
  whose inputs are the link's label, description, and the export backend.  Hence,
  the ~org-deflink~ interface is similar to ~cl-defun~: it takes a name, an arglist
- naming those inputs ---in that order, such as ~(label &optional description backend)~---
+ naming those inputs, such as ~(label &optional description &context backend)~,
  an optional docstring, and a body which may make use of those names. Moreover,
  after the documentation string, it may take an optional vector of display
  settings: Org links can be declared to look aesthetically pleasing within Emacs
@@ -896,246 +893,6 @@ Alternatively, if you don't find much value in these basic bindings, you can rem
  these keys keep their usual meaning.  These bindings live in ~org-defblock-map~, as the link's do in
  ~org-deflink-map~.
 
- #+begin_details Implementation of org-deflink
-#+begin_src emacs-lisp
-(cl-defmacro org-deflink
-    (name &optional docstring display &rest body)
-  "Make a new Org-link NAME that exports using form BODY.
-
-Since Org links are essentially string-valued functions,
-a function ‘org--NAME-link’ is created.
-
-DOCSTRING is optional; it is visible with
-   (documentation 'org--NAME-link)
-
-BODY is a string-valued expression, that may make use of the names
-o-label, o-description, o-backend. The final one refers to the export
-backend, such as 'html or 'latex. The first two are obtained from uses:
-
-   [[name:o-label][o-description]]
-
-In particular, the use case “name:o-label” means that o-description is nil.
-
----------------------------------------------------------------------------
-
-Example use:
-
-   ;; In a Lisp buffer, press “C-x C-e” to load this definition
-   (org-deflink shout (label &optional description) (upcase (or description label)))
-
-   ;; In an Org-buffer, press “C-c C-e h o” to see how this exports
-   <shout: hello world!>
-
-   ;; Or using the bracket format
-   [[shout:][hello world!]]
-   [[shout: hello world!]]
-
-   ;; or using the plain format
-   shout:hello_world
-
-Here is a more complex, involved, example that makes use of
-‘:let’ for local declarations. For instance, “define:hello”
-renders as the word “hello” with a tooltip defining the word; the
-definition is obtained from the command line tool ‘wn’.
-
-  (org-deflink define (word)
-    \"Define the given word using WordNet, along with synonyms and coordinate terms.\"
-    [:let (definition (shell-command-to-string (format \"wn %s -over -synsn -coorn\" word)))
-     :help-echo definition]
-    (--> definition
-      (s-replace-regexp \"\\\\\\\"\" \"''\" it) ;; The presence of ‘\\\"’ in tooltips breaks things, so omit them.
-      (s-replace-regexp \"\\n\" \"<br>\" it)
-      (format \"<abbr class=\\\"tooltip\\\" title=\\\"%s\\\">%s</abbr>\" it word)))
-
-For HTML tooltips, see `org-osbe-html-export-preserving-whitespace'.
-
-More generally, org-special-block-extra's “doc” link type
-supports, in order of precedence: User definitions, Emacs Lisp
-documentation of functions & variables, and definitions of
-English words. For example, “doc:existential_angst” for an entry
-‘existential_angst’ whose associated documentation-glossary is
-user-defined in a ‘#+documentation’ Org-block, or
-“doc:thread-first” for the Emacs Lisp documentation of the
-function `thread-first', or “doc:user-mail-address” for the Emacs
-Lisp documentation of the variable `user-mail-address', or
-“doc:hello” for the definition of the English word ‘hello’.
-
-DISPLAY is a vector consisting of key-value pairs that affects how the link
-is displayed in Emacs Org buffers. The keys are as follows.
-
-+ :help-echo is a string-valued expression of the tooltip that should accompany
-  the new link in Org buffers. It has access to o-format being one of ‘plain’,
-  ‘angle’, ‘bracket’ which indicates the format of the link, as shown above.
-  It also has access to o-label and o-description.
-
-  By default, the tooltip is the link name followed by the documentation
-  of the link, and, finally, the HTML export of the link.
-  That way, upon hover, users can visually see the link contents,
-  know what/how the link exports, and actually see the HTML export.
-
-  That is to say, for the ‘shout’ example aboce, the default display is essentially:
-  [:help-echo (org--shout-link o-label o-description 'html)]
-
-  You may want to add the following to your Emacs init file:
-
-    ;; Nearly instantaneous display of tooltips.
-    (setq tooltip-delay 0)
-    ;; Give user 30 seconds before tooltip automatically disappears.
-    (setq tooltip-hide-delay 300)
-
-+ :face specifies how should these links be displayed within Emacs.
-   It is a list-valued expression.
-   As usual, it may make use of O-LABEL (but O-DESCRIPTION has value nil).
-   Example:
-               :face '(:underline \"green\")
-
-   See https://www.gnu.org/software/emacs/manual/html_node/elisp/Face-Attributes.html
-
-+ [:display 'full] if you do not want bracket links to be
-  folded away in Org buffers; i.e., “[[X][Y]]” does not render as just “Y”.
-
-+ :follow is a form that is executed when you click on such links; e.g., to open
-   another buffer, browser, or other action. It makes use of (an implicit argument) ‘o-label’.
-   Be aware that ‘o-label’ is a string that may contain spaces; e.g., when the action is to open
-   a URL in a browser.
-
-   If you are in need of providing similar, related, actions on a single link
-   then your :follow can condition on the current prefix argument via ‘o-prefix’
-   (which is essentially `current-prefix-arg').
-   For instance, a user presses “C-u RET” on your link to do one thing
-   but “C-u 72 RET” to do another action.
-
-+ :keymap is an alternating list of keys and actions to be
-  performed when those keys are pressed while point is on the link.
-  For example:
-      [:keymap (C-h (message-box \"hola\"))]
-
-  By default, C-n and C-p are for moving to next and previous occruances of the same link type.
-
-+ :let is a list of alternating variable symbol name and value, which are then used to form
-  a concrete `let*' clause. This is useful for introducing local variables for use in the DISPLAY
-  as well as in the CONTENTS. Such local declarations may make use of O-LABEL and O-DESCRIPTION, as usual."
-  (cl-destructuring-bind (docstring display body)
-      (lf-extract-optionals-from-rest docstring #'stringp
-                                      display   #'vectorp
-                                      body)
-    (setq display (seq--into-list display))
-    (let ((org--NAME-link (intern (format "org--%s-link" name)))
-          (navigation "Press “C-h” to see possible actions on this link type.")
-          (lets (cl-loop for (variable value)
-                      on (cl-getf display :let)
-                      by #'cddr
-                      collect (list variable value))))
-      `(progn
-       ;; Declare the underlying function and documentation
-       (cl-defun ,org--NAME-link ;; function name
-           (o-label o-description o-backend)         ;; function args
-           ;; new function documentation
-           ,docstring
-           ;; function body
-           (let* ,lets ,@body))
-       ;; Construct the Org-link
-       (org-link-set-parameters
-        ,(format "%s" name)
-        :export (quote ,org--NAME-link)
-        ;; How should these links be displayed?
-        ;; (We augment the namespace with the missing o-description that local variables may be using.)
-        :face (lambda (o-label)  (let (o-description) (let* ,lets ,(cl-getf display :face))))
-        ;; When you click on such links, what should happen?
-        ;; (We augment the namespace with the missing o-description that local variables may be using.)
-        :follow (lambda (o-label o-prefix) (let (o-description) (let* ,lets ,(cl-getf display :follow))))
-         ;; These links should *never* be folded in descriptive display;
-        ;; i.e., “[[example:lable][description]]” will always appear verbatim
-        ;; and not hide the first pair […].
-        :display (cl-the symbol ,(cl-getf display :display)) ;; e.g.,: 'full
-        ;; Any special keybindings when cursour is on this link type?
-        ;; On ‘NAME:’ links, C-n/p to go to the next/previous such links.
-        :keymap (let ((o-keymap (copy-keymap org-mouse-map))
-                      (pattern (format "%s:" (quote ,name))))
-
-                  ;; If this Org-link has additional key bindings, then save
-                  ;; them in an alist for reference in `org-this-link-show-docs'.
-                  (when (quote ,(cl-getf display :keymap))
-                    (push (cons (format "%s" (quote ,name)) (quote ,(cl-getf display :keymap)))
-                          org-deflink-map--link-keymap-docs))
-
-                  ;; Let's inherit some possibly useful key bindings.
-                  (set-keymap-parent o-keymap org-deflink-map)
-
-                  ;; Populate the keymap
-                  (cl-loop for (key action) on (quote ,(cl-getf display :keymap))
-                           by #'cddr
-                           do (define-key o-keymap (kbd (format "%s" key))
-                                `(lambda () (interactive) ,action)))
-                  ;; Return the keymap
-                  o-keymap)
-        ;; The tooltip alongside a link
-        :help-echo (lambda (window object position)
-                     (save-excursion
-                       (goto-char position)
-                       (-let* (((&plist :path :format :contents-begin :contents-end)
-                                (cadr (org-element-context)))
-                               (org-format format)
-                               (o-label path)
-                               (o-description
-                                (when (equal format 'bracket)
-                                  (copy-region-as-kill contents-begin contents-end)
-                                  (substring-no-properties (car kill-ring)))))
-                         (or (let* ,lets ,(cl-getf display :help-echo))
-                             (format "%s:%s\n\n%s\nHTML Export:\n\n%s"
-                                     (quote ,name)
-                                     (or o-description o-label)
-                                     ,(concat (or docstring "") "\n\n" navigation "\n")
-                                     (,org--NAME-link o-label o-description 'html)))))))
-        ;; Return value is the name of the underlying function.
-        ;; We do this to be consistent with `defun'.
-        (quote ,org--NAME-link)))))
- #+end_src
-
- # shout:hi
-
- Let's have some sanity tests...
- #+begin_src emacs-lisp :tangle tests.el :comments link
-(org-deflink shout (label &optional description)
-  "Capitalise the link description, if any, otherwise capitalise the label.
-
-The link text appears as red bold in both Emacs and in HTML export."
-  [:face '(:foreground "red" :weight bold)
-   ;; :help-echo (org--shout-link label description 'html)
-   :display 'full
-   :keymap (C-m (message-box "hola"))
-   :follow (message-box "%s and %s" pre current-prefix-arg)
-   ]
-  (format "<span style=\"color:red\"> %s </span>"
-          (upcase (or description label))))
-
-(deftest "org-deflink makes documented functions"
-  [org-deflink]
-  (⇝ (documentation #'org--shout-link)
-     "Capitalise the link description, if any, otherwise capitalise the label.
-
-     The link text appears as red bold in both Emacs and in HTML export."))
-
-(deftest "org-deflink works as expected, plain links"
-  [org-deflink]
-  (should (not (null (symbol-function 'org--shout-link))))
-  (⇝ (⟰ "shout:hello")
-     "<p> <span style=\"color:red\"> HELLO </span></p>"))
-
-(deftest "org-deflink works as expected, bracket links"
-  [org-deflink]
-  (⇝ (⟰ "[[shout:hello]]")
-     "<p> <span style=\"color:red\"> HELLO </span></p>")
-  (⇝ (⟰ "[[shout:hello][world!]]")
-     "<p> <span style=\"color:red\"> WORLD! </span></p>"))
-
-(deftest "org-deflink works as expected, angle links"
-  [org-deflink]
-  (⇝ (⟰ "<shout: hello world!>")
-     "<p> <span style=\"color:red\"> HELLO WORLD! </span></p>"))
- #+end_src
-
- #+end_details
 
 
 *pink:Exercise* Here's a useful link we might want: ~melpa:𝒳~ produces a nice badge
@@ -1233,193 +990,6 @@ we take the following approach:
 
     :End:
 
-   #+begin_details ‘defblock’ Implementation
- #+begin_src emacs-lisp
-(defvar org--supported-blocks nil
-  "Which special blocks, defined with DEFBLOCK, are supported.")
-
-(cl-defmacro org-defblock
-  (name kwds &optional link-display docstring &rest body)
-  "Declare a new special block, and link, in the style of DEFUN.
-
-A full featured example is at the end of this documentation string.
-
-This is an anaphoric macro that provides export support for
-special blocks *and* links named NAME. Just as an Org-mode
-src-block consumes as main argument the language for the src
-block, our special blocks too consume a MAIN-ARG; it may be a
-symbol or a cons-list consisting of a symbolic name (with which
-to refer to the main argument in the definition of the block)
-followed by a default value, then, optionally, any information
-for a one-time setup of the associated link type.
-
-The main arg may be a sequence of symbols separated by spaces,
-and a few punctuation with the exception of comma ‘,’ since it is
-a special Lisp operator. In doubt, enclose the main arg in
-quotes.
-
-Then, just as Org-mode src blocks consume key-value pairs, our
-special blocks consume a number of KWDS, which is a list of the
-form (key₀ value₀ … keyₙ valueₙ).
-
-After that is an optional DOCSTRING, a familar feature of DEFUN.
-The docstring is displayed as part of the tooltip for the
-produced link type.
-
-Finally, the BODY is a (sequence of) Lisp forms ---no progn
-needed--- that may refer to the names BACKEND and CONTENTS which
-refer to the current export backend and the contents of the
-special block ---or the description clause of a link.
-
-CONTENTS refers to an Org-mode parsed string; i.e., Org-markup is
-acknowledged.
-
-In, hopefully, rare circumstances, one may refer to RAW-CONTENTS
-to look at the fully unparsed contents.
-
-Finally, this macro exposes two functions:
-+ ORG-EXPORT: Wrap the argument in an export block for the current backend.
-+ ORG-PARSE: This should ONLY be called within an ORG-EXPORT call,
-             to escape text to Org, and out of the export block.
-
-⇄ We use “@@html:⋯:@@” when altering CONTENTS, but otherwise use raw HTML *around* CONTENTS.
-⇄ For example: (format \"<div>%s</div>\" (s-replace \"#+columnbreak:\" \"@@html:<hr>@@\" contents))
-
-----------------------------------------------------------------------
-
-The relationship between links and special blocks:
-
-  [ [type:label][description]]
-≈
-   ,#+begin_type label
-    description
-   ,#+end_type
-
-----------------------------------------------------------------------
-
-Example declaration, with all possible features shown:
-
-   ;; We can use variable values when defining new blocks
-   (setq angry-red '(:foreground \"red\" :weight bold))
-
-   (org-defblock remark
-     (&optional (editor \"Editor Remark\") &key (color \"red\") (signoff \"\")
-      :link [:face angry-red] &context backend contents)
-     \"Top level (HTML & LaTeX) editorial remarks; in Emacs they're angry red.\"
-     (format (if (equal backend 'html)
-               \"<strong style=\\\"color: %s;\\\">⟦%s:  %s%s⟧</strong>\"
-               \"{\\color{%s}\\bfseries %s:  %s%s}\")
-             color editor contents signoff))
-
-   ;; Personalised defaults, without changing the definition, as Babel's for a src block of language remark.
-   (setq org-babel-default-header-args:remark '((:editor . \"Jasim Jameson\") (:signoff . \"( Aim for success! )\")))
-
-Three example uses:
-
-    ;; ⟨0⟩ As a special blocks with arguments given.
-    ,#+begin_remark Bobbert Barakallah :signoff \"Thank-you for pointing this out!\" :color green
-    I was trying to explain that ${\large (n × (n + 1) \over 2}$ is always an integer.
-    ,#+end_remark
-
-    ;; ⟨1⟩ As a terse link, using default values for the args.
-    ;;     Notice that Org-mode formatting is recoqgnised even in links.
-    [ [remark:Jasim Jameson][Why are you taking about “$\mathsf{even}$” here?]]
-
-    ;; ⟨2⟩ So terse that no editor name is provided.
-    [ [remark:][Please improve your transition sentences.]]
-
-    ;; ⟨★⟩ Unlike 0, examples 1 and 2 will have the default SIGNOFF
-    ;; catenated as well as the default red color."
-  ;; ⇨ The special block support
-  ;;
-  (add-to-list 'org--supported-blocks name) ;; global var
-
-  ;; TODO: Relocate
-  (defvar org--block--link-display nil
-    "Association list of block name symbols to link display vectors.")
-
-  ;; Identify which of the optional features is present...
-  (cl-destructuring-bind (link-display docstring body)
-      (lf-extract-optionals-from-rest link-display #'vectorp
-                                      docstring    #'stringp
-                                      body)
-      `(progn
-        (when ,(not (null link-display)) (push (cons (quote ,name) ,link-display) org--block--link-display))
-       (list
-      ,(org--create-defmethod-of-defblock name docstring (plist-get kwds :backend) kwds body)
-       ;; ⇨ The link type support
-      (eval (backquote (org-deflink ,name (label &optional description backend)
-                   ,(vconcat `[:help-echo (format "%s:%s\n\n%s" (quote ,name) label ,docstring)] (or link-display (cdr (assoc name org--block--link-display))))
-                   ;; s-replace-all `((,(format "@@%s:" backend) . "") ("#+end_export" . "") (,(format "#+begin_export %s" backend) . ""))
-                   (s-replace-regexp "@@" ""
-                                     (,(intern (format "org--%s-block" name)) backend (or description label) label :o-link? t)))))))))
-
-;; WHERE ...
-
-(cl-defmethod org--create-defmethod-of-defblock ((name symbol) docstring backend-type (kwds list) (body list))
-  "Helper method to produce an associated Lisp function for org-defblock.
-
-+ NAME: The name of the block type.
-+ DOCSTRING, string|null: Documentation of block.
-+ KWDS: Keyword-value pairs
-+ BODY: Code to be executed"
-  (cl-assert (or (stringp docstring) (null docstring)))
-  (cl-assert (or (symbolp backend-type) (null backend-type)))
-
-  (let ((main-arg-name (or (cl-first kwds) 'main-arg))
-        (main-arg-value (cl-second kwds))
-        (kwds (cddr kwds)))
-       ;; Unless we've already set the docs for the generic function, don't re-declare it.
-       `(progn ;; if ,(null body)
-         (cl-defgeneric ,(intern (format "org--%s-block" name)) (backend raw-contents &rest _)
-           ,docstring)
-
-       (cl-defmethod ,(intern (format "org--%s-block" name))
-     ((backend ,(if backend-type `(eql ,backend-type) t))
-      (raw-contents string)
-      &optional
-      ,main-arg-name
-      &rest _
-      &key (o-link? nil) ,@(--reject (keywordp (car it)) (-partition 2 kwds))
-      &allow-other-keys)
-     ,docstring
-     ;; Use default for main argument
-     (when (and ',main-arg-name (s-blank-p ,main-arg-name))
-       (--if-let (org--header-arg-of ',name ,(intern (format ":%s" main-arg-name)))
-           (setq ,main-arg-name it)
-         (setq ,main-arg-name ,main-arg-value)))
-
-     (cl-letf (((symbol-function 'org-export)
-                 (lambda (x) "Wrap the given X in an export block for the current backend."
-                   (if o-link? x (format "#+begin_export %s \n%s\n#+end_export" backend x))))
-         ((symbol-function 'org-parse)
-          (lambda (x) "This should ONLY be called within an ORG-EXPORT call."
-            (if o-link? x (format "\n#+end_export\n%s\n#+begin_export %s\n" x backend)))))
-
-       ;; Use any headers for this block type, if no local value is passed
-       ,@(cl-loop for k in (mapcar #'car (-partition 2 kwds))
-                  collect `(--when-let (org--header-arg-of ',name ,(intern (format ":%s" k)))
-                             (when (s-blank-p ,k)
-                               (setq ,k it))))
-
-       (org-export
-        (let ((contents (org-parse raw-contents))) ,@body)))))))
-  #+end_src
-
-  #+RESULTS:
-  : org-defblock---support-link-type
-
-# (fmakunbound 'org--org-parse)
-
-# [[color:orange][Going forward,]]
-Going forward, it would be nice to have a set of switches that apply to all
-special blocks. For instance, ~:ignore~ to simply bypass the user-defined
-behaviour of a block type, and ~:noexport~ to zero-out a block upon export.  These
-are super easy to do ---just need a few minutes to breath.  It may also be
-desirable to provide support for [[https://github.com/alhassy/emacs.d#html-folded-drawers][drawers]] ---just as we did to ‘fuse’ the
-block-type and link-type approaches used here into one macro.
-
- #+end_details
 
 2. [@2] We tell Org to please look at all special blocks
    #+begin_src org :tangle no
@@ -1431,7 +1001,7 @@ contents
    with the /result/ of calling the user's 𝒳 function; i.e.,
    replace them by, essentially,
    #+begin_src emacs-lisp :tangle no
-(𝒳 main-arg :key₀ value₀ … :keyₙ valueₙ :o-contents contents)
+(𝒳 main-arg :key₀ value₀ … :keyₙ valueₙ :contents contents)
 #+end_src
 
    #+begin_details Implementing the hooking mechanism
@@ -3575,27 +3145,45 @@ It's only a green stub when we use no options at all
 \begin{enumerate}
 \item It works when all 5 arguments are provided
 
+\href{https://lmgtfy.app/?q=badge+shields.io\&iie=1}{{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut Let me google that}}\colorbox[HTML]{FE7D37}{\textcolor[HTML]{FFFFFF}{\strut for you!}}}}
+
 \item It works when we use [ [ link ] ] syntax with generous spaces and newlines
+
+\href{https://lmgtfy.app/?q=badge+shields.io\&iie=1}{{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut Let me google that}}\colorbox[HTML]{FE7D37}{\textcolor[HTML]{FFFFFF}{\strut for you!}}}}
 
 \item It works when only the first 2 arguments are provided;
 asterisks are passed unaltered into the first argument
 
+{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut Let me *not* google that}}\colorbox[HTML]{97CA00}{\textcolor[HTML]{FFFFFF}{\strut for you}}}
+
 \item It works sans a URL, yet with a logo; Org's own \label{org0000001} beside it is a permalink to here
 
-\label{org0000003}
+\label{org0000003} {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut key}}\colorbox[HTML]{007EC6}{\textcolor[HTML]{FFFFFF}{\strut value}}}
 
 \item We can use spaces, commas, dashes, and percentage symbols in the first argument
 
+{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut example with spaces, -, and \%}}\colorbox[HTML]{FE7D37}{\textcolor[HTML]{FFFFFF}{\strut points right here}}}
+
 \item It works when only first 2 arguments are given: Default colour \& logo are green \& no logo shown
 
+{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut key}}\colorbox[HTML]{97CA00}{\textcolor[HTML]{FFFFFF}{\strut value}}}
+
 \item When only a key is provided, the value slot is shown as an empty green stub
+
+{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut key}}\colorbox[HTML]{97CA00}{\textcolor[HTML]{FFFFFF}{\strut }}}
 
 \item When only a value is provided, only the value is shown in a default green
 ---no stub for the missing key, yay
 
+{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{97CA00}{\textcolor[HTML]{FFFFFF}{\strut value}}}
+
 \item It's only a green stub when provided with an empty key and empty value
 
+{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{97CA00}{\textcolor[HTML]{FFFFFF}{\strut }}}
+
 \item It's only a green stub when we use no options at all
+
+{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{97CA00}{\textcolor[HTML]{FFFFFF}{\strut }}}
 \end{enumerate}
 #+end_export
 :end:
@@ -3934,6 +3522,8 @@ Mind the <b>gap</b>.
 Mind the \textbf{gap}.
 \end{tcolorbox}
 \end{quote}
+
+{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut Thanks for}}\colorbox[HTML]{007EC6}{\textcolor[HTML]{FFFFFF}{\strut reading}}}
 #+end_export
 :end:
 
@@ -4845,7 +4435,7 @@ or the useful <kbd:M-s h .>.
 #+begin_details Implementation
 
 #+begin_src emacs-lisp
-(org-deflink kbd (keys &optional description backend)
+(org-deflink kbd (keys &optional description &context backend)
   "Show keysequence KEYS in a nice grey button-like font, along with a tooltip of its documentation, if any.
 
 Such links do not get folded in [[bracket]] style, and are rendered as buttons within Emacs.
@@ -8303,11 +7893,12 @@ The PHRASE is taken literally; no regexp operators are recognised."
 :END:
 
 For export purposes, a link is a string-valued function whose inputs are its label, its description, and the export
-backend. So ~org-deflink~ takes a name, and an arglist of those inputs, as ~cl-defun~ does; the rest says how the link
+backend. So ~org-deflink~ takes a name, and an arglist of those inputs, as ~cl-defun~ does: the label and description are
+what we write, and the backend is asked for by ~&context~. The rest says how the link
 looks and behaves. By way of example, here is the above again, tooltip and next/previous keys included for free:
 
 #+begin_src emacs-lisp
-(org-deflink example (label &optional description backend)
+(org-deflink example (label &optional description &context backend)
   "Let me google that for you."
   :face '(:foreground "red" :weight bold :underline "orange" :overline "orange")
   :follow (browse-url (concat "https://lmgtfy.com/?q=" label))
@@ -9299,17 +8890,19 @@ want, doc:org-deflink makes just that:
 
 #+begin_org :ignore t :showcase t
 #+begin_src emacs-lisp :exports results :results none
-(org-deflink wiki (topic &optional words)
+(org-deflink wiki (topic &optional words &context backend)
   "Link to Wikipedia's article on TOPIC."
   :follow (browse-url (concat "https://en.wikipedia.org/wiki/" topic))
-  :export (format "<a href='https://en.wikipedia.org/wiki/%s'>%s</a>"
+  :export (format (if (eq backend 'html)
+                      "<a href='https://en.wikipedia.org/wiki/%s'>%s</a>"
+                    "\\href{https://en.wikipedia.org/wiki/%s}{%s}")
                   topic (or words topic)))
 #+end_src
 
 We love wiki:Lisp, and [[wiki:Emacs][our favourite editor]].
 #+end_org
 
-#+RESULTS[c80f963f0b]:
+#+RESULTS[1dc2204148]:
 :results:
 #+begin_export html
 <p>
@@ -9317,11 +8910,12 @@ We love <a href='https://en.wikipedia.org/wiki/Lisp'>Lisp</a>, and <a href='http
 </p>
 #+end_export
 #+begin_export latex
-We love <a href='https://en.wikipedia.org/wiki/Lisp'>Lisp</a>, and <a href='https://en.wikipedia.org/wiki/Emacs'>our favourite editor</a>.
+We love \href{https://en.wikipedia.org/wiki/Lisp}{Lisp}, and \href{https://en.wikipedia.org/wiki/Emacs}{our favourite editor}.
 #+end_export
 :end:
 
-- =:export= is what we get in the document.
+- =:export= is what we get in the document. A web page and a PDF write their links differently, so, as a block does, we
+  ask for the =backend= by =&context=.
 - =:follow= is what happens when we click on the link within Emacs; see doc:browse-url.
 
 There's also =:face=, for the link's look in Emacs, and =:help-echo=, for what it says when we hover over it.
@@ -9336,9 +8930,9 @@ should be there instead:
 
 #+begin_org :ignore t :showcase t
 #+begin_src emacs-lisp :exports results :results none
-(org-deftag wip ()
+(org-deftag wip (&context heading)
   "Warn that the section is a work in progress."
-  (insert o-heading "\n"
+  (insert heading "\n"
           "/Work in progress ---come back soon!/\n\n"))
 #+end_src
 
@@ -9349,7 +8943,7 @@ It was a dark and stormy night.
 And then ...
 #+end_org
 
-#+RESULTS[a2cf9d2828]:
+#+RESULTS[f29b38fea9]:
 :results:
 #+begin_export html
 <div id="outline-container-org0000001" class="outline-2">
@@ -10108,7 +9702,7 @@ Obvious.
 
 #+begin_org :ignore t :showcase t
 #+begin_src emacs-lisp :exports results :results none
-(org-deflink shout (label &optional description backend)
+(org-deflink shout (label &optional description &context backend)
   "Shout the description, else the label."
   :face '(:weight bold :foreground "red")
   :help-echo (format "I'll shout %s" (or description label))
@@ -10119,7 +9713,7 @@ Obvious.
 Oh, shout:hello ... [[shout:hello][hey there]]!
 #+end_org
 
-#+RESULTS[cc4b8e9125]:
+#+RESULTS[96f48e5f2c]:
 :results:
 #+begin_export html
 <p>
@@ -10135,7 +9729,7 @@ Oh, \textbf{HELLO} \ldots{} \textbf{HEY THERE}!
 
 #+begin_org :ignore t :showcase t
 #+begin_src emacs-lisp :exports results :results none
-(org-deflink shout (label &optional description backend
+(org-deflink shout (label &optional description
                     &key (end "!") (color "red"))
   "Shout the description, else the label."
   :face (list :foreground (format "%s" color))
@@ -10145,7 +9739,7 @@ Oh, \textbf{HELLO} \ldots{} \textbf{HEY THERE}!
 Oh, shout:hello ... [[shout:hello :end ?!][is that so]]
 #+end_org
 
-#+RESULTS[9ed239254a]:
+#+RESULTS[5e1fa5c238]:
 :results:
 #+begin_export html
 <p>
@@ -10161,9 +9755,14 @@ Oh, HELLO! \ldots{} IS THAT SO?!
   the label's own text; after it, one we don't declare is an error. As with a block, defaults may be set by
   ~org-babel-default-header-args:shout~. A block's link takes the block's arguments, with no work on our part.
 
-  The arglist names the label, description, and export backend, in that order; any may be
-  omitted from the end ---a link that needs none has the arglist =()=--- and =(description "…")=
-  gives a default. Besides =:export=, the
+  The arglist names the label, then the description; either may be
+  omitted ---a link that needs neither has the arglist =()=--- and =(description "…")=
+  gives a default. After =&context= come the names of whatever else the link needs, as with a block:
+  + ~backend~ ---within =:export=, the export backend, =html= or =latex=, or the one it derives from;
+  + ~format~ ---within =:help-echo=, how the link was written: =plain=, =angle=, or =bracket=; and
+  + ~prefix~ ---within =:follow=, the prefix argument, should =C-u= do something else.
+
+  Besides =:export=, the
   keys =:face=, =:help-echo=, =:follow=, =:keymap=, =:display= and =:let= customise the link
   within Emacs; =C-h o org-deflink= has the details.
 
@@ -10287,11 +9886,13 @@ All of them functions!
   properties only ---handy for lots of named info. When both the tag and a property give an argument, the tag wins.
 
   The body runs at export time, with point where the heading used to be ---it has been
-  erased, along with its property drawer, so we reinsert ~o-heading~ if we want it. The body may mention
-  + ~o-backend~ ---the export backend, such as =html= or =latex=, or the one it derives from, as a blog's does;
-  + ~o-heading~ ---the heading's text, sans the tag;
-  + ~o-properties~ ---all of the section's properties, as a plist such as =(:color "blue")=; and
-  + ~o-drawer~ ---the erased property drawer, as text, should we want it back.
+  erased, along with its property drawer, so we reinsert the heading if we want it. As with a block, the body asks for
+  what it needs by =&context=, as in =(org-deftag wip (&context heading drawer) …)=; on offer are
+  + ~backend~ ---the export backend, such as =html= or =latex=, or the one it derives from, as a blog's does;
+  + ~heading~ ---the heading's text, sans the tag;
+  + ~tag-args~ ---the tag's underscore-separated items, as a list such as =("blue")=;
+  + ~properties~ ---all of the section's properties, as a plist such as =(:color "blue")=; and
+  + ~drawer~ ---the erased property drawer, as text, should we want it back.
 
   Sections without the tag are left untouched, property drawers and all.
 
@@ -11289,8 +10890,6 @@ that is appended to the remark.
               color edcomm-begin contents′ signoff edcomm-end))))
  #+END_SRC
 
- #+RESULTS:
- | :face | (:foreground red :weight bold) | :export | (lambda (label description backend) (s-replace-all `((@@ . )) (org--remark backend (or description label) label :o-link? t))) | :help-echo | (lambda (window object position) (save-excursion (goto-char position) (-let* (((&plist :path :format :raw-link :contents-begin :contents-end) (cadr (org-element-context))) (description (when (equal format 'bracket) (copy-region-as-kill contents-begin contents-end) (substring-no-properties (car kill-ring))))) (format %s |
 
 
 
@@ -11653,7 +11252,8 @@ badge:Maintained?|yes|success
 </p>
 #+end_export
 #+begin_export latex
-
+{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut license}}\colorbox[HTML]{007EC6}{\textcolor[HTML]{FFFFFF}{\strut GNU 3}}}
+{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut Maintained?}}\colorbox[HTML]{44CC11}{\textcolor[HTML]{FFFFFF}{\strut yes}}}
 #+end_export
 :end:
 
@@ -11692,7 +11292,9 @@ badge:docs|these_very_ones|green|https://alhassy.com/badge-links|read-the-docs
 </p>
 #+end_export
 #+begin_export latex
+\href{https://alhassy.com/badge-links}{{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut docs}}\colorbox[HTML]{97CA00}{\textcolor[HTML]{FFFFFF}{\strut these very ones}}}}
 
+\href{https://alhassy.com/badge-links}{{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut docs}}\colorbox[HTML]{97CA00}{\textcolor[HTML]{FFFFFF}{\strut these very ones}}}}
 #+end_export
 :end:
 
@@ -11711,7 +11313,7 @@ When terse, an underscore is a space. Or, in brackets, we write spaces as they a
 </p>
 #+end_export
 #+begin_export latex
-
+\href{https://orgmode.org}{{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut my key}}\colorbox[HTML]{FE7D37}{\textcolor[HTML]{FFFFFF}{\strut my value}}}}
 #+end_export
 :end:
 
@@ -11745,11 +11347,11 @@ The color is green unless we say otherwise; the page and the logo are optional. 
 #+end_export
 #+begin_export latex
 \begin{itemize}
-\item 
-\item 
-\item 
-\item 
-\item 
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut no color}}\colorbox[HTML]{97CA00}{\textcolor[HTML]{FFFFFF}{\strut given}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut no value}}\colorbox[HTML]{007EC6}{\textcolor[HTML]{FFFFFF}{\strut }}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{97CA00}{\textcolor[HTML]{FFFFFF}{\strut no key}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{FE7D37}{\textcolor[HTML]{FFFFFF}{\strut }}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut odd symbols, -, and \%}}\colorbox[HTML]{FE7D37}{\textcolor[HTML]{FFFFFF}{\strut are fine}}}
 \end{itemize}
 #+end_export
 :end:
@@ -11784,12 +11386,12 @@ Some badges look their number up, each time the page is read. We need only say w
 #+end_export
 #+begin_export latex
 \begin{itemize}
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
+\item \href{https://github.com/alhassy/org-special-block-extras}{{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut github stars}}\colorbox[HTML]{9F9F9F}{\textcolor[HTML]{FFFFFF}{\strut alhassy/org-special-block-extras}}}}
+\item \href{https://github.com/alhassy/org-special-block-extras}{{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut github watchers}}\colorbox[HTML]{9F9F9F}{\textcolor[HTML]{FFFFFF}{\strut alhassy/org-special-block-extras}}}}
+\item \href{https://www.github.com/alhassy/org-special-block-extras/fork}{{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut github forks}}\colorbox[HTML]{9F9F9F}{\textcolor[HTML]{FFFFFF}{\strut alhassy/org-special-block-extras}}}}
+\item \href{https://www.github.com/alhassy?tab=followers}{{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut github followers}}\colorbox[HTML]{9F9F9F}{\textcolor[HTML]{FFFFFF}{\strut alhassy}}}}
+\item \href{https://melpa.org/\#/org-special-block-extras}{{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut melpa downloads}}\colorbox[HTML]{9F9F9F}{\textcolor[HTML]{FFFFFF}{\strut org-special-block-extras}}}}
+\item \href{https://www.reddit.com/r/emacs}{{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut reddit}}\colorbox[HTML]{9F9F9F}{\textcolor[HTML]{FFFFFF}{\strut emacs}}}}
 \end{itemize}
 #+end_export
 :end:
@@ -11850,24 +11452,24 @@ Here are some for a README; take what you like.
 #+end_export
 #+begin_export latex
 \begin{itemize}
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
+\item \href{https://www.gnu.org/software/emacs}{{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut Emacs}}\colorbox[HTML]{97CA00}{\textcolor[HTML]{FFFFFF}{\strut 28/29/30}}}}
+\item \href{https://orgmode.org}{{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut Org}}\colorbox[HTML]{007EC6}{\textcolor[HTML]{FFFFFF}{\strut 9.8}}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut docs}}\colorbox[HTML]{44CC11}{\textcolor[HTML]{FFFFFF}{\strut literate}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut wiki}}\colorbox[HTML]{007EC6}{\textcolor[HTML]{FFFFFF}{\strut github}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut code coverage}}\colorbox[HTML]{97CA00}{\textcolor[HTML]{FFFFFF}{\strut 88\%}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut build}}\colorbox[HTML]{44CC11}{\textcolor[HTML]{FFFFFF}{\strut passing}}}
+\item \href{https://www.gnu.org/licenses/gpl-3.0.en.html}{{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut license}}\colorbox[HTML]{007EC6}{\textcolor[HTML]{FFFFFF}{\strut GNU 3}}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut issue tracking}}\colorbox[HTML]{007EC6}{\textcolor[HTML]{FFFFFF}{\strut github}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut help forum}}\colorbox[HTML]{007EC6}{\textcolor[HTML]{FFFFFF}{\strut discourse}}}
+\item \href{https://gitter.im}{{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut social chat}}\colorbox[HTML]{007EC6}{\textcolor[HTML]{FFFFFF}{\strut gitter}}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut Maintained?}}\colorbox[HTML]{44CC11}{\textcolor[HTML]{FFFFFF}{\strut yes}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut Maintained?}}\colorbox[HTML]{E05D44}{\textcolor[HTML]{FFFFFF}{\strut no}}}
+\item \href{http://unmaintained.tech/}{{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut No Maintenance Intended}}\colorbox[HTML]{E05D44}{\textcolor[HTML]{FFFFFF}{\strut ×}}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut website}}\colorbox[HTML]{44CC11}{\textcolor[HTML]{FFFFFF}{\strut up}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut website}}\colorbox[HTML]{E05D44}{\textcolor[HTML]{FFFFFF}{\strut down}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut Ask me}}\colorbox[HTML]{1ABC9C}{\textcolor[HTML]{FFFFFF}{\strut anything}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut contributions}}\colorbox[HTML]{97CA00}{\textcolor[HTML]{FFFFFF}{\strut welcome}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut Made with}}\colorbox[HTML]{1F425F}{\textcolor[HTML]{FFFFFF}{\strut Python, \LaTeX{}, and Org-mode}}}
 \end{itemize}
 #+end_export
 :end:
@@ -11912,17 +11514,17 @@ A color is a name, or a [[https://htmlcolorcodes.com/][hex code]] sans its =#=. 
 #+end_export
 #+begin_export latex
 \begin{itemize}
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
-\item 
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{44CC11}{\textcolor[HTML]{FFFFFF}{\strut brightgreen}}} {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{44CC11}{\textcolor[HTML]{FFFFFF}{\strut success}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{FE7D37}{\textcolor[HTML]{FFFFFF}{\strut orange}}} {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{FE7D37}{\textcolor[HTML]{FFFFFF}{\strut important}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{E05D44}{\textcolor[HTML]{FFFFFF}{\strut red}}} {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{E05D44}{\textcolor[HTML]{FFFFFF}{\strut critical}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{007EC6}{\textcolor[HTML]{FFFFFF}{\strut blue}}} {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{007EC6}{\textcolor[HTML]{FFFFFF}{\strut informational}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{9F9F9F}{\textcolor[HTML]{FFFFFF}{\strut lightgrey}}} {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{9F9F9F}{\textcolor[HTML]{FFFFFF}{\strut inactive}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{97CA00}{\textcolor[HTML]{FFFFFF}{\strut green}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{A4A61D}{\textcolor[HTML]{FFFFFF}{\strut yellowgreen}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{DFB317}{\textcolor[HTML]{FFFFFF}{\strut yellow}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{8A2BE2}{\textcolor[HTML]{FFFFFF}{\strut blueviolet}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{FF69B4}{\textcolor[HTML]{FFFFFF}{\strut ff69b4}}}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{1D8348}{\textcolor[HTML]{FFFFFF}{\strut 1d8348}}}
 \end{itemize}
 #+end_export
 :end:
@@ -12006,34 +11608,34 @@ Logos are by [[https://simpleicons.org/][simpleicons.org]], which has thousands;
 #+begin_export latex
 \textbf{Emacs and kin}
 \begin{itemize}
-\item gnu-emacs
-\item org
-\item gnu
-\item vim
-\item neovim
-\item spacemacs
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} gnu-emacs
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} org
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} gnu
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} vim
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} neovim
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} spacemacs
 \end{itemize}
 
 \textbf{Programming}
 \begin{itemize}
-\item git
-\item github
-\item gnu-bash
-\item \LaTeX{}
-\item haskell
-\item OCaml
-\item clojure
-\item scala
-\item kotlin
-\item ruby
-\item rust
-\item python
-\item javascript
-\item typescript
-\item purescript
-\item c
-\item lua
-\item perl
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} git
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} github
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} gnu-bash
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} \LaTeX{}
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} haskell
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} OCaml
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} clojure
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} scala
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} kotlin
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} ruby
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} rust
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} python
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} javascript
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} typescript
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} purescript
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} c
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} lua
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} perl
 \end{itemize}
 #+end_export
 :end:
@@ -12100,29 +11702,29 @@ Logos are by [[https://simpleicons.org/][simpleicons.org]], which has thousands;
 #+begin_export latex
 \textbf{Talking}
 \begin{itemize}
-\item discord
-\item discourse
-\item gitter
-\item reddit
-\item stack-overflow
-\item stack-exchange
-\item whatsapp
-\item youtube
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} discord
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} discourse
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} gitter
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} reddit
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} stack-overflow
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} stack-exchange
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} whatsapp
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} youtube
 \end{itemize}
 
 \textbf{Everything else}
 \begin{itemize}
-\item wikipedia
-\item read-the-docs
-\item buy-me-a-coffee
-\item paypal
-\item dropbox
-\item google-scholar
-\item rss
-\item svg
-\item gimp
-\item Elixir
-\item lighthouse
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} wikipedia
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} read-the-docs
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} buy-me-a-coffee
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} paypal
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} dropbox
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} google-scholar
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} rss
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} svg
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} gimp
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} Elixir
+\item {\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut }}} lighthouse
 \end{itemize}
 #+end_export
 :end:
@@ -12153,7 +11755,7 @@ github-issues:alhassy/org-special-block-extras
 </p>
 #+end_export
 #+begin_export latex
-
+\href{https://github.com/alhassy/org-special-block-extras/issues}{{\setlength{\fboxsep}{2pt}\sffamily\footnotesize \colorbox[HTML]{555555}{\textcolor[HTML]{FFFFFF}{\strut github issues}}\colorbox[HTML]{9F9F9F}{\textcolor[HTML]{FFFFFF}{\strut alhassy/org-special-block-extras}}}}
 #+end_export
 :end:
 
@@ -12162,7 +11764,9 @@ github-issues:alhassy/org-special-block-extras
 :CUSTOM_ID: in-a-pdf
 :END:
 
-There, badges are left out: LaTeX can't show such pictures as they are. All but MELPA's, that is, which becomes a plain link.
+There, LaTeX draws our badges itself, with no need of the internet: the same words, on the same colors, linking to the same
+page. Logos are pictures, so those are left out. Likewise, a badge that counts has its count drawn afresh on each visit, which
+paper can't do; so it names, and links to, what is counted instead.
 
 * Tooltips for Glossaries, Dictionaries, and Documentation :draft:
   :PROPERTIES:

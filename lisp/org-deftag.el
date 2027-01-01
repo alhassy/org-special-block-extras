@@ -33,6 +33,7 @@
 (require 'cl-lib)
 (require 'dash)
 (require 'org)
+(require 'org-context)
 (require 'org-deflink)
 
 (defun org--deftag-parse-args (args)
@@ -60,17 +61,20 @@ group 2 its items; e.g., for :fold_pink_big:, group 2 is \"_pink_big\".  Org tag
 whereas block names often do ---e.g., org--showcase-- so we match the line ourselves."
   (format "\\(:%s\\(_[^: \t]*\\)?\\):\\(?:[^ \t\n]*:\\)?[ \t]*$" (regexp-quote (format "%s" name)))))
 
+(defconst org--tag-context-keys '(:backend :heading :tag-args :properties :drawer)
+  "What a tag's body may ask for, after &context in its arglist; see `org-deftag'.")
+
 (defmacro org-deftag (name args docstring &rest body)
   "Re-render each Org section tagged :NAME: by running BODY at export time.
 
 A tag is to a section what a special block is to a region: a function on it.
 For example, the following renders a section as a <details> element.
 
-   (org-deftag fold (&optional (color \"pink\"))
+   (org-deftag fold (&optional (color \"pink\") &context heading)
      \"HTML export a section as a <details> block, tinted COLOR.\"
      (insert \"\\n#+html:\"
              (format \"<details style=\\\"background-color: %s\\\">\" color)
-             \"<summary>\" (string-trim-left o-heading \"\\\\*+ \")
+             \"<summary>\" (string-trim-left heading \"\\\\*+ \")
              \"</summary>\")
      (org-next-visible-heading 1)
      (insert \"#+html: </details>\"))
@@ -92,25 +96,35 @@ from the tag falls back to the section's property of the same name ---e.g.,
 by properties, then defaults.  See `org--deftag-parse-args'.
 
 BODY runs with point at the start of the heading's line, which has been
-erased along with any property drawer beneath it; BODY may anaphorically mention
-- O-BACKEND:    the export backend, such as `html' or `latex', or the one it derives from;
-- O-HEADING:    the heading's text, sans the :NAME…: tag;
-- O-TAG-ARGS:   the tag's underscore-separated items after NAME, e.g. (\"pink\");
-- O-PROPERTIES: the section's properties as a plist, e.g. (:color \"pink\"); and
-- O-DRAWER:     the erased property drawer, as text, or nil; reinsert it with
-                O-HEADING to keep the section's properties, such as CUSTOM_ID.
+erased along with any property drawer beneath it.  It sees ARGS' arguments, and
+whatever else it asks for after &context in ARGS, as an `org-defblock' does:
+
+   (org-deftag wip (&context heading drawer)
+     \"Say, beneath the heading, that its section is unfinished.\"
+     (insert heading \"\\n\" (or drawer \"\") \"/To be continued!/\\n\"))
+
+On offer, as `org--tag-context-keys' lists them:
+- backend:    the export backend, such as `html' or `latex', or the one it derives from;
+- heading:    the heading's text, stars included, sans the :NAME…: tag;
+- tag-args:   the tag's underscore-separated items after NAME, e.g. (\"pink\");
+- properties: the section's properties as a plist, e.g. (:color \"pink\"); and
+- drawer:     the erased property drawer, as text, or nil; reinsert it with
+              the heading to keep the section's properties, such as CUSTOM_ID.
 
 The result is the function `org--NAME-tag', added to
 `org-export-before-parsing-functions' at depth -50, so that tags run before
 special blocks are rewritten; a tag may thereby produce special blocks."
   (declare (indent defun) (doc-string 3))
-  (let ((func-name (intern (format "org--%s-tag" name)))
-        (tag-re (org--deftag-regexp name)))
+  (let* ((func-name (intern (format "org--%s-tag" name)))
+         (tag-re (org--deftag-regexp name))
+         (arguments (org--deftag-parse-args (--take-while (not (eq it '&context)) args)))
+         (legacy (org--context-legacy org--tag-context-keys (cons args body))))
     `(progn
-       (defun ,func-name (o-backend)
+       ,@(org--context-legacy-warning 'org-deftag name legacy)
+       (defun ,func-name (org--backend)
          ,docstring
          ;; A backend deriving from html or latex, such as a blog's, is html or latex to the body, as to a link's.
-         (let ((o-backend (org--base-backend o-backend)) (case-fold-search t))
+         (let ((org--backend (org--base-backend org--backend)) (case-fold-search t))
            ;; We visit only the heading lines that carry this tag, rather than walk every heading as
            ;; `org-map-entries' would; each section's rewrite leaves point at the next heading, whence we search on.
            (save-excursion
@@ -120,40 +134,46 @@ special blocks are rewritten; a tag may thereby produce special blocks."
              (goto-char (point-min))
              (while (re-search-forward ,(concat "^\\*+ .*" tag-re) nil t)
                (goto-char (line-beginning-position))
-               (let ((here (point)))
-		 (save-match-data
-                   (let ((line (buffer-substring (line-beginning-position) (line-end-position))))
-                     (when (string-match ,tag-re line)
+               ;; Names of our own, which BODY cannot capture; it sees just its arguments, and what its &context asks for.
+               (let ((org--here (point)))
+                 (save-match-data
+                   (let ((org--line (buffer-substring (line-beginning-position) (line-end-position))))
+                     (when (string-match ,tag-re org--line)
                        ;; Read the match before anything else matches ---`split-string' included.
-                       (let* ((items (match-string 2 line))
+                       (let* ((org--items (match-string 2 org--line))
                               ;; The heading's line, sans this tag; a lone ":" left behind means it was the only tag.
-                              (o-heading (replace-regexp-in-string "[ \t]+:[ \t]*$" "" (replace-match "" t t line 1)))
-                              (o-tag-args (cdr (split-string (or items "") "_")))
-                              (o-properties (cl-loop for (key . value) in (org-entry-properties nil 'standard)
-                                                     append (list (intern (concat ":" (downcase key))) value)))
-                              ;; The property drawer goes with the heading: its contents live on in o-properties.
-                              (o-drawer (-when-let (body-start (car (org-get-property-block)))
-						   (save-excursion
-						     (goto-char body-start)
-						     (forward-line -1)
-						     (when (looking-at org-property-drawer-re)
-						       (prog1 (concat (match-string 0) "\n")
-							 (delete-region (match-beginning 0) (min (1+ (match-end 0)) (point-max))))))))
+                              (org--heading (replace-regexp-in-string "[ \t]+:[ \t]*$" "" (replace-match "" t t org--line 1)))
+                              (org--tag-args (cdr (split-string (or org--items "") "_")))
+                              (org--properties (cl-loop for (key . value) in (org-entry-properties nil 'standard)
+                                                        append (list (intern (concat ":" (downcase key))) value)))
+                              ;; The property drawer goes with the heading: its contents live on in the properties.
+                              (org--drawer (-when-let (body-start (car (org-get-property-block)))
+                                             (save-excursion
+                                               (goto-char body-start)
+                                               (forward-line -1)
+                                               (when (looking-at org-property-drawer-re)
+                                                 (prog1 (concat (match-string 0) "\n")
+                                                   (delete-region (match-beginning 0) (min (1+ (match-end 0)) (point-max))))))))
                               ;; Wherever BODY leaves point, the next heading must still begin a line.
-                              (next-heading (save-excursion (outline-next-heading) (copy-marker (point) t)))
-                              ,@(cl-loop with position = -1
-					 for (arg default positional?) in (org--deftag-parse-args args)
-					 collect `(,arg (or ,@(when positional? `((nth ,(cl-incf position) o-tag-args)))
-                                                            (plist-get o-properties ,(intern (format ":%s" (downcase (symbol-name arg)))))
-                                                            ,default))))
-			 (ignore o-backend o-heading o-properties o-drawer)
-			 (delete-region (line-beginning-position) (line-end-position))
-			 ,@body
-			 (goto-char next-heading)
-			 (unless (bolp) (insert "\n"))
-			 (set-marker next-heading nil)))))
-		 ;; A rewrite leaves point at the next heading; else, we step past this line ourselves.
-		 (when (= (point) here) (forward-line 1)))))))
+                              (org--next-heading (save-excursion (outline-next-heading) (copy-marker (point) t))))
+                         (ignore org--backend org--heading org--tag-args org--properties org--drawer)
+                         (delete-region (line-beginning-position) (line-end-position))
+                         (let* (,@(org--context-lets (format "org-deftag %s" name)
+                                                     (append (org--arglist-section args '&context) legacy)
+                                                     '((:backend . org--backend) (:heading . org--heading) (:tag-args . org--tag-args)
+                                                       (:properties . org--properties) (:drawer . org--drawer))
+                                                     (mapcar #'car arguments))
+                                ,@(cl-loop with position = -1
+                                           for (arg default positional?) in arguments
+                                           collect `(,arg (or ,@(when positional? `((nth ,(cl-incf position) org--tag-args)))
+                                                              (plist-get org--properties ,(intern (format ":%s" (downcase (symbol-name arg)))))
+                                                              ,default))))
+                           ,@body)
+                         (goto-char org--next-heading)
+                         (unless (bolp) (insert "\n"))
+                         (set-marker org--next-heading nil)))))
+                 ;; A rewrite leaves point at the next heading; else, we step past this line ourselves.
+                 (when (= (point) org--here) (forward-line 1)))))))
        (add-hook 'org-export-before-parsing-functions #',func-name -50)
        #',func-name)))
 

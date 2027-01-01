@@ -5,9 +5,9 @@
 
 ;; A tag that shows exactly what it was given: [heading | color | size | backend].
 ;; We unhook it at once, so it never rewrites the exports of other tests; the relation calls it directly.
-(org-deftag test-shout (&optional color size)
+(org-deftag test-shout (&optional color size &context heading backend)
   "Replace the heading with what the tag received."
-  (insert (format "[%s | %s | %s | %s]" o-heading color size o-backend)))
+  (insert (format "[%s | %s | %s | %s]" heading color size backend)))
 (remove-hook 'org-export-before-parsing-functions #'org--test-shout-tag)
 
 (snap-define-relation org-deftag (input output)
@@ -110,12 +110,12 @@
 [*** Three | nil | nil | html]
 ")
 
-;;; The body's anaphors, and the export hook
+;;; What the body asks for by &context, and the export hook
 
-(deftest "org-deftag exposes every property as o-properties, keyed by downcased keywords"
-  (org-deftag test-props ()
+(deftest "org-deftag offers every property as properties, keyed by downcased keywords"
+  (org-deftag test-props (&context properties)
     "Replace the heading with its properties."
-    (insert (format "%S" o-properties)))
+    (insert (format "%S" properties)))
   (unwind-protect
       (with-org-test-buffer (:text "
 * Heading :test-props:
@@ -129,10 +129,10 @@
         (should (equal "x" (plist-get (car (read-from-string (buffer-string))) :custom_id))))
     (remove-hook 'org-export-before-parsing-functions #'org--test-props-tag)))
 
-(deftest "org-deftag runs during export, receiving the export backend as o-backend"
-  (org-deftag test-backend ()
+(deftest "org-deftag runs during export, asking for the export backend"
+  (org-deftag test-backend (&context backend)
     "Replace the heading with the backend's name."
-    (insert (format "Exported to %s." o-backend)))
+    (insert (format "Exported to %s." backend)))
   (unwind-protect
       (progn
         (should (s-contains-p "Exported to latex." (org-export-string "* Heading :test-backend:" 'latex)))
@@ -207,17 +207,33 @@
   :call (org-test--run-tag #'org--test-special-tag "* Heading :test-special:")
   :returns "[nil | nil]")
 
-(deftest "org-deftag gives a backend deriving from html, or latex, as o-backend html, or latex, as org-deflink does"
+(deftest "org-deftag gives a backend deriving from html, or latex, as html, or latex, as org-deflink does"
   (org-export-define-derived-backend 'osbe-derived-html 'html)
   (org-export-define-derived-backend 'osbe-derived-latex 'latex)
-  (org-deftag test-backend ()
+  (org-deftag test-backend (&context backend)
     "Replace the heading with the backend's name."
-    (insert (format "Exported to %s." o-backend)))
+    (insert (format "Exported to %s." backend)))
   (unwind-protect
       (progn
         (should (s-contains-p "Exported to html." (org-export-string "* Heading :test-backend:" 'osbe-derived-html)))
         (should (s-contains-p "Exported to latex." (org-export-string "* Heading :test-backend:" 'osbe-derived-latex))))
     (remove-hook 'org-export-before-parsing-functions #'org--test-backend-tag)))
+
+;;; What the body sees
+
+(deftest "a tag's &context item not on offer, or one named as an argument too, is refused as the tag expands"
+  (should (string-match-p "‘org-deftag typo’ asks for :headnig"
+                          (cadr (should-error (macroexpand-all '(org-deftag typo (&context headnig) "Doc." headnig))))))
+  (should (string-match-p "heading is both an argument and in &context"
+                          (cadr (should-error (macroexpand-all '(org-deftag twice (&optional heading &context heading) "Doc." heading)))))))
+
+(deftest "a tag's &context item may go by another name, an argument's default may use it, and nothing else of ours is seen"
+  (let ((org-export-before-parsing-functions nil) (line "mine"))
+    (eval `(let ((line ,line) (items "mine, too"))
+             (org-deftag test-hygiene (&optional (title (string-trim-left text "[* ]+")) &context ((:heading text)))
+               "Show what we see." (insert (format "%s | %s | %s" title line items))))
+          t)
+    (should (equal "Hi | mine | mine, too" (org-test--run-tag #'org--test-hygiene-tag "* Hi :test-hygiene:")))))
 
 (provide 'org-deftag-tests)
 ;;; org-deftag-tests.el ends here

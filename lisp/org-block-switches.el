@@ -35,6 +35,7 @@
 (require 'org-element)
 (require 'ob-core)
 (require 'ob-tangle)
+(require 'org-context)
 (require 'org-deflink)
 (require 'org-block-header-args)
 (require 'org-special-block-parse)
@@ -61,21 +62,6 @@ any other #+begin_𝒳 block, too; see `org--rewrite-any-block-switches'.
   #+begin_box Lemma :permalink t :backend html                ;; A 🔗 to #Lemma; only in HTML
   #+begin_src haskell :boxed \"Hello world\" :centered t        ;; A box, centered horizontally
   #+begin_src C :filename main.c :highlight \"2-3\" :tab t       ;; See `org-display-switches'")
-
-(eval-and-compile ;; `org-defswitch' and `org-defblock' call this as they expand.
-(defun org--injected-vars (who spec offered)
-  "(WHO, SPEC, OFFERED) ↦ the variables SPEC, a `cl-defun' &key list, binds; an error, naming WHO, for a key not
-OFFERED.
-  (backend ((:contents text))), (:backend :contents)  ↦  (backend text)
-Hence a misspelt key, such as contnets, is refused as the definition expands, rather than silently bound to nil."
-  (--map (pcase-let ((`(,key ,var) (pcase it
-                                     ((pred symbolp) (list (intern (format ":%s" it)) it))
-                                     (`((,key ,var) . ,_) (list key var))
-                                     (`(,var . ,_) (list (intern (format ":%s" var)) var)))))
-           (unless (memq key offered)
-             (error "‘%s’ asks for %s, which is not on offer; only %s are" who key offered))
-           var)
-         spec)))
 
 (defmacro org-defswitch (key arglist docstring &rest body)
   "Make KEY a switch that every block understands: a block with KEY VALUE renders as BODY, a string, says.

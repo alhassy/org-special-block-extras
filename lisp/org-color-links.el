@@ -200,7 +200,7 @@ A paragraph we should not miss.
     mistyrose beige lightyellow lightcyan white)
   "The pale CSS color names that a palette: link offers as page backgrounds.")
 
-(org-deflink palette (_label &optional (description "🎨") backend)
+(org-deflink palette (_label &optional (description "🎨") &context backend)
   "A button, labelled DESCRIPTION, that unfolds a palette of `org-palette-colors'; clicking one makes it the page's background.
 Only for HTML; elsewhere, nothing.
 

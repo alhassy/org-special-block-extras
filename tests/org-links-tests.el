@@ -2,6 +2,8 @@
 
 (unless (fboundp 'define-org-call-test)
   (load-file (expand-file-name "~/org-special-block-extras/tests/org-test-utils.el")))
+(unless (featurep 'org-pdf-export-tests)
+  (load-file (expand-file-name "~/org-special-block-extras/tests/org-pdf-export-tests.el")))
 
 (define-org-call-test "melpa link produces an <a> pointing to melpa.org."
   :call (org--melpa-link "some-pkg" nil 'html)
@@ -80,9 +82,38 @@ See the subroutine ‘basic-save-buffer’ for more information.
   :call (org--melpa-downloads-link "some-pkg" nil 'html)
   :returns "<a href=\"https://melpa.org/#/some-pkg\"><img alt=\"MELPA downloads\" src=\"https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fmelpa.org%2Fdownload_counts.json&amp;query=%24%5B%22some-pkg%22%5D&amp;label=MELPA%20downloads&amp;style=social&amp;logo=gnuemacs\"></a>")
 
-(define-org-call-test "badge link returns empty string for LaTeX."
-  :call (org--badge-link "key|value|blue" nil 'latex)
-  :returns "")
+(defun org-test--badge-latex-boxes (latex)
+  "Returns the (BACKGROUND INK TEXT) of each box of a badge's LATEX."
+  (mapcar #'cdr (s-match-strings-all "\\\\colorbox\\[HTML\\]{\\(.\\{6\\}\\)}{\\\\textcolor\\[HTML\\]{\\(.\\{6\\}\\)}{\\\\strut \\(.*?\\)}}" latex)))
+
+(deftest "in LaTeX, a badge is drawn: its key on grey, beside its value on its color, all a link; as in HTML, however given" [badge]
+  (pcase-dolist (`(,label ,description . ,boxes)
+                 '(("key|value|blue" nil ("555555" "FFFFFF" "key") ("007EC6" "FFFFFF" "value"))
+                   ("key :color blue" "value" ("555555" "FFFFFF" "key") ("007EC6" "FFFFFF" "value"))
+                   ("key|value" "other" ("555555" "FFFFFF" "key") ("97CA00" "FFFFFF" "value"))
+                   ;; A key, or value, may be missing; a bright color has dark ink; and LaTeX's own characters are escaped.
+                   ("|value|#ff0" nil ("FFFF00" "333333" "value"))
+                   ("key" nil ("555555" "FFFFFF" "key") ("97CA00" "FFFFFF" ""))
+                   ("a_b__c|100%|navy" nil ("555555" "FFFFFF" "a b\\_c") ("000080" "FFFFFF" "100\\%"))
+                   ("key|value|no such color" nil ("555555" "FFFFFF" "key") ("9F9F9F" "FFFFFF" "value"))))
+    (should (equal (org-test--badge-latex-boxes (org--badge-link label description 'latex)) boxes)))
+  ;; A description is exported already, so its markup stays.
+  (should (s-contains? "\\strut \\textbf{R} \\& D}" (org--badge-link "key" "\\textbf{R} \\& D" 'latex)))
+  (should (s-prefix? "\\href{https://x.org/?a=1\\&b=\\%20\\#c}{" (org--badge-link "key|value|red|https://x.org/?a=1&b=%20#c" nil 'latex)))
+  ;; A count is live, so paper names what is counted.
+  (let ((stars (org--github-stars-link "me/it" nil 'latex)))
+    (should (s-prefix? "\\href{https://github.com/me/it}{" stars))
+    (should (equal (mapcar #'caddr (org-test--badge-latex-boxes stars)) '("github stars" "me/it"))))
+  (should (equal (mapcar #'caddr (org-test--badge-latex-boxes (org--melpa-link "some-pkg" nil 'latex))) '("some-pkg" "Melpa"))))
+
+(deftest "a PDF of badges, amid prose, a heading, and a table, compiles without loading xcolor ourselves" [badge pdf]
+  (skip-unless (and (executable-find "latexmk") (executable-find "lualatex")))
+  (should-not (org-pdf-test--compile-org "badges" #'org-latex-export-to-latex "
+#+latex_compiler: lualatex
+* A heading badge:key|value|blue
+Amid prose, [[badge:key :color #ff0 :url https://x.org/?a=1&b=%20#c][*R* & D]], and tweet:https://alhassy.com.
+| melpa:some-pkg | github-stars:me/it |
+")))
 
 (deftest "doc link wraps the label in an <abbr> tooltip for HTML."
   (let ((org--docs nil)

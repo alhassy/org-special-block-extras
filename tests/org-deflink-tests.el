@@ -64,14 +64,14 @@
     (funcall (lookup-key map (kbd "x")))
     (should (equal org-deflink-test--keymap-actions '(x)))))
 
-;;; Arglist style: naming the label, description, and backend
+;;; Arglists: the label and description by position, all else by &context
 
 (org-deflink test-arg-shout (label &optional description)
   "Shout the description, else the label."
   :export (upcase (or description label)))
 
-(org-deflink test-arg-whisper (label &optional (description "psst") backend)
-  "Whisper the label, with a default description, naming the backend."
+(org-deflink test-arg-whisper (label &optional (description "psst") &context backend)
+  "Whisper the label, with a default description, asking for the backend."
   :export (format "%s/%s/%s" (downcase label) description backend))
 
 (org-deflink test-arg-face (label)
@@ -87,13 +87,38 @@
   :call (org--test-arg-shout-link "hi" "yo" 'html)
   :returns "YO")
 
-(define-org-call-test "org-deflink falls back to an arglist default, and binds the third name to the backend"
+(define-org-call-test "org-deflink falls back to an arglist default, and gives the backend by &context"
   :call (org--test-arg-whisper-link "HI" nil 'latex)
   :returns "hi/psst/latex")
 
 (deftest "org-deflink arglist names reach the :face display form"
   (should (equal '(:foreground "green")
                  (funcall (plist-get (cdr (assoc "test-arg-face" org-link-parameters)) :face) "green"))))
+
+(deftest "a link's &context item not on offer, or one named as an argument too, is refused as the link expands"
+  (should (string-match-p "‘org-deflink typo’ asks for :bakcend"
+                          (cadr (should-error (macroexpand-all '(org-deflink typo (label &context bakcend) :export bakcend))))))
+  (should (string-match-p "backend is both an argument and in &context"
+                          (cadr (should-error (macroexpand-all '(org-deflink twice (label &key backend &context backend) :export label)))))))
+
+(deftest "a link may ask for its format when hovered, and for the prefix argument when followed; elsewhere, each is nil"
+  (unwind-protect
+      (let (followed)
+        (eval '(org-deflink test-context (label &context ((:format written)) prefix backend)
+                 "Shows what it is given."
+                 :help-echo (format "%s|%s|%s|%s" label written prefix backend)
+                 :follow (message "%s|%s|%s|%s" label written prefix backend)
+                 :export (format "%s|%s|%s|%s" label written prefix backend)) t)
+        (should (equal (org--test-context-link "a" nil 'html) "a|nil|nil|html"))
+        (cl-letf (((symbol-function 'message) (lambda (&rest it) (setq followed (apply #'format it)))))
+          (funcall (org-link-get-parameter "test-context" :follow) "a" '(4)))
+        (should (equal followed "a|nil|(4)|nil"))
+        (pcase-dolist (`(,link . ,format) '(("test-context:a" . "plain") ("<test-context:a>" . "angle") ("[[test-context:a]]" . "bracket")))
+          (with-org-test-buffer (:text link)
+            (goto-char (point-min)) (search-forward "context")
+            (should (equal (funcall (org-link-get-parameter "test-context" :help-echo) nil nil (point))
+                           (format "a|%s|nil|nil" format))))))
+    (setq org-link-parameters (assoc-delete-all "test-context" org-link-parameters))))
 
 ;;; Within Emacs: tooltips and navigation
 
@@ -133,8 +158,10 @@
 (deftest "org-deflink's &key arguments are read from the label, each falling back to its default"
   (unwind-protect
       (progn
-        (eval '(org-deflink test-keys (label &optional description backend &key (end "!") color)
-                 "Shouts." :face (list :foreground color) :export (format "%s%s%s" (or description label) end (or color ""))) t)
+        (eval '(org-deflink test-keys (label &optional description &key (end "!") color &context backend)
+                 "Shouts." :face (list :foreground color)
+                 :export (format "%s%s%s" (or description label) end (if (eq backend 'html) (or color "") "?"))) t)
+        (should (equal (org--test-keys-link "hi :color red" nil 'latex) "hi!?"))
         (should (equal (org--test-keys-link "hi" nil 'html) "hi!"))
         (should (equal (org--test-keys-link "hi :end ?!" nil 'html) "hi?!"))
         (should (equal (org--test-keys-link "hi there :color #ff0066 :end \"? ?\"" "yo" 'html) "yo? ?#ff0066"))

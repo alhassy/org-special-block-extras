@@ -30,19 +30,19 @@
 ;;;; Links
 ;;;;;; melpa link
 
-(org-deflink melpa (package &optional _description backend)
+(org-deflink melpa (package &context backend)
   "Produce a Melpa badge for PACKAGE, which links to the Melpa page.
 We try to get the package's version from a constant “⟨PACKAGE⟩-version” if it exists.
-In LaTeX, which has no such badges, PACKAGE's name is the link."
+In LaTeX, it is drawn by `org--badge-latex'."
   :face '(:box "purple" :foreground "purple")
   :manual "https://alhassy.com/org-special-block-extras#what-does-it-do"
-  :export (if (equal backend 'latex) (format "\\href{https://melpa.org/\\#/%s}{%s}" package (s-replace "_" "\\_" package))
-            (format (concat "<a href=\"https://melpa.org/#/%s\">"
-                            "<img alt=\"MELPA\" src=\"https://img.shields.io/badge/%s-%s-green?logo=Gnu-Emacs\"></img>"
-                            "</a>")
-                    package
+  :let (version (or (ignore-errors (eval (intern (concat package "-version")))) "Melpa")
+        url     (concat "https://melpa.org/#/" package))
+  :export (if (equal backend 'latex) (org--badge-latex package version "green" url)
+            (format "<a href=\"%s\"><img alt=\"MELPA\" src=\"https://img.shields.io/badge/%s-%s-green?logo=Gnu-Emacs\"></img></a>"
+                    url
                     (s-replace "_" "__" (s-replace "-" "--" package)) ;; shields.io conventions
-                    (or (ignore-errors (eval (intern (concat package "-version")))) "Melpa"))))
+                    version)))
 
 ;;;;;; #+html_export_style: THEME
 
@@ -121,7 +121,7 @@ else that command's documentation, else “”; e.g., for “C-x_C-s”, (\"C-x 
   (let* ((label (s-trim (s-replace "_" " " keys))) (function (ignore-errors (key-binding (kbd label)))))
     (cl-list* label function (or description (ignore-errors (documentation function)) ""))))
 
-(org-deflink kbd (keys &optional description backend)
+(org-deflink kbd (keys &optional description &context backend)
   "Show keysequence KEYS in a nice grey button-like font, along with a tooltip of its documentation, if any.
 
 Such links do not get folded in [[bracket]] style, and are rendered as buttons within Emacs; clicking one
@@ -254,6 +254,43 @@ glossary entry is `org--docs-read-buffer''s; a mention within the paragraph itse
                  ;; The ampersand last, lest &amp;lt; be read twice.
                  (reverse org-html-protect-char-alist)))
 
+(defconst org--badge-colors
+  '(("brightgreen" . "44CC11") ("success" . "44CC11") ("green" . "97CA00") ("yellowgreen" . "A4A61D") ("yellow" . "DFB317")
+    ("orange" . "FE7D37") ("important" . "FE7D37") ("red" . "E05D44") ("critical" . "E05D44")
+    ("blue" . "007EC6") ("informational" . "007EC6") ("grey" . "555555") ("gray" . "555555")
+    ("lightgrey" . "9F9F9F") ("lightgray" . "9F9F9F") ("inactive" . "9F9F9F"))
+  "The hex codes of Shields.io's own color names, which differ from CSS's; e.g., its green is a softer one.")
+
+(defun org--badge-hex (color)
+  "Returns the six hex digits of COLOR, as Shields.io reads it: a name of its own, a hex code, or a CSS name; else its grey.
+  green ⇒ 97CA00      #abc ⇒ AABBCC      ff69b4 ⇒ FF69B4      navy ⇒ 000080"
+  (let* ((color (downcase (string-trim (or (org-string-nw-p color) "green"))))
+         (hex (string-remove-prefix "#" color)))
+    (cond ((cdr (assoc color org--badge-colors)))
+          ((string-match-p "\\`[0-9a-f]\\{6\\}\\'" hex) (upcase hex))
+          ((string-match-p "\\`[0-9a-f]\\{3\\}\\'" hex) (upcase (mapconcat (lambda (digit) (string digit digit)) hex "")))
+          ((-some->> (tty-color-standard-values color) (--map (format "%02X" (/ it 256))) (apply #'concat)))
+          (t "9F9F9F"))))
+
+(defun org--badge-latex-text (text)
+  "Returns TEXT, part of a badge's label, as LaTeX; as Shields.io does, “_” is a space, and “__” an underscore."
+  (org-latex-plain-text (replace-regexp-in-string "__?" (lambda (it) (if (equal it "__") "_" " ")) (or text "") t t) nil))
+
+(defun org--badge-latex (key value &optional color url latex?)
+  "Returns LaTeX that draws the badge “KEY|VALUE”: KEY on grey, if any, beside VALUE on COLOR, all a link to URL, if any.
+VALUE is text, unless LATEX?, as an exported description is.  Paper has no pictures of logos, so there is none of those."
+  (let* ((box (lambda (hex latex)
+                ;; Dark ink on a bright color, by its perceived brightness; else white.
+                (-let* (((r g b) (--map (string-to-number (substring hex it (+ 2 it)) 16) '(0 2 4)))
+                        (ink (if (< 176 (/ (+ (* 299 r) (* 587 g) (* 114 b)) 1000)) "333333" "FFFFFF")))
+                  (format "\\colorbox[HTML]{%s}{\\textcolor[HTML]{%s}{\\strut %s}}" hex ink latex))))
+         (badge (format "{\\setlength{\\fboxsep}{2pt}\\sffamily\\footnotesize %s%s}"
+                        (if (org-string-nw-p key) (funcall box "555555" (org--badge-latex-text key)) "")
+                        (funcall box (org--badge-hex color) (if latex? value (org--badge-latex-text value))))))
+    (cl-pushnew "xcolor" org--latex-head-used :test #'equal)
+    (if (not (org-string-nw-p url)) badge
+      (format "\\href{%s}{%s}" (replace-regexp-in-string "[%#&]" "\\\\\\&" (url-encode-url url)) badge))))
+
 (cl-defmacro org-make-badge
     (name &optional social-shields-name social-url social-shields-url )
   "Make a link NAME whose export is presented as an SVG badge.
@@ -278,18 +315,20 @@ E.g., to create a badge named “go”:
 Then the following exports nicely from an Org file:
 
      go:key|value|blue||gnu-emacs"
-  `(org-deflink ,(intern name) (label &optional ,(if social-shields-name '_description 'description) backend
-                                      ,@(unless social-shields-name '(&key value color url logo)))
+  `(org-deflink ,(intern name) (label ,@(if social-shields-name '(&context backend)
+                                              '(&optional description &key value color url logo &context backend)))
      "Export a Shields.io badge, as in [[badge:KEY :color C :url U :logo L][VALUE]], or tersely badge:key|value|color|url|logo.
 Precise details for each argument are shown in the Emacs tooltip for this badge."
      :display 'full
      :manual "https://alhassy.com/org-special-block-extras#what-does-it-do"
      :let (parts (mapcar #'s-trim (s-split "|" label))
            key (nth 0 parts)
+           ;; The description is the value, as a block's contents are, when there is no other.
+           ,@(unless social-shields-name '(described? (and description (not value) (null (cdr parts)))))
            ,@(if social-shields-name
                  '(value (nth 1 parts) color (nth 2 parts) url (nth 3 parts) logo (nth 4 parts))
-               ;; Each is given by name, else by position; the description is the value, as a block's contents are.
-               '(value (-some->> (or value (nth 1 parts) (and (null (cdr parts)) description)) (org--badge-text))
+               ;; Each is given by name, else by position.
+               '(value (-some->> (or value (nth 1 parts) (and described? description)) (org--badge-text))
                  color (-some->> (or color (nth 2 parts)) (format "%s"))
                  url (-some->> (or url (nth 3 parts)) (format "%s"))
                  logo (-some->> (or logo (nth 4 parts)) (format "%s")))))
@@ -306,8 +345,8 @@ Precise details for each argument are shown in the Emacs tooltip for this badge.
                  Logo   : %s
 
           This results in an SVG badge “[key∣value]”, where the 'key'
-          is colored grey and the ‘value’ is colored ‘color’;
-          for the HTML backend, and otherwise are silently omitted.
+          is colored grey and the ‘value’ is colored ‘color’.
+          LaTeX draws it itself, sans logo.
           The value may also be given as ‘:value V’.
 
           ► ‘key’ and ‘value’ have their underscores interpreted as spaces.
@@ -319,8 +358,8 @@ Precise details for each argument are shown in the Emacs tooltip for this badge.
              ⇒ If ‘url’ is not present, the resulting badge is not a hyperlink;
                 for a local link, place Org's own <<key>> beside it.
              ⇒ ‘color’ may be: ‘brightgreen’ or ‘success’,
-                               ‘red’         or ‘important’,
-                               ‘orange’      or ‘critical’,
+                               ‘red’         or ‘critical’,
+                               ‘orange’      or ‘important’,
                                ‘lightgrey’   or ‘inactive’,
                                ‘blue’        or ‘informational’,
                or ‘green’, ‘yellowgreen’, ‘yellow’, ‘blueviolet’, ‘ff69b4’, etc.
@@ -331,7 +370,12 @@ Precise details for each argument are shown in the Emacs tooltip for this badge.
          See also: https://alhassy.com/badge-links#badges-for-a-project")
              label key (or value "") (or color "green") (or url "") (or logo ""))
      :export
-     (if (equal backend 'latex) ""
+     (if (equal backend 'latex)
+         ,(if social-shields-name
+              ;; Its count is a picture drawn afresh on each visit, so paper names what is counted instead.
+              `(org--badge-latex ,(s-replace "-" " " name) (replace-regexp-in-string "\\`https?://" "" label) "lightgrey"
+                                 (format ,social-url label))
+            '(if described? (org--badge-latex key description color url :latex) (org--badge-latex key value color url)))
        (let ((img ,(if social-shields-name
                        (if social-shields-url
                            `(format ,social-shields-url label)
@@ -614,7 +658,7 @@ entry's name, its description a tooltip.  Any other KEYWORD is KEYWORD-TRANSCODE
                          ;; Ignore duplicates; i.e., entries with the same name/title.
                          (cl-remove-duplicates org--docs-actually-used :key #'cl-second :test #'cl-equalp))))))
 
-(org-deflink doc (label &optional description backend)
+(org-deflink doc (label &optional description &context backend)
   "Export LABEL as itself, or as the provided DESCRIPTION,
  along with a tooltip that shows the user's
  documentation-glossary for LABEL and using that entry's name
