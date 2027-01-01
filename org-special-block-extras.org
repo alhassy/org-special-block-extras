@@ -2538,9 +2538,16 @@ For posterity, here is where it began: /Powering-up Special Blocks/, whose [[htt
 :DESCRIPTION: A gallery of every block and link type: what we write, beside what we get.
 :END:
 
-Each feature below is shown alone: what we write, beside what we get.
+Each feature below is shown alone: what we write, beside what we get. Kindred ones are together.
 
-** Boxes :showcase:
+** Boxes, folds, callouts, and quotations
+:PROPERTIES:
+:CUSTOM_ID: boxes-folds-callouts-and-quotations
+:END:
+
+Text that stands apart from the rest.
+
+*** Boxes :showcase:
 :PROPERTIES:
 :CUSTOM_ID: boxed-text
 :END:
@@ -2564,7 +2571,7 @@ Draw attention to what matters.
 #+end_export
 :end:
 
-** Folds :showcase:
+*** Folds :showcase:
 :PROPERTIES:
 :CUSTOM_ID: folded-details
 :END:
@@ -2593,60 +2600,7 @@ The answer is 42.
 #+end_export
 :end:
 
-** Colors :showcase:
-:PROPERTIES:
-:CUSTOM_ID: colours-links
-:END:
-Roses are red:red, and
-violet:{violets are blue}.
-
-#+begin_teal
-A whole paragraph, in teal.
-#+end_teal
-
-#+RESULTS[81fd83618f]:
-:results:
-#+begin_export html
-<p>
-Roses are <span style="color:red;">red</span>, and
-<span style="color:violet;">violets are blue</span>.
-</p>
-
-<span style="color:teal;">
-<p>
-A whole paragraph, in teal.
-</p>
-</span>
-#+end_export
-#+begin_export latex
-Roses are \begingroup\color{red}red\endgroup\,, and
-\begingroup\color{violet}violets are blue\endgroup\,.
-
-\begingroup\color{teal}
-A whole paragraph, in teal.
-\endgroup\,
-#+end_export
-:end:
-
-** Highlights :showcase:
-:PROPERTIES:
-:CUSTOM_ID: highlights
-:END:
-Skimmers see [[highlight:][the one sentence that matters]].
-
-#+RESULTS[f8e892e813]:
-:results:
-#+begin_export html
-<p>
-Skimmers see <span style="background-color:yellow;">the one sentence that matters</span>.
-</p>
-#+end_export
-#+begin_export latex
-Skimmers see \colorlet{osbe-highlight}{yellow}\colorbox{osbe-highlight}{the one sentence that matters}.
-#+end_export
-:end:
-
-** Callouts :showcase:
+*** Callouts :showcase:
 :PROPERTIES:
 :CUSTOM_ID: callouts
 :END:
@@ -2673,7 +2627,50 @@ It is wide.
 #+end_export
 :end:
 
-** Columns :showcase:
+*** Quotations
+:PROPERTIES:
+:CUSTOM_ID: quote-citations
+:END:
+
+#+begin_org :ignore t :showcase t
+#+begin_quote :boxed Dijkstra
+Simplicity is prerequisite
+for reliability.
+#+end_quote
+#+end_org
+
+#+RESULTS[cedc163cfa]:
+:results:
+#+begin_export html
+<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Dijkstra</h3> 
+<blockquote>
+<p>
+Simplicity is prerequisite
+for reliability.
+</p>
+</blockquote>
+</div>
+#+end_export
+#+begin_export latex
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Dijkstra},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+\begin{quote}
+Simplicity is prerequisite
+for reliability.
+\end{quote}
+\end{tcolorbox}
+#+end_export
+:end:
+
+A =#+begin_quote KEY= cites its source; see [[#quotations-in-full][Quotations, cited]].
+
+** Columns, tabs, and tiles
+:PROPERTIES:
+:CUSTOM_ID: columns-tabs-and-tiles
+:END:
+
+Several things in the space of one.
+
+*** Columns :showcase:
 :PROPERTIES:
 :CUSTOM_ID: parallel
 :END:
@@ -2722,519 +2719,7 @@ Types are propositions.
 #+end_export
 :end:
 
-** Keystrokes :showcase:
-:PROPERTIES:
-:CUSTOM_ID: nice-keystroke-renditions
-:END:
-Press kbd:C-h_t for Emacs' tutorial.
-
-#+RESULTS[55f9d13218]:
-:results:
-#+begin_export html
-<p>
-Press <abbr class="tooltip" tabindex="0" style="border: none; text-decoration: none;"><kbd style="border-color: red">C-h t</kbd><template><pre>C-h t ∷ help-with-tutorial
-Select the Emacs learn-by-doing tutorial.
-If there is a tutorial version written in the language
-of the selected language environment, that version is used.
-If there’s no tutorial in that language, ‘TUTORIAL’ is selected.
-With ARG, you are asked to choose which language.
-If DONT-ASK-FOR-REVERT is non-nil the buffer is reverted without
-any question when restarting the tutorial.
-
-If any of the standard Emacs key bindings that are used in the
-tutorial have been changed then an explanatory note about this is
-shown in the beginning of the tutorial buffer.
-
-When the tutorial buffer is killed the content and the point
-position in the buffer is saved so that the tutorial may be
-resumed later.
-
-(fn &amp;optional ARG DONT-ASK-FOR-REVERT)</pre></template></abbr> for Emacs' tutorial.
-</p>
-#+end_export
-#+begin_export latex
-Press \texttt{C-h t} for Emacs' tutorial.
-#+end_export
-:end:
-
-** Tooltips :showcase:
-:PROPERTIES:
-:CUSTOM_ID: tooltip
-:END:
-Hover over
-[[tooltip:Yusuf][Joseph, son of Jacob]].
-
-#+RESULTS[c1cb1bf3d7]:
-:results:
-#+begin_export html
-<p>
-Hover over
-<abbr class="tooltip" tabindex="0">Yusuf<template><p>
-Joseph, son of Jacob</p></template></abbr>.
-</p>
-#+end_export
-#+begin_export latex
-Hover over
-Yusuf\refstepcounter{footnote}${}^{\textnormal{{\thefootnote}}}$\newsavebox{\OrgSpecialBlockExtrasMarginBox}\begin{lrbox}{\OrgSpecialBlockExtrasMarginBox}\begin{minipage}{\marginparwidth}
-\raggedright\footnotesize\ifdefined\setminted\setminted{fontsize=\footnotesize, breaklines}\fi\color{gray!80}
-{\color{black}${}^{\textnormal{{\thefootnote}}}$}
-\normalfont
-Joseph, son of Jacob
-\end{minipage}\end{lrbox}\marginpar{\usebox{\OrgSpecialBlockExtrasMarginBox}}\global\let\OrgSpecialBlockExtrasMarginBox\relax{}.
-#+end_export
-:end:
-
-** Footnotes are tooltips :showcase:
-:PROPERTIES:
-:CUSTOM_ID: footnotes-are-tooltips
-:END:
-The Quran was revealed over
-23 years[fn::From 610 to 632 CE.].
-
-#+RESULTS[9b7710213f]:
-:results:
-#+begin_export html
-<p>
-The Quran was revealed over
-23 years<sup><abbr class="tooltip" tabindex="0" id="fnr.1">1<template>From 610 to 632 CE.</template></abbr></sup>.
-</p>
-<div id="footnotes">
-<h2 class="footnotes">Footnotes: </h2>
-<div id="text-footnotes">
-
-<div class="footdef"><sup><a id="fn.1" class="footnum" href="#fnr.1" role="doc-backlink">1</a></sup> <div class="footpara" role="doc-footnote"><p class="footpara">From 610 to 632 CE.</p></div></div>
-
-
-</div>
-</div>
-#+end_export
-#+begin_export latex
-The Quran was revealed over
-23 years\refstepcounter{footnote}${}^{\textnormal{{\thefootnote}}}$\newsavebox{\OrgSpecialBlockExtrasMarginBox}\begin{lrbox}{\OrgSpecialBlockExtrasMarginBox}\begin{minipage}{\marginparwidth}
-\raggedright\footnotesize\ifdefined\setminted\setminted{fontsize=\footnotesize, breaklines}\fi\color{gray!80}
-{\color{black}${}^{\textnormal{{\thefootnote}}}$}
-\normalfont
-From 610 to 632 CE.
-\end{minipage}\end{lrbox}\marginpar{\usebox{\OrgSpecialBlockExtrasMarginBox}}\global\let\OrgSpecialBlockExtrasMarginBox\relax{}.
-#+end_export
-:end:
-
-** Glossary terms :showcase:
-:PROPERTIES:
-:CUSTOM_ID: glossaries
-:END:
-#+begin_documentation Monoid
-A set with an associative operation
-that has a unit.
-#+end_documentation
-
-Lists are a doc:Monoid.
-
-#+RESULTS[916f264fb2]:
-:results:
-#+begin_export html
-<p>
-Lists are a <abbr class="tooltip" tabindex="0">Monoid<template><p>
-A set with an associative operation
-that has a unit.</p></template></abbr>.
-</p>
-#+end_export
-#+begin_export latex
-Lists are a \hyperref[o-glossary-Monoid]{Monoid}\label{o-glossary-declaration-site-Monoid}.
-#+end_export
-:end:
-
-** Lisp documentation :showcase:
-:PROPERTIES:
-:CUSTOM_ID: lisp-documentation
-:END:
-We like doc:thread-last.
-
-#+RESULTS[de12467415]:
-:results:
-#+begin_export html
-<p>
-We like <abbr class="tooltip" tabindex="0">thread-last<template><pre>Thread FORMS elements as the last argument of their successor.
-Example:
-    (thread-last
-      5
-      (+ 20)
-      (/ 25)
-      -
-      (+ 40))
-Is equivalent to:
-    (+ 40 (- (/ 25 (+ 20 5))))
-Note how the single ‘-’ got converted into a list before
-threading.
-
-(fn &amp;rest FORMS)</pre></template></abbr>.
-</p>
-#+end_export
-#+begin_export latex
-We like \hyperref[o-glossary-thread-last]{thread-last}\label{o-glossary-declaration-site-thread-last}.
-#+end_export
-:end:
-
-** Quotations
-:PROPERTIES:
-:CUSTOM_ID: quote-citations
-:END:
-
-#+begin_org :ignore t :showcase t
-#+begin_quote :boxed Dijkstra
-Simplicity is prerequisite
-for reliability.
-#+end_quote
-#+end_org
-
-#+RESULTS[cedc163cfa]:
-:results:
-#+begin_export html
-<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Dijkstra</h3> 
-<blockquote>
-<p>
-Simplicity is prerequisite
-for reliability.
-</p>
-</blockquote>
-</div>
-#+end_export
-#+begin_export latex
-\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Dijkstra},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
-\begin{quote}
-Simplicity is prerequisite
-for reliability.
-\end{quote}
-\end{tcolorbox}
-#+end_export
-:end:
-
-A =#+begin_quote KEY= cites its source; see [[#quotations-in-full][Quotations, cited]].
-
-** Maths
-:PROPERTIES:
-:CUSTOM_ID: math
-:END:
-
-#+begin_org :ignore t :showcase t
-#+begin_math
-teal:{∑_{i=1}^{n}} red:i = \frac{n · (n + 1)}{2}
-#+end_math
-#+end_org
-
-#+RESULTS[c99f23e0de]:
-:results:
-#+begin_export html
-\[
-{\color{teal}{∑_{i=1}^{n}}} {\color{red}i} = \frac{n · (n + 1)}{2}
-\]
-#+end_export
-#+begin_export latex
-\[
-{\color{teal}{∑_{i=1}^{n}}} {\color{red}i} = \frac{n · (n + 1)}{2}
-\]
-#+end_export
-:end:
-
-There are lots of options; see [[#org-special-block-extras-maths][Maths, in full]] for details.
-
-** Cases, from a list :showcase:
-:PROPERTIES:
-:CUSTOM_ID: maths-cases
-:END:
-#+begin_math
-n! =
-- 1 :: n = 0
-- n · (n-1)! :: otherwise
-#+end_math
-
-#+RESULTS[584ccbd7e5]:
-:results:
-#+begin_export html
-\[
-n! =
-\begin{cases} 1 &amp; n = 0 \\ n · (n-1)! &amp; \text{otherwise} \end{cases}
-\]
-#+end_export
-#+begin_export latex
-\[
-n! =
-\begin{cases} 1 & n = 0 \\ n · (n-1)! & \text{otherwise} \end{cases}
-\]
-#+end_export
-:end:
-
-** Matrices, from a table :showcase:
-:PROPERTIES:
-:CUSTOM_ID: maths-matrices
-:END:
-#+begin_math
-| \cos θ | -\sin θ |
-| \sin θ | \cos θ  |
-#+end_math
-
-#+RESULTS[342e0e4d95]:
-:results:
-#+begin_export html
-\[
-\begin{pmatrix} \cos θ &amp; -\sin θ \\ \sin θ &amp; \cos θ \end{pmatrix}
-\]
-#+end_export
-#+begin_export latex
-\[
-\begin{pmatrix} \cos θ & -\sin θ \\ \sin θ & \cos θ \end{pmatrix}
-\]
-#+end_export
-:end:
-
-** Aligned equations, and citing them :showcase:
-:PROPERTIES:
-:CUSTOM_ID: aligned-equations
-:END:
-#+begin_math
-(a + b)² &= a² + 2·a·b + b²  blue:<<Square>>
-(a + b) · (a - b) &= a² - b²  orange:<<Difference>>
-#+end_math
-
-By [[Difference]], $21 · 19 = 400 - 1$.
-
-#+RESULTS[059071b80a]:
-:results:
-#+begin_export html
-\begin{align*}
-(a + b)² &amp;= a² + 2·a·b + b²  \tag{$\color{blue}{\text{Square}}$} \label{Square} \\
-(a + b) · (a - b) &amp;= a² - b²  \tag{$\color{orange}{\text{Difference}}$} \label{Difference}
-\end{align*}
-
-<p>
-By \eqref{Difference}, \(21 · 19 = 400 - 1\).
-</p>
-#+end_export
-#+begin_export latex
-\begin{align*}
-(a + b)² &= a² + 2·a·b + b²  \tag{$\color{blue}{\text{Square}}$} \label{Square} \\
-(a + b) · (a - b) &= a² - b²  \tag{$\color{orange}{\text{Difference}}$} \label{Difference}
-\end{align*}
-
-By \eqref{Difference}, \(21 · 19 = 400 - 1\).
-#+end_export
-:end:
-
-** Calculational proofs
-:PROPERTIES:
-:CUSTOM_ID: equational-proofs
-:END:
-
-#+begin_org :ignore t :showcase t
-#+begin_math
-  (n + 1)² - n²
-={ Expand the square }
-  n² + 2·n + 1 - n²
-={ Cancel $n²$ }
-  2·n + 1
-#+end_math
-#+end_org
-
-#+RESULTS[b1f37956f8]:
-:results:
-#+begin_export html
-<p style="display:none">\[\def\osbeHint#1#2{\class{tooltip osbe-tip-hint osbe-hint}{\class{osbe-hint-body}{#1}\class{osbe-hint-fold}{#2}}}
-\def\osbeHintFolded#1#2{\class{tooltip osbe-tip-hint osbe-hint osbe-folded}{\class{osbe-hint-body}{#1}\class{osbe-hint-fold}{#2}}}
-\def\osbeBetween#1{{\color[RGB]{128,0,0} \left\lbrace #1 \right\rbrace}}
-\def\osbeBetweenFold{{\color[RGB]{128,0,0} \lbrace\,\cdots\,\rbrace}}
-\def\osbeBesideFold{\lbrace\,\cdots\,\rbrace}\]</p>
-\begin{align*}
-&amp; (n + 1)² - n²
-\\ = &amp; \quad \osbeHint{\osbeBetween{\text{Expand the square}}}{\osbeBetweenFold} \notag \\ &amp; n² + 2·n + 1 - n²
-\\ = &amp; \quad \osbeHint{\osbeBetween{\text{Cancel $n²$}}}{\osbeBetweenFold} \notag \\ &amp; 2·n + 1
-\end{align*}
-#+end_export
-#+begin_export latex
-\begin{align*}
-& (n + 1)² - n²
-\\ = & \quad {\color[RGB]{128,0,0} \left\lbrace \text{Expand the square} \right\rbrace} \notag \\ & n² + 2·n + 1 - n²
-\\ = & \quad {\color[RGB]{128,0,0} \left\lbrace \text{Cancel $n²$} \right\rbrace} \notag \\ & 2·n + 1
-\end{align*}
-#+end_export
-:end:
-
-Click a hint to fold it. There are lots of options; see [[#calculational-proofs][Calculational proofs]] for details.
-
-** Proof trees :showcase:
-:PROPERTIES:
-:CUSTOM_ID: proof-trees
-:END:
-#+begin_tree
-+ Modus Ponens :: q
-  - p
-  - p ⇒ q
-#+end_tree
-
-#+RESULTS[438428519c]:
-:results:
-#+begin_export html
-\[\frac{\displaystyle p \qquad p \quad⇒\quad q}{q}[\text{Modus Ponens}]\]
-#+end_export
-#+begin_export latex
-\[\frac{\displaystyle p \qquad p \quad⇒\quad q}{q}[\text{Modus Ponens}]\]
-#+end_export
-:end:
-
-** Graphs
-:PROPERTIES:
-:CUSTOM_ID: graphs
-:END:
-
-#+begin_org :ignore t :showcase live
-#+begin_graph
-,#+graph: rankdir=LR
-+ Org
-  + exports to :: HTML
-  + exports to :: LaTeX
-#+end_graph
-#+end_org
-
-There are lots of options; see [[https://alhassy.com/org-special-block-extras-graphs][Org lists, drawn as Graphviz graphs]] for details. Load it by ~(require 'org-graph-block)~.
-
-** Images, in any language
-:PROPERTIES:
-:CUSTOM_ID: images
-:END:
-
-#+begin_org :ignore t :showcase live :when (eq backend 'html)
-#+begin_image p5js
-function setup() {
-  createCanvas(300, 150);
-  noStroke();
-}
-
-// A drifting circle.
-function draw() {
-  background(250, 245, 235, 40);
-  fill(230, 120, 60, 180);
-  const t = frameCount * 0.01;
-  circle(noise(t) * width,
-         noise(t + 100) * height, 24);
-}
-#+end_image
-#+end_org
-
-Likewise for LaTeX, HTML, SVG, dot, PlantUML, Mermaid, and D2; see [[#org-special-block-extras-images][Images, in any language]] for details.
-
-** Org markup, honoured everywhere
-:PROPERTIES:
-:CUSTOM_ID: org-markup-in-links-maths-code-and-titles
-:END:
-
-#+begin_org :ignore t :showcase t
-+ Maths: $red:x ≤ *y*$.
-+ Links: [[https://orgmode.org][the *Org* red:manual]].
-+ Links nest: red:{me blue:you them}.
-
-#+begin_box A *bold* red:title
-/Hello/, blue:world!
-#+end_box
-#+end_org
-
-#+RESULTS[6fdc9693a3]:
-:results:
-#+begin_export html
-<ul class="org-ul">
-<li>Maths: \({\color{red}x} ≤ \boldsymbol{y}\).</li>
-<li>Links: <a href="https://orgmode.org">the <b>Org</b> <span style="color:red;">manual</span></a>.</li>
-<li>Links nest: <span style="color:red;">me <span style="color:blue;">you</span> them</span>.</li>
-</ul>
-
-<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>A <b>bold</b> <span style="color:red;">title</span></h3> 
-<p>
-<i>Hello</i>, <span style="color:blue;">world</span>!
-</p>
-</div>
-#+end_export
-#+begin_export latex
-\begin{itemize}
-\item Maths: \({\color{red}x} ≤ \boldsymbol{y}\).
-\item Links: \href{https://orgmode.org}{the \textbf{Org} \begingroup\color{red}manual\endgroup\,}.
-\item Links nest: \begingroup\color{red}me \begingroup\color{blue}you\endgroup\, them\endgroup\,.
-\end{itemize}
-
-\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={A \textbf{bold} \begingroup\color{red}title\endgroup\,},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
-\emph{Hello}, \begingroup\color{blue}world\endgroup\,!
-\end{tcolorbox}
-#+end_export
-:end:
-
-Org's own links, =[[…][…]]=, may hold colors yet do not nest; braces, =red:{…}=, do. See also [[#markup-in-titles-and-code][titles and code]].
-
-** Substitution :showcase:
-:PROPERTIES:
-:CUSTOM_ID: switch-let
-:END:
-#+begin_box Exercise :let (N 7)
-What do the first N odd numbers sum to?
-#+end_box
-
-#+begin_box Answer :let (N 7 SUM (* N N))
-N × N, which is SUM.
-#+end_box
-
-#+RESULTS[011eba300c]:
-:results:
-#+begin_export html
-<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Exercise</h3> 
-<p>
-What do the first 7 odd numbers sum to?
-</p>
-</div>
-
-<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Answer</h3> 
-<p>
-7 × 7, which is 49.
-</p>
-</div>
-#+end_export
-#+begin_export latex
-\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Exercise},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
-What do the first 7 odd numbers sum to?
-\end{tcolorbox}
-
-\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Answer},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
-7 × 7, which is 49.
-\end{tcolorbox}
-#+end_export
-:end:
-
-** Two editions of one file :showcase:
-:PROPERTIES:
-:CUSTOM_ID: switch-tags
-:END:
-,#+exclude_tags: solution
-
-#+begin_box Exercise
-Is $√2$ rational?
-#+end_box
-
-#+begin_box Answer :tags solution
-No, by parity.
-#+end_box
-
-#+RESULTS[060dd91f0f]:
-:results:
-#+begin_export html
-<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Exercise</h3> 
-<p>
-Is \(√2\) rational?
-</p>
-</div>
-#+end_export
-#+begin_export latex
-\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Exercise},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
-Is \(√2\) rational?
-\end{tcolorbox}
-#+end_export
-:end:
-
-** Tabs :showcase:
+*** Tabs :showcase:
 :PROPERTIES:
 :CUSTOM_ID: switch-tab
 :END:
@@ -3348,7 +2833,7 @@ sum(range(1, 11))
 #+end_export
 :end:
 
-** Tiles :showcase:
+*** Tiles :showcase:
 :PROPERTIES:
 :CUSTOM_ID: switch-tile
 :END:
@@ -3416,75 +2901,514 @@ sum(range(1, 11))
 #+end_export
 :end:
 
-** File names, and lit-up lines :showcase:
+** Colors and highlights
 :PROPERTIES:
-:CUSTOM_ID: switch-filename
+:CUSTOM_ID: colors-and-highlights
 :END:
-#+begin_src emacs-lisp :filename init.el :highlight "2"
-(use-package org
-  :custom (org-hide-emphasis-markers t))
-#+end_src
 
-#+RESULTS[8675f7bdcc]:
+*** Colors :showcase:
+:PROPERTIES:
+:CUSTOM_ID: colours-links
+:END:
+Roses are red:red, and
+violet:{violets are blue}.
+
+#+begin_teal
+A whole paragraph, in teal.
+#+end_teal
+
+#+RESULTS[81fd83618f]:
 :results:
 #+begin_export html
-<div class="osbe-filename" style="display: inline-block; font-size: 0.85em; padding: 0.1em 0.8em; margin-bottom: -0.6em; border-radius: 6px 6px 0 0; background-color: #f0f0f0; border: 1px solid #ddd;"><code>init.el</code></div>
-<div class="osbe-copy" style="position: relative;">
-<button class="osbe-copy-button" type="button" aria-label="Copy to clipboard" style="position: absolute; top: 0.4em; right: 0.4em; z-index: 1; font-size: 0.75em; cursor: pointer; padding: 0.1em 0.6em; border-radius: 4px; border: 1px solid #ccc; background: #fafafa; opacity: 0.8;" onclick="var p = this.parentElement.querySelector('pre') || this.parentElement, c = p.cloneNode(true); c.querySelectorAll('.linenr').forEach(function (n) { n.remove(); }); var b = this; navigator.clipboard.writeText(c.textContent.replace(/\n$/, '')).then(function () { b.textContent = 'Copied!'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); });">Copy</button>
-<div class="org-src-container">
-<pre style="position: relative;" class="src src-emacs-lisp"><code>(use-package org
-<span class="osbe-highlight" style="position: absolute; left: 0; right: 0; height: 1lh; background-color: rgba(255, 213, 0, 0.25); pointer-events: none;"></span>  :custom (org-hide-emphasis-markers t))
-</code></pre>
-</div>
-</div>
-#+end_export
-#+begin_export latex
-\noindent{\small \texttt{init.el}}\par\nopagebreak
-\begin{verbatim}
-(use-package org
-  :custom (org-hide-emphasis-markers t))
-\end{verbatim}
-#+end_export
-:end:
-
-** Blocks within blocks :showcase:
-:PROPERTIES:
-:CUSTOM_ID: switch-within
-:END:
-#+begin_quote :within ((details "Who?") (box "Dijkstra"))
-Simplicity is prerequisite for reliability.
-#+end_quote
-
-#+RESULTS[d99cd4fdd9]:
-:results:
-#+begin_export html
-<details class="code-details" style="padding: 1em; background-color: #fffdf8; border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;">
-<summary><strong><font face="Courier" size="3" color="#1a1a1a">Who?</font></strong></summary>
-<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Dijkstra</h3> 
-<blockquote>
 <p>
-Simplicity is prerequisite for reliability.
+Roses are <span style="color:red;">red</span>, and
+<span style="color:violet;">violets are blue</span>.
 </p>
-</blockquote>
-</div>
 
-</details>
+<span style="color:teal;">
+<p>
+A whole paragraph, in teal.
+</p>
+</span>
 #+end_export
 #+begin_export latex
-\definecolor{osbe-bg}{HTML}{fffdf8}\definecolor{osbe-fg}{HTML}{1a1a1a}\begin{quote}
-\begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={Who?},sharp corners,boxrule=0.4pt]
-\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Dijkstra},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
-\begin{quote}
-Simplicity is prerequisite for reliability.
-\end{quote}
-\end{tcolorbox}
+Roses are \begingroup\color{red}red\endgroup\,, and
+\begingroup\color{violet}violets are blue\endgroup\,.
 
-\end{tcolorbox}
-\end{quote}
+\begingroup\color{teal}
+A whole paragraph, in teal.
+\endgroup\,
 #+end_export
 :end:
 
-** Links are blocks, too :showcase:
+*** Highlights :showcase:
+:PROPERTIES:
+:CUSTOM_ID: highlights
+:END:
+Skimmers see [[highlight:][the one sentence that matters]].
+
+#+RESULTS[f8e892e813]:
+:results:
+#+begin_export html
+<p>
+Skimmers see <span style="background-color:yellow;">the one sentence that matters</span>.
+</p>
+#+end_export
+#+begin_export latex
+Skimmers see \colorlet{osbe-highlight}{yellow}\colorbox{osbe-highlight}{the one sentence that matters}.
+#+end_export
+:end:
+
+** Keystrokes, footnotes, tooltips, and documentation
+:PROPERTIES:
+:CUSTOM_ID: keystrokes-footnotes-tooltips-and-documentation
+:END:
+
+What a reader sees upon hovering, or a tap.
+
+*** Keystrokes :showcase:
+:PROPERTIES:
+:CUSTOM_ID: nice-keystroke-renditions
+:END:
+Press kbd:C-h_t for Emacs' tutorial.
+
+#+RESULTS[55f9d13218]:
+:results:
+#+begin_export html
+<p>
+Press <abbr class="tooltip" tabindex="0" style="border: none; text-decoration: none;"><kbd style="border-color: red">C-h t</kbd><template><pre>C-h t ∷ help-with-tutorial
+Select the Emacs learn-by-doing tutorial.
+If there is a tutorial version written in the language
+of the selected language environment, that version is used.
+If there’s no tutorial in that language, ‘TUTORIAL’ is selected.
+With ARG, you are asked to choose which language.
+If DONT-ASK-FOR-REVERT is non-nil the buffer is reverted without
+any question when restarting the tutorial.
+
+If any of the standard Emacs key bindings that are used in the
+tutorial have been changed then an explanatory note about this is
+shown in the beginning of the tutorial buffer.
+
+When the tutorial buffer is killed the content and the point
+position in the buffer is saved so that the tutorial may be
+resumed later.
+
+(fn &amp;optional ARG DONT-ASK-FOR-REVERT)</pre></template></abbr> for Emacs' tutorial.
+</p>
+#+end_export
+#+begin_export latex
+Press \texttt{C-h t} for Emacs' tutorial.
+#+end_export
+:end:
+
+*** Tooltips :showcase:
+:PROPERTIES:
+:CUSTOM_ID: tooltip
+:END:
+Hover over
+[[tooltip:Yusuf][Joseph, son of Jacob]].
+
+#+RESULTS[c1cb1bf3d7]:
+:results:
+#+begin_export html
+<p>
+Hover over
+<abbr class="tooltip" tabindex="0">Yusuf<template><p>
+Joseph, son of Jacob</p></template></abbr>.
+</p>
+#+end_export
+#+begin_export latex
+Hover over
+Yusuf\refstepcounter{footnote}${}^{\textnormal{{\thefootnote}}}$\newsavebox{\OrgSpecialBlockExtrasMarginBox}\begin{lrbox}{\OrgSpecialBlockExtrasMarginBox}\begin{minipage}{\marginparwidth}
+\raggedright\footnotesize\ifdefined\setminted\setminted{fontsize=\footnotesize, breaklines}\fi\color{gray!80}
+{\color{black}${}^{\textnormal{{\thefootnote}}}$}
+\normalfont
+Joseph, son of Jacob
+\end{minipage}\end{lrbox}\marginpar{\usebox{\OrgSpecialBlockExtrasMarginBox}}\global\let\OrgSpecialBlockExtrasMarginBox\relax{}.
+#+end_export
+:end:
+
+*** Footnotes are tooltips :showcase:
+:PROPERTIES:
+:CUSTOM_ID: footnotes-are-tooltips
+:END:
+The Quran was revealed over
+23 years[fn::From 610 to 632 CE.].
+
+#+RESULTS[9b7710213f]:
+:results:
+#+begin_export html
+<p>
+The Quran was revealed over
+23 years<sup><abbr class="tooltip" tabindex="0" id="fnr.1">1<template>From 610 to 632 CE.</template></abbr></sup>.
+</p>
+<div id="footnotes">
+<h2 class="footnotes">Footnotes: </h2>
+<div id="text-footnotes">
+
+<div class="footdef"><sup><a id="fn.1" class="footnum" href="#fnr.1" role="doc-backlink">1</a></sup> <div class="footpara" role="doc-footnote"><p class="footpara">From 610 to 632 CE.</p></div></div>
+
+
+</div>
+</div>
+#+end_export
+#+begin_export latex
+The Quran was revealed over
+23 years\refstepcounter{footnote}${}^{\textnormal{{\thefootnote}}}$\newsavebox{\OrgSpecialBlockExtrasMarginBox}\begin{lrbox}{\OrgSpecialBlockExtrasMarginBox}\begin{minipage}{\marginparwidth}
+\raggedright\footnotesize\ifdefined\setminted\setminted{fontsize=\footnotesize, breaklines}\fi\color{gray!80}
+{\color{black}${}^{\textnormal{{\thefootnote}}}$}
+\normalfont
+From 610 to 632 CE.
+\end{minipage}\end{lrbox}\marginpar{\usebox{\OrgSpecialBlockExtrasMarginBox}}\global\let\OrgSpecialBlockExtrasMarginBox\relax{}.
+#+end_export
+:end:
+
+*** Glossary terms :showcase:
+:PROPERTIES:
+:CUSTOM_ID: glossaries
+:END:
+#+begin_documentation Monoid
+A set with an associative operation
+that has a unit.
+#+end_documentation
+
+Lists are a doc:Monoid.
+
+#+RESULTS[916f264fb2]:
+:results:
+#+begin_export html
+<p>
+Lists are a <abbr class="tooltip" tabindex="0">Monoid<template><p>
+A set with an associative operation
+that has a unit.</p></template></abbr>.
+</p>
+#+end_export
+#+begin_export latex
+Lists are a \hyperref[o-glossary-Monoid]{Monoid}\label{o-glossary-declaration-site-Monoid}.
+#+end_export
+:end:
+
+*** Lisp documentation :showcase:
+:PROPERTIES:
+:CUSTOM_ID: lisp-documentation
+:END:
+We like doc:thread-last.
+
+#+RESULTS[de12467415]:
+:results:
+#+begin_export html
+<p>
+We like <abbr class="tooltip" tabindex="0">thread-last<template><pre>Thread FORMS elements as the last argument of their successor.
+Example:
+    (thread-last
+      5
+      (+ 20)
+      (/ 25)
+      -
+      (+ 40))
+Is equivalent to:
+    (+ 40 (- (/ 25 (+ 20 5))))
+Note how the single ‘-’ got converted into a list before
+threading.
+
+(fn &amp;rest FORMS)</pre></template></abbr>.
+</p>
+#+end_export
+#+begin_export latex
+We like \hyperref[o-glossary-thread-last]{thread-last}\label{o-glossary-declaration-site-thread-last}.
+#+end_export
+:end:
+
+** Maths, and calculational proofs
+:PROPERTIES:
+:CUSTOM_ID: maths-and-calculational-proofs
+:END:
+
+*** Maths
+:PROPERTIES:
+:CUSTOM_ID: math
+:END:
+
+#+begin_org :ignore t :showcase t
+#+begin_math
+teal:{∑_{i=1}^{n}} red:i = \frac{n · (n + 1)}{2}
+#+end_math
+#+end_org
+
+#+RESULTS[c99f23e0de]:
+:results:
+#+begin_export html
+\[
+{\color{teal}{∑_{i=1}^{n}}} {\color{red}i} = \frac{n · (n + 1)}{2}
+\]
+#+end_export
+#+begin_export latex
+\[
+{\color{teal}{∑_{i=1}^{n}}} {\color{red}i} = \frac{n · (n + 1)}{2}
+\]
+#+end_export
+:end:
+
+There are lots of options; see [[#org-special-block-extras-maths][Maths, in full]] for details.
+
+*** Cases, from a list :showcase:
+:PROPERTIES:
+:CUSTOM_ID: maths-cases
+:END:
+#+begin_math
+n! =
+- 1 :: n = 0
+- n · (n-1)! :: otherwise
+#+end_math
+
+#+RESULTS[584ccbd7e5]:
+:results:
+#+begin_export html
+\[
+n! =
+\begin{cases} 1 &amp; n = 0 \\ n · (n-1)! &amp; \text{otherwise} \end{cases}
+\]
+#+end_export
+#+begin_export latex
+\[
+n! =
+\begin{cases} 1 & n = 0 \\ n · (n-1)! & \text{otherwise} \end{cases}
+\]
+#+end_export
+:end:
+
+*** Matrices, from a table :showcase:
+:PROPERTIES:
+:CUSTOM_ID: maths-matrices
+:END:
+#+begin_math
+| \cos θ | -\sin θ |
+| \sin θ | \cos θ  |
+#+end_math
+
+#+RESULTS[342e0e4d95]:
+:results:
+#+begin_export html
+\[
+\begin{pmatrix} \cos θ &amp; -\sin θ \\ \sin θ &amp; \cos θ \end{pmatrix}
+\]
+#+end_export
+#+begin_export latex
+\[
+\begin{pmatrix} \cos θ & -\sin θ \\ \sin θ & \cos θ \end{pmatrix}
+\]
+#+end_export
+:end:
+
+*** Aligned equations, and citing them :showcase:
+:PROPERTIES:
+:CUSTOM_ID: aligned-equations
+:END:
+#+begin_math
+(a + b)² &= a² + 2·a·b + b²  blue:<<Square>>
+(a + b) · (a - b) &= a² - b²  orange:<<Difference>>
+#+end_math
+
+By [[Difference]], $21 · 19 = 400 - 1$.
+
+#+RESULTS[059071b80a]:
+:results:
+#+begin_export html
+\begin{align*}
+(a + b)² &amp;= a² + 2·a·b + b²  \tag{$\color{blue}{\text{Square}}$} \label{Square} \\
+(a + b) · (a - b) &amp;= a² - b²  \tag{$\color{orange}{\text{Difference}}$} \label{Difference}
+\end{align*}
+
+<p>
+By \eqref{Difference}, \(21 · 19 = 400 - 1\).
+</p>
+#+end_export
+#+begin_export latex
+\begin{align*}
+(a + b)² &= a² + 2·a·b + b²  \tag{$\color{blue}{\text{Square}}$} \label{Square} \\
+(a + b) · (a - b) &= a² - b²  \tag{$\color{orange}{\text{Difference}}$} \label{Difference}
+\end{align*}
+
+By \eqref{Difference}, \(21 · 19 = 400 - 1\).
+#+end_export
+:end:
+
+*** Calculational proofs
+:PROPERTIES:
+:CUSTOM_ID: equational-proofs
+:END:
+
+#+begin_org :ignore t :showcase t
+#+begin_math
+  (n + 1)² - n²
+={ Expand the square }
+  n² + 2·n + 1 - n²
+={ Cancel $n²$ }
+  2·n + 1
+#+end_math
+#+end_org
+
+#+RESULTS[b1f37956f8]:
+:results:
+#+begin_export html
+<p style="display:none">\[\def\osbeHint#1#2{\class{tooltip osbe-tip-hint osbe-hint}{\class{osbe-hint-body}{#1}\class{osbe-hint-fold}{#2}}}
+\def\osbeHintFolded#1#2{\class{tooltip osbe-tip-hint osbe-hint osbe-folded}{\class{osbe-hint-body}{#1}\class{osbe-hint-fold}{#2}}}
+\def\osbeBetween#1{{\color[RGB]{128,0,0} \left\lbrace #1 \right\rbrace}}
+\def\osbeBetweenFold{{\color[RGB]{128,0,0} \lbrace\,\cdots\,\rbrace}}
+\def\osbeBesideFold{\lbrace\,\cdots\,\rbrace}\]</p>
+\begin{align*}
+&amp; (n + 1)² - n²
+\\ = &amp; \quad \osbeHint{\osbeBetween{\text{Expand the square}}}{\osbeBetweenFold} \notag \\ &amp; n² + 2·n + 1 - n²
+\\ = &amp; \quad \osbeHint{\osbeBetween{\text{Cancel $n²$}}}{\osbeBetweenFold} \notag \\ &amp; 2·n + 1
+\end{align*}
+#+end_export
+#+begin_export latex
+\begin{align*}
+& (n + 1)² - n²
+\\ = & \quad {\color[RGB]{128,0,0} \left\lbrace \text{Expand the square} \right\rbrace} \notag \\ & n² + 2·n + 1 - n²
+\\ = & \quad {\color[RGB]{128,0,0} \left\lbrace \text{Cancel $n²$} \right\rbrace} \notag \\ & 2·n + 1
+\end{align*}
+#+end_export
+:end:
+
+Click a hint to fold it. There are lots of options; see [[#calculational-proofs][Calculational proofs]] for details.
+
+** Trees, diagrams, graphs, and images
+:PROPERTIES:
+:CUSTOM_ID: trees-diagrams-graphs-and-images
+:END:
+
+Each but the last is drawn from an Org list.
+
+*** Proof trees :showcase:
+:PROPERTIES:
+:CUSTOM_ID: proof-trees
+:END:
+#+begin_tree
++ Modus Ponens :: q
+  - p
+  - p ⇒ q
+#+end_tree
+
+#+RESULTS[438428519c]:
+:results:
+#+begin_export html
+\[\frac{\displaystyle p \qquad p \quad⇒\quad q}{q}[\text{Modus Ponens}]\]
+#+end_export
+#+begin_export latex
+\[\frac{\displaystyle p \qquad p \quad⇒\quad q}{q}[\text{Modus Ponens}]\]
+#+end_export
+:end:
+
+*** Smart diagrams
+:PROPERTIES:
+:CUSTOM_ID: smart-diagrams
+:END:
+
+#+begin_org :ignore t :showcase live
+#+begin_smartdiagram :type flow:horizontal
++ Read
++ Expand
++ Evaluate
+#+end_smartdiagram
+#+end_org
+
+LaTeX draws these, so on a web page they're a picture. Load it, along with graphs, by ~(require 'org-graph-block)~.
+
+*** Graphs
+:PROPERTIES:
+:CUSTOM_ID: graphs
+:END:
+
+#+begin_org :ignore t :showcase live
+#+begin_graph
+,#+graph: rankdir=LR
++ Org
+  + exports to :: HTML
+  + exports to :: LaTeX
+#+end_graph
+#+end_org
+
+There are lots of options; see [[https://alhassy.com/org-special-block-extras-graphs][Org lists, drawn as Graphviz graphs]] for details. Load it by ~(require 'org-graph-block)~.
+
+*** Images, in any language
+:PROPERTIES:
+:CUSTOM_ID: images
+:END:
+
+#+begin_org :ignore t :showcase live :when (eq backend 'html)
+#+begin_image p5js
+function setup() {
+  createCanvas(300, 150);
+  noStroke();
+}
+
+// A drifting circle.
+function draw() {
+  background(250, 245, 235, 40);
+  fill(230, 120, 60, 180);
+  const t = frameCount * 0.01;
+  circle(noise(t) * width,
+         noise(t + 100) * height, 24);
+}
+#+end_image
+#+end_org
+
+Likewise for LaTeX, HTML, SVG, dot, PlantUML, Mermaid, and D2; see [[#org-special-block-extras-images][Images, in any language]] for details.
+
+** Org markup, honoured everywhere
+:PROPERTIES:
+:CUSTOM_ID: org-markup-in-links-maths-code-and-titles
+:END:
+
+#+begin_org :ignore t :showcase t
++ Maths: $red:x ≤ *y*$.
++ Links: [[https://orgmode.org][the *Org* red:manual]].
++ Links nest: red:{me blue:you them}.
+
+#+begin_box A *bold* red:title
+/Hello/, blue:world!
+#+end_box
+#+end_org
+
+#+RESULTS[6fdc9693a3]:
+:results:
+#+begin_export html
+<ul class="org-ul">
+<li>Maths: \({\color{red}x} ≤ \boldsymbol{y}\).</li>
+<li>Links: <a href="https://orgmode.org">the <b>Org</b> <span style="color:red;">manual</span></a>.</li>
+<li>Links nest: <span style="color:red;">me <span style="color:blue;">you</span> them</span>.</li>
+</ul>
+
+<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>A <b>bold</b> <span style="color:red;">title</span></h3> 
+<p>
+<i>Hello</i>, <span style="color:blue;">world</span>!
+</p>
+</div>
+#+end_export
+#+begin_export latex
+\begin{itemize}
+\item Maths: \({\color{red}x} ≤ \boldsymbol{y}\).
+\item Links: \href{https://orgmode.org}{the \textbf{Org} \begingroup\color{red}manual\endgroup\,}.
+\item Links nest: \begingroup\color{red}me \begingroup\color{blue}you\endgroup\, them\endgroup\,.
+\end{itemize}
+
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={A \textbf{bold} \begingroup\color{red}title\endgroup\,},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+\emph{Hello}, \begingroup\color{blue}world\endgroup\,!
+\end{tcolorbox}
+#+end_export
+:end:
+
+Org's own links, =[[…][…]]=, may hold colors yet do not nest; braces, =red:{…}=, do. See also [[#markup-in-titles-and-code][titles and code]].
+
+** Blocks, written in other ways
+:PROPERTIES:
+:CUSTOM_ID: blocks-written-in-other-ways
+:END:
+
+So we pick whichever suits the size of our text.
+
+*** Links are blocks, too :showcase:
 :PROPERTIES:
 :CUSTOM_ID: links-are-blocks-too
 :END:
@@ -3516,7 +3440,7 @@ Mind the \textbf{gap}.
 #+end_export
 :end:
 
-** Sections are blocks, too
+*** Sections are blocks, too
 :PROPERTIES:
 :CUSTOM_ID: switch-sections
 :END:
@@ -3561,19 +3485,14 @@ It is trivial.
 
 Likewise, a heading tagged =:box:= or =:details:= is that block, titled by its heading.
 
-** HTML pages, running
+** Switches
 :PROPERTIES:
-:CUSTOM_ID: showcase-an-html-page
+:CUSTOM_ID: switches
 :END:
 
-#+begin_src html :showcase t :tangle no
-<button onclick="n.textContent++">
-  Click me!
-</button>
-Clicks: <b id="n">0</b>
-#+end_src
+Header arguments that any block takes, be it ours, yours, or Org's own.
 
-** Switches for every block and section
+*** Switches for every block and section
   :PROPERTIES:
   :CUSTOM_ID: switches-for-every-block
   :END:
@@ -3594,6 +3513,142 @@ Clicks: <b id="n">0</b>
   drawer. Since =:when= and =:let= run Lisp, Emacs asks once before running each.
 
   There are lots of options; see [[#org-special-block-extras-switches][Switches, in full]] for details.
+
+*** Substitution :showcase:
+:PROPERTIES:
+:CUSTOM_ID: switch-let
+:END:
+#+begin_box Exercise :let (N 7)
+What do the first N odd numbers sum to?
+#+end_box
+
+#+begin_box Answer :let (N 7 SUM (* N N))
+N × N, which is SUM.
+#+end_box
+
+#+RESULTS[011eba300c]:
+:results:
+#+begin_export html
+<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Exercise</h3> 
+<p>
+What do the first 7 odd numbers sum to?
+</p>
+</div>
+
+<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Answer</h3> 
+<p>
+7 × 7, which is 49.
+</p>
+</div>
+#+end_export
+#+begin_export latex
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Exercise},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+What do the first 7 odd numbers sum to?
+\end{tcolorbox}
+
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Answer},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+7 × 7, which is 49.
+\end{tcolorbox}
+#+end_export
+:end:
+
+*** Two editions of one file :showcase:
+:PROPERTIES:
+:CUSTOM_ID: switch-tags
+:END:
+,#+exclude_tags: solution
+
+#+begin_box Exercise
+Is $√2$ rational?
+#+end_box
+
+#+begin_box Answer :tags solution
+No, by parity.
+#+end_box
+
+#+RESULTS[060dd91f0f]:
+:results:
+#+begin_export html
+<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Exercise</h3> 
+<p>
+Is \(√2\) rational?
+</p>
+</div>
+#+end_export
+#+begin_export latex
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Exercise},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+Is \(√2\) rational?
+\end{tcolorbox}
+#+end_export
+:end:
+
+*** File names, and lit-up lines :showcase:
+:PROPERTIES:
+:CUSTOM_ID: switch-filename
+:END:
+#+begin_src emacs-lisp :filename init.el :highlight "2"
+(use-package org
+  :custom (org-hide-emphasis-markers t))
+#+end_src
+
+#+RESULTS[8675f7bdcc]:
+:results:
+#+begin_export html
+<div class="osbe-filename" style="display: inline-block; font-size: 0.85em; padding: 0.1em 0.8em; margin-bottom: -0.6em; border-radius: 6px 6px 0 0; background-color: #f0f0f0; border: 1px solid #ddd;"><code>init.el</code></div>
+<div class="osbe-copy" style="position: relative;">
+<button class="osbe-copy-button" type="button" aria-label="Copy to clipboard" style="position: absolute; top: 0.4em; right: 0.4em; z-index: 1; font-size: 0.75em; cursor: pointer; padding: 0.1em 0.6em; border-radius: 4px; border: 1px solid #ccc; background: #fafafa; opacity: 0.8;" onclick="var p = this.parentElement.querySelector('pre') || this.parentElement, c = p.cloneNode(true); c.querySelectorAll('.linenr').forEach(function (n) { n.remove(); }); var b = this; navigator.clipboard.writeText(c.textContent.replace(/\n$/, '')).then(function () { b.textContent = 'Copied!'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); });">Copy</button>
+<div class="org-src-container">
+<pre style="position: relative;" class="src src-emacs-lisp"><code>(use-package org
+<span class="osbe-highlight" style="position: absolute; left: 0; right: 0; height: 1lh; background-color: rgba(255, 213, 0, 0.25); pointer-events: none;"></span>  :custom (org-hide-emphasis-markers t))
+</code></pre>
+</div>
+</div>
+#+end_export
+#+begin_export latex
+\noindent{\small \texttt{init.el}}\par\nopagebreak
+\begin{verbatim}
+(use-package org
+  :custom (org-hide-emphasis-markers t))
+\end{verbatim}
+#+end_export
+:end:
+
+*** Blocks within blocks :showcase:
+:PROPERTIES:
+:CUSTOM_ID: switch-within
+:END:
+#+begin_quote :within ((details "Who?") (box "Dijkstra"))
+Simplicity is prerequisite for reliability.
+#+end_quote
+
+#+RESULTS[d99cd4fdd9]:
+:results:
+#+begin_export html
+<details class="code-details" style="padding: 1em; background-color: #fffdf8; border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;">
+<summary><strong><font face="Courier" size="3" color="#1a1a1a">Who?</font></strong></summary>
+<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Dijkstra</h3> 
+<blockquote>
+<p>
+Simplicity is prerequisite for reliability.
+</p>
+</blockquote>
+</div>
+
+</details>
+#+end_export
+#+begin_export latex
+\definecolor{osbe-bg}{HTML}{fffdf8}\definecolor{osbe-fg}{HTML}{1a1a1a}\begin{quote}
+\begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={Who?},sharp corners,boxrule=0.4pt]
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Dijkstra},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+\begin{quote}
+Simplicity is prerequisite for reliability.
+\end{quote}
+\end{tcolorbox}
+
+\end{tcolorbox}
+\end{quote}
+#+end_export
+:end:
 
 ** Showcases ---What we write, beside what it becomes
   :PROPERTIES:
@@ -3718,10 +3773,17 @@ Press kbd:C-h_t for Emacs' tutorial.
 
 *** An HTML page: =#+begin_src html :showcase t=
   :PROPERTIES:
-  :CUSTOM_ID: showcasing-html
+  :CUSTOM_ID: an-html-page-begin-src-html-showcase-t
   :END:
 
-  An =html= src block becomes the page its code makes, running; see [[#showcase-an-html-page][HTML pages, running]].
+  An =html= src block becomes the page its code makes, running:
+
+#+begin_src html :showcase t :tangle no
+<button onclick="n.textContent++">
+  Click me!
+</button>
+Clicks: <b id="n">0</b>
+#+end_src
 
   + =:showcase results= shows the page alone.
   + Each page is in an ~<iframe>~ of its own, so it cannot touch the document around it. It is as tall as its contents,
@@ -3760,7 +3822,12 @@ Press kbd:C-h_t for Emacs' tutorial.
 
   We need Chrome, or Chromium, to draw; and, for a PDF, LaTeX and =pdftocairo=; see [[#images][Images]].
 
-** Changing how blocks look
+** The look of our blocks, along each backend
+:PROPERTIES:
+:CUSTOM_ID: the-look-of-our-blocks-along-each-backend
+:END:
+
+*** Changing how blocks look
 :PROPERTIES:
 :CUSTOM_ID: changing-how-blocks-look
 :END:
@@ -3776,7 +3843,7 @@ block's arguments for a whole file, as we would a src block's ---boxes, and so o
 One block's own arguments win over these; as does =:header-args:box:= in the drawer of its heading. For every file, set
 ~org-babel-default-header-args:box~ in our init.
 
-** Markdown export ---What survives GitHub, and how to change it
+*** Markdown export ---What survives GitHub
   :PROPERTIES:
   :CUSTOM_ID: markdown-export
   :END:
@@ -3809,19 +3876,7 @@ One block's own arguments win over these; as does =:header-args:box:= in the dra
     =#+html_export_style:=, and =toggle-details=, which are HTML-only by design: they
     dress the page itself, and Markdown has no say over the page.
 
-  Dislike how a block B exports to Markdown? Advise ~org--B-block~ on your own machine; its
-  result is Org, so the export makes of it whatever it does of any Org. By way of example,
-  boxes between horizontal rules:
-  #+begin_src emacs-lisp
-(advice-add 'org--box-block :around
-            (lambda (box backend raw-contents &rest args)
-              "In Markdown, a box is its bold title and text, between rules; elsewhere, as before."
-              (if (org-export-markdown-p)
-                  (format "-----\n*%s*\n\n%s\n-----" (car args) raw-contents)
-                (apply box backend raw-contents args))))
-  #+end_src
-
-** PDF export ---The LaTeX packages our blocks need, loaded for us
+*** PDF export ---The LaTeX packages our blocks need, loaded for us
   :PROPERTIES:
   :CUSTOM_ID: latex-packages
   :END:
@@ -3836,6 +3891,34 @@ A test, [[https://github.com/alhassy/org-special-block-extras/blob/master/tests/
 PDF, and to beamer slides, declaring no packages at all. It uses LuaLaTeX, which reads Unicode such
 as 𝒳 and ⇒ as is; pdflatex instead needs a ~\newunicodechar~ for each such character. Slides have no
 margins, so there our margin notes, tooltips, and Org's footnotes are beamer's own footnotes.
+
+*** Any other backend
+:PROPERTIES:
+:CUSTOM_ID: any-other-backend
+:END:
+
+There's nothing special about Markdown or PDFs. Our blocks know of HTML and of LaTeX, and each backend that derives from one
+of these is treated as it:
+
+| Our blocks act as for | When we export by                                            |
+|-----------------------+--------------------------------------------------------------|
+| HTML                  | =ox-html=, =org-reveal=, =ox-hugo=, =ox-md=, =ox-gfm=, …     |
+| LaTeX                 | =ox-latex=, =ox-beamer=, [[https://github.com/alhassy/ox-cheat-sheet][ox-cheat-sheet]], …                   |
+
+Dislike how a block comes out along one of them? Advise doc:org--box-block, say, which makes a =box=; its result is Org, so
+the export makes of it whatever it does of any Org. By way of example, here are boxes between horizontal rules, in Markdown:
+
+#+begin_src emacs-lisp
+(advice-add 'org--box-block :around
+          (lambda (box backend raw-contents &rest args)
+            "In Markdown, a box is its bold title and text, between rules; elsewhere, as before."
+            (if (org-export-markdown-p)
+                (format "-----\n*%s*\n\n%s\n-----" (car args) raw-contents)
+              (apply box backend raw-contents args))))
+#+end_src
+
+For another backend, ask for it by name; e.g., ~(org-export-derived-backend-p org-export-current-backend 'hugo)~. To make a
+block of our own that caters to several, see [[https://alhassy.com/org-special-block-extras-reference#one-rendering-per-backend][One rendering per backend]].
 
 * Prose, in full ---Boxes, folds, tooltips, columns, and colors :draft:
 :PROPERTIES:
