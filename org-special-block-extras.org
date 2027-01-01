@@ -3717,8 +3717,8 @@ Press kbd:C-h_t for Emacs' tutorial.
     =* Stances ---Dachi=. Any bullet will do, though a =*= at the start of a line would end the block, as any heading
     does, so indent it. An empty body shows the file from its beginning. Whatever is too long for the
     picture fades out.
-  - *Which keywords:* the =#+title:=, and those of the backend, such as =#+latex_class:= for =latex=; else, just those we
-    say, =:keywords "title author"=, or =:keywords nil= for none.
+  - *Which keywords:* the =#+title:=, =#+author:=, and =#+date:=, and those of the backend, such as
+    =#+latex_class:= for =latex=; else, just those we say, =:keywords "title author"=, or =:keywords nil= for none.
   - *Never shown:* comments, drawers, and =:noexport:= sections.
   - *What it becomes:* =:as= is =latex=, by default; else =html=, =beamer=, or any backend with a
     command =org-AS-export-to-pdf=, or =-to-html=. =:page 2= shows the PDF's second page.

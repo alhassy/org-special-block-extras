@@ -49,16 +49,16 @@ Hello.
   "Returns the excerpt of our example, along LaTeX."
   (org-showcase--excerpt org-showcase-test--karate "latex" keywords headings))
 
-(deftest "an excerpt has the title, the backend's own keywords, and the sections listed, in the file's order, and nothing of what is between them" [showcase]
+(deftest "an excerpt has the title, author, and date, the backend's own keywords, and the sections listed, in the file's order, and nothing of what is between them" [showcase]
   (let ((stances "* Stances ---Dachi                                              :tag:\n| Heiko | Natural |\n\n** Low ones\n/Shiko/ & <b>")
-        (keywords "#+title: Karate \\\\ Sheet\n#+latex_class: article\n#+latex_compiler: pdflatex\n"))
+        (keywords "#+title: Karate \\\\ Sheet\n#+author: Me\n#+latex_class: article\n#+latex_compiler: pdflatex\n"))
     (should (equal (org-showcase-test--excerpt t "Stances") (concat keywords "\n" stances)))
     (should (equal (org-showcase-test--excerpt t "blocks" "stances") (org-showcase-test--excerpt t "Stances" "Blocks")))
     (should (equal (org-showcase-test--excerpt nil "Stances") stances))
     (should (equal (org-showcase-test--excerpt '("author") "Low") "#+author: Me\n\n** Low ones\n/Shiko/ & <b>"))))
 
-(deftest "each backend shows its own keywords; an unknown one, just the title" [showcase]
-  (let ((org "#+title: T\n#+latex_class: c\n#+html_head: h\n* A"))
+(deftest "each backend shows its own keywords; an unknown one, just the title, author, and date" [showcase]
+  (let ((org "#+title: T\n#+email: e\n#+latex_class: c\n#+html_head: h\n* A"))
     (should (equal (org-showcase--excerpt org "latex" t nil) "#+title: T\n#+latex_class: c\n\n* A"))
     (should (equal (org-showcase--excerpt org "html" t nil) "#+title: T\n#+html_head: h\n* A"))
     (should (equal (org-showcase--excerpt org "nope" t nil) "#+title: T\n\n* A"))))
@@ -67,7 +67,7 @@ Hello.
   (should (equal (org-showcase--excerpt "* A\na\n** B\nb\n* C\nc" "latex" t '("A" "B" "C")) "* A\na\n** B\nb\n* C\nc")))
 
 (deftest "sans headings listed, all below the opening keywords is shown: prose before the first heading, or a file sans headings" [showcase]
-  (should (equal (org-showcase--excerpt "#+author: Me\n\nHi.\n\n+ x\n  + y\n\n* A\na" "latex" t nil) "Hi.\n\n+ x\n  + y\n\n* A\na"))
+  (should (equal (org-showcase--excerpt "#+email: me\n\nHi.\n\n+ x\n  + y\n\n* A\na" "latex" t nil) "Hi.\n\n+ x\n  + y\n\n* A\na"))
   (should (equal (org-showcase--excerpt "Just prose." "latex" t nil) "Just prose."))
   (should (equal (org-showcase--excerpt "" "latex" t nil) "")))
 

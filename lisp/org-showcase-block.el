@@ -65,9 +65,10 @@ sections that are never exported, by a :noexport: tag or COMMENT."
   (while (re-search-forward "\n\\([ \t]*\n\\)\\{2,\\}" nil t) (replace-match "\n\n")))
 
 (defun org-showcase--keywords (as)
-  "Returns the names of the keywords worth showing of a file exported along the backend AS: its title, and those AS
-itself declares; e.g., title, cheatsheet_author, cheatsheet_url, … for `cheat-sheet'."
-  (cons "title" (--keep (nth 1 it) (-some-> (org-export-get-backend (intern as)) (org-export-backend-options)))))
+  "Returns the names of the keywords worth showing of a file exported along the backend AS: its title, author, and
+date, and those AS itself declares; e.g., cheatsheet_url, … for `cheat-sheet'."
+  (append '("title" "author" "date")
+          (--keep (nth 1 it) (-some-> (org-export-get-backend (intern as)) (org-export-backend-options)))))
 
 (defun org-showcase--keyword-regions (keyword)
   "Returns the (BEGIN . END) region of each of the buffer's #+KEYWORD: lines."
@@ -306,7 +307,8 @@ elsewhere, [[https://…][file:FILE]], or with an #+attr_html: line."
                               :tag nil
                               :hover "C-c C-c draws :file, and links to it beneath the block; the block itself exports to nothing.
 The body lists the sections to show, by how their headings start, as “+ Dachi”; sans any, the file
-is shown from its beginning.  The #+title: is shown, and the keywords of the :as backend; else :keywords."
+is shown from its beginning.  The #+title:, #+author:, and #+date: are shown, and the keywords of the
+:as backend; else :keywords."
                               &context raw-contents)
   "A picture of a whole Org file, SHOWN, beside a page of the document it exports to; C-c C-c draws it.
 
@@ -322,8 +324,8 @@ ARGUMENTS
   SHOWN    The Org file, relative to this one.
   :as      The backend: latex by default; else html, beamer, or any having an `org-AS-export-to-pdf' or -html.
   :file    The picture drawn, a PNG, such as figs/karate.png.
-  :keywords  The keywords to show, such as \"title author\", or nil for none; by default, the title and those of the
-           backend, such as #+latex_class: for latex.
+  :keywords  The keywords to show, such as \"title author\", or nil for none; by default, the title, author, date,
+           and those of the backend, such as #+latex_class: for latex.
   :page    Which of the PDF's pages to show, 1 by default.
   :write   The caption above the Org.
   :get     The caption above the document.
@@ -338,7 +340,7 @@ nothing itself, as drawing exports the other file, which runs its src blocks."
   ((:shown "The Org file to show, relative to this one" ("karate.org" "a path of your own"))
    (:as "The backend that makes its document" ("latex" "a PDF; the default") ("html" "a web page") ("beamer" "slides"))
    (:file "The picture drawn, a PNG" ("figs/karate.png" "a path of your own"))
-   (:keywords "The keywords to show; by default, the title and the backend's own"
+   (:keywords "The keywords to show; by default, the title, author, date, and the backend's own"
               ("\"title author\"" "just these") ("nil" "none"))
    (:page "Which of the PDF's pages to show" ("2"))
    (:write "The caption above the Org" ("\"We write Org …\""))
