@@ -2254,7 +2254,7 @@ x \𝓩 y & ≡ a[x] < a[y]          purple:<<hill>>
   :END:
 
 Learn a block once, then use it on a word, a symbol, a paragraph, a section, or a whole file. By way of example, here is
-=red=; the same goes for =box=, =details=, =note=, and [[#make-your-own-blocks][blocks of our own]]. Hover a box for more.
+=red=; the same goes for =box=, =details=, =note=, and [[#our-first-block][blocks of our own]]. Hover a box for more.
 
 #+begin_graph :direction right :node.shape box :node.style "rounded,filled" :node.fillcolor white :node.color "#d0d7de" :node.fontname Helvetica :edge.color gray50 :ranksep 0.4 :nodesep 0.12
 #+name: hub
@@ -2507,9 +2507,9 @@ block ---an Org list, colored by ~#+name:~ tables folded in its ~:TEMPLATES:~ dr
     + [[#c-c-c-v-c-d-to-split-a-block][C-c C-v C-d]] [fn::Split any special block in two at point.] :glance_act:
     + [[#eldoc-for-blocks-and-links][eldoc]] [fn::Hover a #+begin_ line, or a link, for its arguments and gist.] :glance_act:
   + Make your own :glance_make:
-    + [[#make-your-own-blocks][org-defblock]] [fn::A block, its link, and its tag, from one cl-defun-style definition.] :glance_make:
-    + [[#make-your-own-links][org-deflink]] [fn::A link type: how it looks in Emacs and how it exports.] :glance_make:
-    + [[#tags-are-functions-of-org-sections][org-deftag]] [fn::A heading tag as a function of its section.] :glance_make:
+    + [[#our-first-block][org-defblock]] [fn::A block, its link, and its tag, from one cl-defun-style definition.] :glance_make:
+    + [[#our-first-link][org-deflink]] [fn::A link type: how it looks in Emacs and how it exports.] :glance_make:
+    + [[#our-first-tag][org-deftag]] [fn::A heading tag as a function of its section.] :glance_make:
     + [[doc:org-thread-blockcall][org-thread-blockcall]] [fn::Compose blocks: solution is details of a box of details.] :glance_make:
   + Options :glance_make:
     + org-defblock-evaluate-switches [fn::May a document's :when, :let, and :C-c_C-c run Lisp? Ask, by default.] :glance_make:
@@ -3600,7 +3600,7 @@ Clicks: <b id="n">0</b>
   :CUSTOM_ID: showcases
   :END:
 
-  Every example on this page is a showcase. We may showcase a section, a block, an HTML page, or a whole file.
+  Every example on this page is a showcase. We may showcase a section, a block, some keys, an HTML page, or a whole file.
 
 *** A section: the tag =:showcase:=
   :PROPERTIES:
@@ -3684,6 +3684,37 @@ Press kbd:C-h_t for Emacs' tutorial.
     that opens with =*= by a comma.
   + Other switches apply as ever: =:let= to the source, =:folded= to the whole showing.
   + The cards are boxes, so =#+property: header-args:box :background-color pink= colors them too.
+
+*** Some keys: =:showcase "C-c C-c"=
+  :PROPERTIES:
+  :CUSTOM_ID: some-keys-showcase-c-c-c-c
+  :END:
+
+  Some things are better pressed than exported. Given keys, a showcase shows what pressing them does to its text, with our
+  cursor at the ▮, if any, else at the start:
+
+#+begin_org :ignore t :showcase "C-c C-c"
+| Fruit | Count |
+|-
+|▮ Kiwi | 7 |
+| Papaya | 11 |
+#+end_org
+
+#+RESULTS[b5ba0008fc]:
+:results:
+#+begin_export org
+| Fruit  | Count |
+|--------+-------|
+| Kiwi   |     7 |
+| Papaya |    11 |
+#+end_export
+:end:
+
+  - Keys are written as ~kbd~ reads them, and include whatever a prompt asks for: =:showcase "M-x org-sort RET a"=.
+    A =⏎= is a =RET=, and =SPC= is a space.
+  - A prefix argument is as we'd press it: =:showcase "C-u C-c C-v C-d"=.
+  - They're pressed in a buffer of their own, so our document stays as it is.
+  - It's a test too: should those keys one day do otherwise, our next export warns.
 
 *** An HTML page: =#+begin_src html :showcase t=
   :PROPERTIES:
@@ -7292,7 +7323,7 @@ looks and behaves. By way of example, here is the above again, tooltip and next/
                   (or description label)))
 #+end_src
 
-See [[https://alhassy.com/org-special-block-extras-developers-guide#make-your-own-links][the developer's guide]] for more, such as links that take named arguments.
+See [[https://alhassy.com/org-special-block-extras-reference#make-your-own-links][the reference]] for more, such as links that take named arguments.
 
 * Practice problems ---Now you try! :draft:
 :PROPERTIES:
@@ -7920,63 +7951,708 @@ The above is a differential equation with $\ddot{x}$.
 #+end_details
 
 * Make your own blocks and links ---A developer's guide
-  :PROPERTIES:
-  :CUSTOM_ID:   org-special-block-extras-developers-guide
-  :TITLE:       org-special-block-extras: Make your own blocks and links
-  :DESCRIPTION: A developer's guide to org-defblock, org-deflink, org-deftag, and the key bindings they get for free.
-  :END:
+:PROPERTIES:
+:CUSTOM_ID:   org-special-block-extras-developers-guide
+:TITLE:       org-special-block-extras: Make your own blocks and links
+:DESCRIPTION: What even is a special block? Let's make one, in four lines; then a link, and a tag. No Lisp wizardry needed.
+:END:
 
-  Every block and link above is made with the very tools below, so a new one of our own is a
-  ~defun~ away.
+By the end of this page, we'll have made a block, a link, and a tag of our own, each in a few lines of Lisp.
+
+#+begin_tip Try it!
+What's under “We write Org …” is always a whole Org file. Paste it into one, turn on doc:org-special-block-extras-mode,
+then press kbd:C-c_C-e_h_o to see it in a browser.
+#+end_tip
+
+** What even is a special block?
+:PROPERTIES:
+:CUSTOM_ID: what-even-is-a-special-block
+:END:
+
+It's some text with a name around it: =#+begin_NAME= above, =#+end_NAME= below. Org comes with a few, such as =center= and
+=quote=:
+
+#+begin_org :ignore t :showcase t
+#+begin_center
+Mind the gap.
+#+end_center
+
+#+begin_quote
+Mind the gap.
+#+end_quote
+#+end_org
+
+#+RESULTS[1b764c5a47]:
+:results:
+#+begin_export html
+<div class="org-center">
+<p>
+Mind the gap.
+</p>
+</div>
+
+<blockquote>
+<p>
+Mind the gap.
+</p>
+</blockquote>
+#+end_export
+#+begin_export latex
+\begin{center}
+Mind the gap.
+\end{center}
+
+\begin{quote}
+Mind the gap.
+\end{quote}
+#+end_export
+:end:
+
+The same text, yet two looks: the name says what becomes of the text. So *a block is a function*, from the text we write
+to the text we get.
+
+** Blocks we've likely met already
+:PROPERTIES:
+:CUSTOM_ID: blocks-we-ve-likely-met-already
+:END:
+
+Org's own blocks are functions too. Here's what each does to its text:
+
+| Block     | What becomes of its text               |
+|-----------+----------------------------------------|
+| =center=  | It's centered                          |
+| =quote=   | It's indented, as a quotation          |
+| =verse=   | It keeps its line breaks, as a poem    |
+| =example= | It's shown as is, markup and all       |
+| =src=     | It's shown as code, in color           |
+| =comment= | It vanishes!                           |
+
+** What if we make up a name?
+:PROPERTIES:
+:CUSTOM_ID: what-if-we-make-up-a-name
+:END:
+
+Let's try =shout=. Org doesn't know what we mean, so it passes the name along, in the hope that
+someone else does:
+
+#+begin_example :tile "We write Org"
+,#+begin_shout
+I /love/ Emacs!
+,#+end_shout
+#+end_example
+
+#+begin_src html :tile "A web page gets"
+<div class="shout">
+I <i>love</i> Emacs!
+</div>
+#+end_src
+
+#+begin_src latex :tile "A PDF gets"
+\begin{shout}
+I \emph{love} Emacs!
+\end{shout}
+#+end_src
+
+We could now explain =shout= twice, in CSS for the web and in LaTeX for PDFs. Or, we could explain it once, in Lisp. Let's!
+
+#+begin_details Why not write the HTML, or the LaTeX, ourselves?
+- Then we can't use Org within it: no =/slanted/= text, no links, no lists.
+- Then our document suits the web, or a PDF, but not both.
+
+With a block of our own, we write once, and export everywhere.
+#+end_details
+
+** Our first block
+:PROPERTIES:
+:CUSTOM_ID: our-first-block
+:END:
+
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
+(org-defblock shout (&context contents)
+  "Shout the CONTENTS."
+  (upcase contents))
+#+end_src
+
+#+begin_shout
+Mind the /gap/!
+#+end_shout
+#+end_org
+
+#+RESULTS[437764f7cf]:
+:results:
+#+begin_export html
+<p>
+MIND THE <i>GAP</i>!
+</p>
+#+end_export
+#+begin_export latex
+MIND THE \emph{GAP}!
+#+end_export
+:end:
+
+That's all there is to it: doc:org-defblock makes a block just as doc:defun makes a function.
+- =shout= is its name, so we write =#+begin_shout=.
+- =&context contents= asks for the text within the block.
+- ="Shout the CONTENTS."= is its documentation, which Emacs shows when we hover over a =#+begin_shout=.
+- =(upcase contents)= is what we get; see doc:upcase. Notice that /gap/ is still slanted: our text is Org, as ever.
+
+#+begin_details What's all that on the first line?
+=:exports results :results none= tells Org to run our Lisp when we export, and to show neither the Lisp nor its value. It keeps each example here to one
+file; Org asks before it runs any. For a block that we'd like in all of our files, we put the Lisp in our Emacs init file
+instead.
+#+end_details
+
+** A block with an argument
+:PROPERTIES:
+:CUSTOM_ID: a-block-with-an-argument
+:END:
+
+Functions take arguments, and so do blocks. Let's sign our letters:
+
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
+(org-defblock letter (&optional (from "A secret admirer")
+                      &context contents)
+  "Sign the CONTENTS as being FROM someone."
+  (format "%s Yours truly, %s" contents from))
+#+end_src
+
+#+begin_letter Musa
+Emacs for the win!
+#+end_letter
+
+#+begin_letter
+Mind the gap.
+#+end_letter
+#+end_org
+
+#+RESULTS[7bd87634dc]:
+:results:
+#+begin_export html
+<p>
+Emacs for the win!
+</p>
+Yours truly, Musa
+
+<p>
+Mind the gap.
+</p>
+Yours truly, A secret admirer
+#+end_export
+#+begin_export latex
+Emacs for the win!
+Yours truly, Musa
+
+Mind the gap.
+Yours truly, A secret admirer
+#+end_export
+:end:
+
+What we write right after the block's name is its =&optional= argument, here =from=; sans it, we get the default. As for
+doc:format, it fills in the blanks: each =%s= is one.
+
+** Arguments with names
+:PROPERTIES:
+:CUSTOM_ID: arguments-with-names
+:END:
+
+An argument may have a name, too, so that we needn't remember which comes first. Here's a postcard: whom is it to, and in what color?
+
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
+(org-defblock postcard
+  (&optional (to "friend") &key (color "teal")
+   &context contents)
+  "Write CONTENTS on a postcard TO someone."
+  (format "<div style='border: 3px dashed %s;
+                       padding: 1em; margin: 1em'>
+             <b>Dear %s,</b> %s </div>"
+          color to contents))
+#+end_src
+
+#+begin_postcard Jasim :color purple
+Wish you were here!
+#+end_postcard
+
+#+begin_postcard
+Mind the gap.
+#+end_postcard
+#+end_org
+
+#+RESULTS[f75d24b000]:
+:results:
+#+begin_export html
+<div style='border: 3px dashed purple;
+                       padding: 1em; margin: 1em'>
+             <b>Dear Jasim,</b> 
+<p>
+Wish you were here!
+</p>
+</div>
+
+<div style='border: 3px dashed teal;
+                       padding: 1em; margin: 1em'>
+             <b>Dear friend,</b> 
+<p>
+Mind the gap.
+</p>
+</div>
+#+end_export
+#+begin_export latex
+<div style='border: 3px dashed purple;
+                       padding: 1em; margin: 1em'>
+             <b>Dear Jasim,</b> 
+Wish you were here!
+</div>
+
+<div style='border: 3px dashed teal;
+                       padding: 1em; margin: 1em'>
+             <b>Dear friend,</b> 
+Mind the gap.
+</div>
+#+end_export
+:end:
+
+- =&optional (to "friend")= is as before: what we write right after the block's name.
+- =&key (color "teal")= is given by name, as =:color purple=; sans it, we get ="teal"=.
+- doc:format puts them, and the contents, into some HTML.
+
+If we misspell a name, say =:colour purple=, the export stops and tells us so.
+
+** A block for the web, and for PDFs
+:PROPERTIES:
+:CUSTOM_ID: a-block-for-the-web-and-for-pdfs
+:END:
+
+Our postcard is HTML, so it looks right only on the web. To know where we're headed, we ask for the =backend= too:
+
+#+begin_src emacs-lisp
+(org-defblock postcard
+  (&optional (to "friend") &key (color "teal") :latex-head ("xcolor" "tcolorbox")
+   &context backend contents)
+  "Write CONTENTS on a postcard TO someone."
+  (format (if (eq backend 'latex)
+              "\\begin{tcolorbox}[colframe=%s, title={Dear %s,}] %s \\end{tcolorbox}"
+            "<div style='border: 3px dashed %s; padding: 1em'> <b>Dear %s,</b> %s </div>")
+          color to contents))
+#+end_src
+
+The =:latex-head= names the LaTeX packages that our block needs; a PDF with a postcard then loads them by itself. Here it is:
+
+#+begin_showcase images/postcard.org :as latex :file images/postcard.png :get "… and get this PDF"
+#+end_showcase
+
+# Picture be38ce64a8, of the showcase above; C-c C-c there retakes it.
+[[file:images/postcard.png]]
+
+** One definition, four ways to write it
+:PROPERTIES:
+:CUSTOM_ID: one-definition-four-ways-to-write-it
+:END:
+
+Each block we make is also a link, a keyword, and a tag; so we pick whichever suits the size of our text.
+
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
+(org-defblock shout (&context contents)
+  "Shout the CONTENTS."
+  (upcase contents))
+#+end_src
+
+A word or two, by a [[shout:][link]].
+
+#+shout:
+One paragraph, or list, or table, by a keyword.
+
+#+begin_shout
+As much as we like, by a block.
+#+end_shout
+
+,* A whole section, by a tag :shout:
+Its text is shouted.
+#+end_org
+
+#+RESULTS[1154ff91be]:
+:results:
+#+begin_export html
+<p>
+A word or two, by a LINK.
+</p>
+
+
+<p>
+ONE PARAGRAPH, OR LIST, OR TABLE, BY A KEYWORD.
+</p>
+
+
+
+<p>
+AS MUCH AS WE LIKE, BY A BLOCK.
+</p>
+<div id="outline-container-org0000001" class="outline-2">
+<h2 id="org0000001">A whole section, by a tag</h2>
+<div class="outline-text-2" id="text-org0000001">
+
+<p>
+ITS TEXT IS SHOUTED.
+</p>
+</div>
+</div>
+#+end_export
+#+begin_export latex
+A word or two, by a LINK.
+
+
+ONE PARAGRAPH, OR LIST, OR TABLE, BY A KEYWORD.
+
+
+
+AS MUCH AS WE LIKE, BY A BLOCK.
+\section*{A whole section, by a tag}
+\label{sec:org0000001}
+
+ITS TEXT IS SHOUTED.
+#+end_export
+:end:
+
+** Our first link
+:PROPERTIES:
+:CUSTOM_ID: our-first-link
+:END:
+
+A link, too, is a function: from its label, and its description if there's one, to the text we get. When a link is all we
+want, doc:org-deflink makes just that:
+
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
+(org-deflink wiki (topic &optional words)
+  "Link to Wikipedia's article on TOPIC."
+  :follow (browse-url (concat "https://en.wikipedia.org/wiki/" topic))
+  :export (format "<a href='https://en.wikipedia.org/wiki/%s'>%s</a>"
+                  topic (or words topic)))
+#+end_src
+
+We love wiki:Lisp, and [[wiki:Emacs][our favourite editor]].
+#+end_org
+
+#+RESULTS[c80f963f0b]:
+:results:
+#+begin_export html
+<p>
+We love <a href='https://en.wikipedia.org/wiki/Lisp'>Lisp</a>, and <a href='https://en.wikipedia.org/wiki/Emacs'>our favourite editor</a>.
+</p>
+#+end_export
+#+begin_export latex
+We love <a href='https://en.wikipedia.org/wiki/Lisp'>Lisp</a>, and <a href='https://en.wikipedia.org/wiki/Emacs'>our favourite editor</a>.
+#+end_export
+:end:
+
+- =:export= is what we get in the document.
+- =:follow= is what happens when we click on the link within Emacs; see doc:browse-url.
+
+There's also =:face=, for the link's look in Emacs, and =:help-echo=, for what it says when we hover over it.
+
+** Our first tag
+:PROPERTIES:
+:CUSTOM_ID: our-first-tag
+:END:
+
+And a tag? That's a function on a section. With doc:org-deftag, our Lisp runs where the heading was, and writes whatever
+should be there instead:
+
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
+(org-deftag wip ()
+  "Warn that the section is a work in progress."
+  (insert o-heading "\n"
+          "/Work in progress ---come back soon!/\n\n"))
+#+end_src
+
+,* Chapter One
+It was a dark and stormy night.
+
+,* Chapter Two :wip:
+And then ...
+#+end_org
+
+#+RESULTS[a2cf9d2828]:
+:results:
+#+begin_export html
+<div id="outline-container-org0000001" class="outline-2">
+<h2 id="org0000001">Chapter One</h2>
+<div class="outline-text-2" id="text-org0000001">
+<p>
+It was a dark and stormy night.
+</p>
+</div>
+</div>
+<div id="outline-container-org0000004" class="outline-2">
+<h2 id="org0000004">Chapter Two</h2>
+<div class="outline-text-2" id="text-org0000004">
+<p>
+<i>Work in progress &mdash;come back soon!</i>
+</p>
+
+
+<p>
+And then &hellip;
+</p>
+</div>
+</div>
+#+end_export
+#+begin_export latex
+\section*{Chapter One}
+\label{sec:org0000001}
+It was a dark and stormy night.
+\section*{Chapter Two}
+\label{sec:org0000004}
+\emph{Work in progress ---come back soon!}
+
+
+And then \ldots{}
+#+end_export
+:end:
+
+** A block that does something in Emacs
+:PROPERTIES:
+:CUSTOM_ID: a-block-that-does-something-in-emacs
+:END:
+
+Pressing kbd:C-c_C-c in a =src= block runs it. We can say what those keys do in /our/ block, by doc:org-def-action:
+
+#+begin_src emacs-lisp
+(org-def-action shout ()
+  "Say how many words we're shouting."
+  (message "That's %d words!" (length (split-string raw-contents))))
+#+end_src
+
+Now kbd:C-c_C-c within a =#+begin_shout= says, e.g., /That's 3 words!/ For what else this can do, see how
+[[https://alhassy.com/org-special-block-extras-reference#by-way-of-example-a-calculator-much-as-babel-s][a calculator block]] writes its answers beneath itself.
+
+** Keys we get for free
+:PROPERTIES:
+:CUSTOM_ID: keys-we-get-for-free
+:END:
+
+Our blocks work with Emacs' usual keys already; there's nothing more to write.
+
+| We press               | We get                                                              |
+|------------------------+---------------------------------------------------------------------|
+| =C-c '=                | [[https://alhassy.com/org-special-block-extras-reference#c-c-quote-for-your-own-blocks][The block in a buffer of its own]], to edit it there                  |
+| =C-c C-v C-d=          | [[https://alhassy.com/org-special-block-extras-reference#c-c-c-v-c-d-to-split-a-block][The block split in two]]                                              |
+| =C-c C-v C-j=          | [[https://alhassy.com/org-special-block-extras-reference#c-c-c-v-c-j-to-insert-an-argument][Its arguments, to pick from]]                                         |
+
+#+begin_details Two tips for writing in blocks
+- To see only the block we're in, press kbd:C-x_n_e; to see the whole file again, press kbd:C-x_n_w. See
+  doc:org-narrow-to-element.
+- A block can't hold another of the same name: Org ends the outer one at the first =#+end_NAME= it meets.
+#+end_details
+
+** Hover, to see how a block is called
+:PROPERTIES:
+:CUSTOM_ID: hover-to-see-how-a-block-is-called
+:END:
+
+We needn't remember a block's arguments either. With our cursor on its =#+begin_= line, Emacs shows them, with an example:
+
+[[file:images/hover.png]]
+
+This is for our own blocks too, and the words are those of our documentation string. The little window is
+[[https://github.com/casouri/eldoc-box][eldoc-box]]; sans it, the first line shows at the bottom of Emacs.
+
+** A block, or an =ox-FOO= package?
+:PROPERTIES:
+:CUSTOM_ID: a-block-or-an-ox-foo-package
+:END:
+
+Org has another way to change what we get: an export backend, such as =ox-html=, or one of our own. Which should we make?
+*A block says what some text becomes; a backend says what a whole document becomes.*
+
+| We'd like …                                                    | So we make a … |
+|----------------------------------------------------------------+----------------|
+| Some of our text to look, or act, differently                  | block          |
+| It to work on the web, in PDFs, and in slides alike            | block          |
+| To nest it in other blocks, or mix it with them                | block          |
+| Every heading, or every list, to look differently              | backend        |
+| Other paper, or a header on each page                          | backend        |
+| A new kind of file altogether, or an entry in the =C-c C-e= menu | backend        |
+
+** Why =ox-cheat-sheet=, when we have =parallel=?
+:PROPERTIES:
+:CUSTOM_ID: why-ox-cheat-sheet-when-we-have-parallel
+:END:
+
+Writing =#+parallel: 2= atop a file sets all of it in two columns. Yet we also have [[https://github.com/alhassy/ox-cheat-sheet][ox-cheat-sheet]], a backend that makes
+two-column cheat sheets. What gives?
+
+A cheat sheet is more than its columns. It's on landscape paper, each page has a header, a =*= heading is a box, and a =**=
+heading is but a line. A block can do none of these: by the time it gets its contents, their headings are made already, and
+the paper is chosen.
+
+They work together, though. The backend makes the page, and leaves what's on it to blocks; it even makes a few of its own,
+with doc:org-defblock. And since it derives from Org's LaTeX backend, each block that works in a PDF works in a cheat sheet.
+
+** When a block is the wrong tool
+:PROPERTIES:
+:CUSTOM_ID: when-a-block-is-the-wrong-tool
+:END:
+
+- /Many formats./ Each block says what it is in HTML, and again in LaTeX. With ten blocks, a third format is ten more cases to
+  write; if that format is what we're after, a backend says it all in one place.
+- /The document at large./ A block sees its own text, not what's around it. To number all figures, or to gather all
+  exercises at the end, we need a backend, or one of Org's export hooks.
+- /Readers without our package./ On GitHub, say, our blocks show as plain text, sans their look. Whoever exports our file
+  needs our Lisp too; though that's as true of a backend.
+
+** Where to next?
+:PROPERTIES:
+:CUSTOM_ID: where-to-next
+:END:
+
+Every option there is ---looks within Emacs, defaults for a whole file, and more--- is in
+[[https://alhassy.com/org-special-block-extras-reference][the reference]]. For ideas, [[https://alhassy.com/org-special-block-extras-user-guide][the user's guide]] shows each block
+this package comes with; all of them are made just as ours were.
+
+We hope that making a block is how many an Emacs user comes to write their first Lisp!
+
+* Your own blocks and links, in full ---A reference
+:PROPERTIES:
+:CUSTOM_ID:   org-special-block-extras-reference
+:TITLE:       org-special-block-extras: Your own blocks and links, in full
+:DESCRIPTION: Every option of org-defblock, org-deflink, org-deftag, and org-def-action, and the keys our blocks get for free.
+:END:
+
+New to this? Start with [[https://alhassy.com/org-special-block-extras-developers-guide][the developer's guide]], which builds up to these one small example at a time.
 
 ** Make your own blocks with =org-defblock=
   :PROPERTIES:
   :CUSTOM_ID: make-your-own-blocks
   :END:
 
-  We declare a block just as we declare a function with ~cl-defun~: the block's main
+  We declare a block just as we declare a function with doc:cl-defun: the block's main
   argument ---written right after =#+begin_NAME=--- is its =&optional= argument, and its
   header arguments are its =&key= arguments. After =&context= come the names the body
   needs of the export: ~backend~, the current export backend, and ~contents~, the block's
   Org-parsed contents; there are also ~raw-contents~, ~args~, ~link?~, and ~anchor~.  The
   body sees only what it so asks for, so none of ours shadows a variable of its own; a name
   already taken may be had under another, as in =&context ((:contents text))=. See the
-  docstring of ~org-defblock~ for the lot, and why we prefer this to anaphora.
+  docstring of doc:org-defblock for the lot, and why we prefer this to anaphora.
 
-  #+begin_src emacs-lisp
-(org-defblock note (&optional (title "Note") &key (color "teal") &context backend contents)
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
+(org-defblock note (&optional (title "Note")
+                    &key (color "teal")
+                    &context backend contents)
   "Call out CONTENTS under TITLE, tinted COLOR."
-  (pcase backend
-    ('html (format "<div style=\"border-left: 4px solid %s; padding-left: 1em\"><b>%s</b>%s</div>"
-                   color (org-inline title) contents))
-    (_     (format "\\textbf{\\color{%s}%s} %s" color (org-inline title) contents))))
-  #+end_src
+  (format
+   (if (eq backend 'html)
+       "<div style='border-left: 4px solid %s;
+                    padding-left: 1em'>
+          <b>%s</b> %s </div>"
+     "\\textbf{\\color{%s}%s} %s")
+   color (org-inline title) contents))
+#+end_src
 
-  Now the following binds ~title~ to ="Heads up"= and ~color~ to =red=; omit either, and
-  its default is used. The main argument may also be given by its name, as a keyword:
-  =#+begin_note :title "Heads up"= is the same block.
-  #+begin_example
 #+begin_note "Heads up" :color red
 Mind the gap.
 #+end_note
-  #+end_example
+
+#+begin_note
+Mind the gap.
+#+end_note
+#+end_org
+
+#+RESULTS[9b05286d48]:
+:results:
+#+begin_export html
+<div style='border-left: 4px solid red;
+                    padding-left: 1em'>
+          <b>Heads up</b> 
+<p>
+Mind the gap.
+</p>
+</div>
+
+<div style='border-left: 4px solid teal;
+                    padding-left: 1em'>
+          <b>Note</b> 
+<p>
+Mind the gap.
+</p>
+</div>
+#+end_export
+#+begin_export latex
+\textbf{\color{red}Heads up} 
+Mind the gap.
+
+
+\textbf{\color{teal}Note} 
+Mind the gap.
+#+end_export
+:end:
+
+  So the first binds ~title~ to ="Heads up"= and ~color~ to =red=, whereas the second uses their defaults. The main
+  argument may also be given by its name, as a keyword: =#+begin_note :title "Heads up"= is the same block.
+
   As with ~cl-defun~, a header argument the block does not declare ---say, a misspelt
   =:colour red=--- is an export-time error, unless the arglist writes =&allow-other-keys=, as
   the package's own blocks do; so, =()= takes no arguments at all.
 
+*** One rendering per backend
+  :PROPERTIES:
+  :CUSTOM_ID: one-rendering-per-backend
+  :END:
+
   For any backend derived from HTML or LaTeX ---org-reveal's, ox-hugo's, ox-gfm's, beamer's, or
   our own--- ~backend~ is =html= or =latex=, so one rendering serves them all. To single one out,
-  we ask Org's own ~org-export-current-backend~; by way of example, a docsy alert in Hugo:
-  #+begin_src emacs-lisp
-(org-defblock noteblock (&optional (title "Note") &key (color "primary") &context backend raw-contents contents)
-  "A note: a docsy alert in Hugo, a noteblock environment in LaTeX, a box elsewhere in HTML."
-  (cond ((org-export-derived-backend-p org-export-current-backend 'hugo)
-         (format "{{%% alert title=\"%s\" color=\"%s\" %%}}\n%s\n{{%% /alert %%}}" title color raw-contents))
-        ((equal backend 'latex) (format "\\begin{noteblock}\n%s\n\\end{noteblock}" contents))
-        (t (format "<div class=\"note\">%s</div>" contents))))
-  #+end_src
+  we ask Org's own doc:org-export-current-backend; by way of example, a docsy alert in Hugo:
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
+(org-defblock noteblock (&optional (title "Note")
+                         &context backend raw-contents contents)
+  "A docsy alert in Hugo; a box elsewhere."
+  (cond ((org-export-derived-backend-p
+          org-export-current-backend 'hugo)
+         (format "{{%% alert title=\"%s\" %%}}\n%s\n{{%% /alert %%}}"
+                 title raw-contents))
+        ((eq backend 'latex)
+         (format "\\fbox{%s: %s}" title contents))
+        (t
+         (format "<fieldset><legend>%s</legend>%s</fieldset>"
+                 title contents))))
+#+end_src
+
+#+begin_noteblock Careful
+Mind the gap.
+#+end_noteblock
+#+end_org
+
+#+RESULTS[810bbc2698]:
+:results:
+#+begin_export html
+<fieldset><legend>Careful</legend>
+<p>
+Mind the gap.
+</p>
+</fieldset>
+#+end_export
+#+begin_export latex
+\fbox{Careful: 
+Mind the gap.
+\ifhmode\unskip\fi}
+#+end_export
+:end:
+
+  This page is no Hugo's, so we see the box.
+
   In similar spirit, ~(org-export-markdown-p)~ and ~(org-export-beamer-p)~ single out Markdown and
   beamer.
+
+*** Org markup within a block, and within its arguments
+  :PROPERTIES:
+  :CUSTOM_ID: org-markup-within-a-block-and-within-its-arguments
+  :END:
 
   Every block is also a link, with the label as main argument and the description as
   contents: =[[note:Heads up][Mind the gap.]]=.
@@ -7992,88 +8668,305 @@ Mind the gap.
   Wherever the output is no prose, the same links mean the same things: in a math block, a proof tree,
   and inline =$…$=, =red:x= is ={\color{red}x}= and =[[tooltip:x][a tip]]= hovers; in a graph, =red:x=
   colors its node's label, a =tooltip:= is the node's tooltip, a web link its URL, and =$\lambda_{x}$=
-  shows as λ subscripted x. Each link says what it means once, in ~org-markup-links~; a link of our own
+  shows as λ subscripted x. Each link says what it means once, in doc:org-markup-links; a link of our own
   joins that list to reach maths and graphs alike.
 
-  A block names what its document's head needs, added once, by ~:latex-head~ and ~:html-head~; say,
-  ~(org-defblock thm (&optional title :latex-head ("amsthm" "\\newtheorem{theorem}{Theorem}")) …)~. A
-  LaTeX item is a package name or any preamble line; an HTML item is HTML, a symbol holding it, or
-  ~mathjax~. An export that uses the block adds each item its head lacks; one that does not, adds none.
-  The lists go unquoted; e.g., ~:html-head (mathjax my-html-head "<style>.aside {color: gray}</style>")~.
+*** What the document's head needs
+  :PROPERTIES:
+  :CUSTOM_ID: what-the-document-s-head-needs
+  :END:
+
+  A block names what its document's head needs, added once, by ~:latex-head~ and ~:html-head~:
+
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
+(org-defblock thm (&optional (title "")
+                   :latex-head
+                   ("amsthm" "\\newtheorem{thm}{Theorem}")
+                   :html-head
+                   ("<style>.thm {font-style: italic}</style>")
+                   &context backend contents)
+  "A theorem, named TITLE."
+  (format (if (eq backend 'latex)
+              "\\begin{thm}[%s] %s \\end{thm}"
+            "<div class='thm'><b>Theorem (%s).</b> %s</div>")
+          title contents))
+#+end_src
+
+#+begin_thm Pythagoras
+In a right triangle, $a^2 + b^2 = c^2$.
+#+end_thm
+#+end_org
+
+#+RESULTS[fb4a066395]:
+:results:
+#+begin_export html
+<div class='thm'><b>Theorem (Pythagoras).</b> 
+<p>
+In a right triangle, \(a^2 + b^2 = c^2\).
+</p>
+</div>
+#+end_export
+#+begin_export latex
+\begin{thm}[Pythagoras] 
+In a right triangle, \(a^2 + b^2 = c^2\).
+\end{thm}
+#+end_export
+:end:
+
+  A LaTeX item is a package name or any preamble line; an HTML item is HTML, a symbol holding it, or ~mathjax~. An
+  export that uses the block adds each item its head lacks; one that does not, adds none. The lists go unquoted.
 
   Name a package, ~"amsthm"~, rather than write ~"\\usepackage{amsthm}"~: a name is left be when the
   document loads it already, options and all ---say, ~\usepackage[thmmarks]{amsthm}~--- whereas a line
   is left be only when the document has that very line; else the package loads twice, and differing
   options clash.
 
+*** Overriding Org's own blocks
+  :PROPERTIES:
+  :CUSTOM_ID: overriding-org-s-own-blocks
+  :END:
+
   Even Org's own blocks ---=quote=, =verse=, =center=, =example=, =src=, =export=, and =comment=---
   are fair game: an ~(org-defblock verse …)~ overrides every =#+begin_verse=, saying so in
   =*Messages*=. To leave some to Org, a handler hands them back; by way of example, a verse
   signed by its poet, else Org's own:
-  #+begin_src emacs-lisp
-(org-defblock verse (&optional poet &context raw-contents contents)
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
+(org-defblock verse (&optional poet &context raw-contents)
   "A verse, signed by POET; sans one, Org's own verse."
-  (if (org-string-nw-p poet)
-      (format "\\begin{verse}\n%s\n\\end{verse}\n--- %s" contents poet)
-    (org-parse (org-builtin-block "verse" raw-contents))))
-  #+end_src
-  Our own =quote= does just this: given a citation, it is ours; else, Org's own. Moreover, defaults may change long after the
+  (let ((verse (org-builtin-block "verse" raw-contents)))
+    (org-parse (if poet (format "%s\n/---%s/" verse poet)
+                 verse))))
+#+end_src
+
+#+begin_verse "Robert Frost"
+I took the one less traveled by,
+And that has made all the difference.
+#+end_verse
+
+#+begin_verse
+No poet,
+so Org's own.
+#+end_verse
+#+end_org
+
+#+RESULTS[cd3c5bd0da]:
+:results:
+#+begin_export html
+<p class="verse">
+I took the one less traveled by,<br />
+And that has made all the difference.<br />
+</p>
+<p>
+<i>&mdash;Robert Frost</i>
+</p>
+
+
+<p class="verse">
+No poet,<br />
+so Org's own.<br />
+</p>
+#+end_export
+#+begin_export latex
+\begin{verse}
+I took the one less traveled by,\\
+And that has made all the difference.\\
+\end{verse}
+\emph{---Robert Frost}
+
+
+\begin{verse}
+No poet,\\
+so Org's own.\\
+\end{verse}
+#+end_export
+:end:
+
+  Our own =quote= does just this: given a citation, it is ours; else, Org's own.
+
+*** Defaults, for a file or a section
+  :PROPERTIES:
+  :CUSTOM_ID: defaults-for-a-file-or-a-section
+  :END:
+
+  Defaults may change long after the
   block is defined, just as a src block's header-args do ---there is nothing new to learn. A
   =NAME= block reads them as a src block of language =NAME= would; from weakest to strongest:
   ~(setq org-babel-default-header-args:note '((:color . "orange")))~, then
   =#+property: header-args:note :color orange= for the whole file, then =:header-args:note:= in
   a heading's drawer for its subtree ---=:header-args:note+:= adds to it--- then =#+header:=
-  lines just above the block, and finally the block's own line. By way of example, every note
-  in this section is orange, and the second is boxed too:
-  #+begin_example
+  lines just above the block, and finally the block's own line. By way of example, every box
+  in this section is pink, and the second is folded too:
+#+begin_org :ignore t :showcase t
 ,* Exercises
 :PROPERTIES:
-:header-args:note: :color orange
+:header-args:box: :background-color pink
 :END:
 
-,#+begin_note Hint
+#+begin_box Hint
 Try induction.
-,#+end_note
+#+end_box
 
-,#+header: :boxed t
-,#+begin_note Answer
-By induction on n.
-,#+end_note
-  #+end_example
+#+header: :folded t
+#+begin_box Answer
+By induction on $n$.
+#+end_box
+#+end_org
+
+#+RESULTS[3f0e31f8c1]:
+:results:
+#+begin_export html
+<div id="outline-container-org0000001" class="outline-2">
+<h2 id="org0000001">Exercises</h2>
+<div class="outline-text-2" id="text-org0000001">
+<div style="padding: 1em;background-color: #FFCCFF;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Hint</h3> 
+<p>
+Try induction.
+</p>
+</div>
+
+<details class="code-details" style="padding: 1em; background-color: #fffdf8; border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;">
+<summary><strong><font face="Courier" size="3" color="#1a1a1a">Box</font></strong></summary>
+<div style="padding: 1em;background-color: #FFCCFF;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Answer</h3> 
+<p>
+By induction on \(n\).
+</p>
+</div>
+
+</details>
+</div>
+</div>
+#+end_export
+#+begin_export latex
+\section*{Exercises}
+\label{sec:org0000001}
+\colorlet{osbe-box-back}{pink}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Hint},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+Try induction.
+\end{tcolorbox}
+
+\definecolor{osbe-bg}{HTML}{fffdf8}\definecolor{osbe-fg}{HTML}{1a1a1a}\begin{quote}
+\begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={Box},sharp corners,boxrule=0.4pt]
+\colorlet{osbe-box-back}{pink}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Answer},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+By induction on \(n\).
+\end{tcolorbox}
+
+\end{tcolorbox}
+\end{quote}
+#+end_export
+:end:
+
   A main argument is given by its name, as in =:title Hint=; and [[#switches-for-every-block][switches]], such as =:let= and
   =:folded=, are inherited alike ---a src block of language =LANG= even takes them from Babel's
   own =header-args:LANG=. See =C-h f org--block-header-args=.
 
+*** A block, a link, a tag, and a keyword
+  :PROPERTIES:
+  :CUSTOM_ID: a-block-a-link-a-tag-and-a-keyword
+  :END:
+
   One definition gives four faces: a block, a link, a tag, and a keyword. A section tagged
-  =:note:= exports as a =note= block around its own text, up to the next heading; a main
+  =:details:= exports as a =details= block around its own text, up to the next heading; a main
   argument named =title= is the heading's title, and the section's properties supply keyword
-  arguments by name. A line =#+note: ARGS= exports as a =note= block around the one element
+  arguments by name. A line =#+details: ARGS= exports as a =details= block around the one element
   beneath it. So all four of these agree:
-  #+begin_example
-#+begin_note "Heads up" :color red
+#+begin_org :ignore t :showcase t
+#+begin_details "Heads up" :title-color red
 Mind the gap.
-#+end_note
+#+end_details
 
-[[note:Heads up][Mind the gap.]]
+[[details:Heads up :title-color red][Mind the gap.]]
 
-,* Heads up        :note:
+#+details: "Heads up" :title-color red
+Mind the gap.
+
+,* Heads up        :details:
 :PROPERTIES:
-:COLOR: red
+:TITLE-COLOR: red
 :END:
 Mind the gap.
+#+end_org
 
-#+note: "Heads up" :color red
+#+RESULTS[83d6cc6d3f]:
+:results:
+#+begin_export html
+<details class="code-details" style="padding: 1em; background-color: #fffdf8; border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;">
+<summary><strong><font face="Courier" size="3" color="red">Heads up</font></strong></summary>
+<p>
 Mind the gap.
-  #+end_example
+</p>
+
+</details>
+
+<p>
+<details class="code-details" style="padding: 1em; background-color: #fffdf8; border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;">
+<summary><strong><font face="Courier" size="3" color="red">Heads up</font></strong></summary>
+Mind the gap.
+</details>
+</p>
+
+<details class="code-details" style="padding: 1em; background-color: #fffdf8; border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;">
+<summary><strong><font face="Courier" size="3" color="red">Heads up</font></strong></summary>
+<p>
+Mind the gap.
+</p>
+
+</details>
+<div id="outline-container-org0000001" class="outline-2">
+<details class="code-details" style="padding: 1em; background-color: #fffdf8; border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;">
+<summary><h2 id="org0000001" style="display: inline; color: red">Heads up</h2></summary>
+
+<div class="outline-text-2" id="text-org0000001">
+
+
+<p>
+Mind the gap.
+</p>
+</div>
+</details>
+</div>
+#+end_export
+#+begin_export latex
+\definecolor{osbe-bg}{HTML}{fffdf8}\colorlet{osbe-fg}{red}\begin{quote}
+\begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={Heads up},sharp corners,boxrule=0.4pt]
+Mind the gap.
+
+\end{tcolorbox}
+\end{quote}
+
+\definecolor{osbe-bg}{HTML}{fffdf8}\colorlet{osbe-fg}{red}\begin{quote}
+\begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={Heads up},sharp corners,boxrule=0.4pt]
+Mind the gap.
+\end{tcolorbox}
+\end{quote}
+
+\definecolor{osbe-bg}{HTML}{fffdf8}\colorlet{osbe-fg}{red}\begin{quote}
+\begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={Heads up},sharp corners,boxrule=0.4pt]
+Mind the gap.
+
+\end{tcolorbox}
+\end{quote}
+\section*{Heads up}
+\label{sec:org0000001}
+Mind the gap.
+#+end_export
+:end:
+
   Each face suits a different size: the link a phrase, the keyword one element, the block
   as many as we please, and the tag a whole section.
 
-  The keyword takes exactly what a =#+begin_note= line takes ---main argument, keywords,
+*** A keyword: a block around one element
+  :PROPERTIES:
+  :CUSTOM_ID: a-keyword-a-block-around-one-element
+  :END:
+
+  The keyword takes exactly what a =#+begin_details= line takes ---main argument, keywords,
   switches--- and its block ends where the element beneath it does, as Org parses it: a
   paragraph ends at a blank line; a list, a table, or a src block (with its =#+name:=) is
   one element, whole; and so is a block, even one written as a keyword in turn. So these
   two agree too, the second sans any =#+end_=:
-  #+begin_example
+
+#+begin_org :ignore t :showcase t
 #+begin_details Hint
 #+begin_src haskell
 sort [3, 1, 2]
@@ -8084,13 +8977,68 @@ sort [3, 1, 2]
 #+begin_src haskell
 sort [3, 1, 2]
 #+end_src
-  #+end_example
+#+end_org
+
+#+RESULTS[384c485011]:
+:results:
+#+begin_export html
+<details class="code-details" style="padding: 1em; background-color: #fffdf8; border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;">
+<summary><strong><font face="Courier" size="3" color="#1a1a1a">Hint</font></strong></summary>
+<div class="osbe-copy" style="position: relative;">
+<button class="osbe-copy-button" type="button" aria-label="Copy to clipboard" style="position: absolute; top: 0.4em; right: 0.4em; z-index: 1; font-size: 0.75em; cursor: pointer; padding: 0.1em 0.6em; border-radius: 4px; border: 1px solid #ccc; background: #fafafa; opacity: 0.8;" onclick="var p = this.parentElement.querySelector('pre') || this.parentElement, c = p.cloneNode(true); c.querySelectorAll('.linenr').forEach(function (n) { n.remove(); }); var b = this; navigator.clipboard.writeText(c.textContent.replace(/\n$/, '')).then(function () { b.textContent = 'Copied!'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); });">Copy</button>
+<div class="org-src-container">
+<pre class="src src-haskell"><code>sort [3, 1, 2]
+</code></pre>
+</div>
+</div>
+
+</details>
+
+<details class="code-details" style="padding: 1em; background-color: #fffdf8; border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;">
+<summary><strong><font face="Courier" size="3" color="#1a1a1a">Hint</font></strong></summary>
+<div class="osbe-copy" style="position: relative;">
+<button class="osbe-copy-button" type="button" aria-label="Copy to clipboard" style="position: absolute; top: 0.4em; right: 0.4em; z-index: 1; font-size: 0.75em; cursor: pointer; padding: 0.1em 0.6em; border-radius: 4px; border: 1px solid #ccc; background: #fafafa; opacity: 0.8;" onclick="var p = this.parentElement.querySelector('pre') || this.parentElement, c = p.cloneNode(true); c.querySelectorAll('.linenr').forEach(function (n) { n.remove(); }); var b = this; navigator.clipboard.writeText(c.textContent.replace(/\n$/, '')).then(function () { b.textContent = 'Copied!'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); });">Copy</button>
+<div class="org-src-container">
+<pre class="src src-haskell"><code>sort [3, 1, 2]
+</code></pre>
+</div>
+</div>
+
+</details>
+#+end_export
+#+begin_export latex
+\definecolor{osbe-bg}{HTML}{fffdf8}\definecolor{osbe-fg}{HTML}{1a1a1a}\begin{quote}
+\begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={Hint},sharp corners,boxrule=0.4pt]
+\begin{verbatim}
+sort [3, 1, 2]
+\end{verbatim}
+
+\end{tcolorbox}
+\end{quote}
+
+\definecolor{osbe-bg}{HTML}{fffdf8}\definecolor{osbe-fg}{HTML}{1a1a1a}\begin{quote}
+\begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={Hint},sharp corners,boxrule=0.4pt]
+\begin{verbatim}
+sort [3, 1, 2]
+\end{verbatim}
+
+\end{tcolorbox}
+\end{quote}
+#+end_export
+:end:
+
   For more than one element, write the block in full; for the whole file, see [[#file-blocks][below]]. Elsewhere, a
   keyword atop a blank line or a heading, or one naming no block of ours, stays a plain Org keyword; whereas a block named
   after one of Org's own keywords ---say, an ~(org-defblock results …)~--- claims that keyword,
   just as an ~(org-defblock verse …)~ claims =#+begin_verse=. The keyword is an export-time
   abbreviation: in the buffer, it gets none of a block's fontification, =C-c '=, or
   navigation.
+
+*** A tag's arguments
+  :PROPERTIES:
+  :CUSTOM_ID: a-tag-s-arguments
+  :END:
+
   The main argument may come from elsewhere, strongest first: the tag's underscore-separated items, as
   in =:details_Spoiler_alert:= ---tags cannot hold spaces--- then a property of the argument's own name,
   such as =:TITLE:=, and lastly the heading. A main argument that is no title, such as =parallel='s
@@ -8101,15 +9049,25 @@ sort [3, 1, 2]
   contents. Try tagging a heading =:red:= ---or =:blue:=,
   =:teal:=, … any of the 19 colors--- and its text exports in that color.
 
+*** Declining the link, the tag, or the keyword
+  :PROPERTIES:
+  :CUSTOM_ID: declining-the-link-the-tag-or-the-keyword
+  :END:
+
   Should we not want all four, the options =:link nil=, =:tag nil=, and =:keyword nil=
   decline the link, the tag, and the keyword, whereas =:block nil= keeps only the link and
   tag ---e.g., ~(org-defblock note (&optional (title "Note") :tag nil) …)~. The [[#graphs][graph]] block
   declines its keyword, since its contents use =#+graph:= lines of their own. The variable
-  ~org-defblock-links-and-tags~ sets whether blocks come with links, tags, and keywords by
+  doc:org-defblock-links-and-tags sets whether blocks come with links, tags, and keywords by
   default; its documentation weighs the trade-off ---chiefly namespacing: every block claims
   the link type =NAME:=, the tag =:NAME:=, and the keyword =#+NAME:=. So, should =:red:= already mean something else in our
   headings, we set ~org-defblock-links-and-tags~ to nil before loading this package. For just a
   link, or just a tag, there are =org-deflink= and =org-deftag=, below.
+
+*** A tag, and its section's subsections
+  :PROPERTIES:
+  :CUSTOM_ID: a-tag-and-its-section-s-subsections
+  :END:
 
   A tag wraps only its section's own text, since a block cannot hold a heading. By way of
   example, in =* Abstract :abstract:= with a =** Aside= beneath it, the aside stays outside
@@ -8122,12 +9080,40 @@ sort [3, 1, 2]
     no block is written, the handler reading the subtree itself. A [[https://github.com/alhassy/org-special-block-extras/blob/master/graphs-README.org#sections-are-graphs-the-graph-tag][:graph:]] section's
     subheadings are so its nodes.
 
+*** A look for our Org buffers
+  :PROPERTIES:
+  :CUSTOM_ID: a-look-for-our-org-buffers
+  :END:
+
   A block may also say how it looks in our Org buffers, via the option =:fontify=: below,
   =#+begin_proof= shows as /Proof./, =#+end_proof= as ⏹, and the contents in italics too.
   Each part is optional; the text itself is untouched, only displayed differently.
-  #+begin_src emacs-lisp
-(org-defblock proof (&optional title :fontify [:begin "Proof." :end "⏹" :face 'italic]) …)
-  #+end_src
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
+(org-defblock proof
+  (:fontify [:begin "Proof." :end "⏹" :face 'italic]
+   &context raw-contents)
+  "A proof, ending in a tombstone."
+  (org-parse (format "/Proof./ %s ⏹" raw-contents)))
+#+end_src
+
+#+begin_proof
+Obvious.
+#+end_proof
+#+end_org
+
+#+RESULTS[97cdfc287c]:
+:results:
+#+begin_export html
+<p>
+<i>Proof.</i> Obvious. ⏹
+</p>
+#+end_export
+#+begin_export latex
+\emph{Proof.} Obvious. ⏹
+#+end_export
+:end:
+
   Moreover, =:keywords= shows patterns within the contents in a face of their choosing; e.g.,
   a [[#math][math]] block shows each =blue:<<Fold>>= as a tag, in blue, by
   #+begin_src emacs-lisp
@@ -8144,29 +9130,61 @@ sort [3, 1, 2]
   :END:
 
   An Org link =[[NAME:label][description]]= is a function of its label and description;
-  so, we declare one as we would a ~cl-defun~, then say how it exports and how it looks
+  so, we declare one as we would a doc:cl-defun, then say how it exports and how it looks
   within Emacs.
 
-  #+begin_src emacs-lisp
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
 (org-deflink shout (label &optional description backend)
   "Shout the description, else the label."
   :face '(:weight bold :foreground "red")
   :help-echo (format "I'll shout %s" (or description label))
   :export (format (if (eq backend 'latex) "\\textbf{%s}" "<b>%s</b>")
                   (upcase (or description label))))
-  #+end_src
+#+end_src
 
-  Then =shout:hello= and =[[shout:hello][hey there]]= export as *HELLO* and *HEY THERE*.
+Oh, shout:hello ... [[shout:hello][hey there]]!
+#+end_org
+
+#+RESULTS[cc4b8e9125]:
+:results:
+#+begin_export html
+<p>
+Oh, <b>HELLO</b> &hellip; <b>HEY THERE</b>!
+</p>
+#+end_export
+#+begin_export latex
+Oh, \textbf{HELLO} \ldots{} \textbf{HEY THERE}!
+#+end_export
+:end:
+
   Named arguments follow a =&key=, and are given as on a block's first line:
 
-  #+begin_src emacs-lisp
-(org-deflink shout (label &optional description backend &key (end "!") (color "red"))
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
+(org-deflink shout (label &optional description backend
+                    &key (end "!") (color "red"))
   "Shout the description, else the label."
   :face (list :foreground (format "%s" color))
   :export (format "%s%s" (upcase (or description label)) end))
-  #+end_src
+#+end_src
 
-  Then =[[shout:hello :end ?!][Is that so]]= exports as *IS THAT SO?!*. Until the first argument we declare, a =:word= is
+Oh, shout:hello ... [[shout:hello :end ?!][is that so]]
+#+end_org
+
+#+RESULTS[9ed239254a]:
+:results:
+#+begin_export html
+<p>
+Oh, HELLO! &hellip; IS THAT SO?!
+</p>
+#+end_export
+#+begin_export latex
+Oh, HELLO! \ldots{} IS THAT SO?!
+#+end_export
+:end:
+
+  Until the first argument we declare, a =:word= is
   the label's own text; after it, one we don't declare is an error. As with a block, defaults may be set by
   ~org-babel-default-header-args:shout~. A block's link takes the block's arguments, with no work on our part.
 
@@ -8217,33 +9235,83 @@ Types are propositions.
   :CUSTOM_ID: tags-are-functions-of-org-sections
   :END:
 
-  image:https://i.redd.it/rre5ggpx9jya1.png|100%|100%|center|Musa
-
   Just as a special block is a function on a region of text, so too a tag is construable
   as a function on an Org section ([[https://www.reddit.com/r/emacs/comments/13bdlck/tags_are_functions_of_org_sections_%E1%B4%97%D9%88/][Reddit post]]). By way of example, the following
-  renders any section tagged =:quote:= as a =<blockquote>=.
+  renders any section tagged =:said:= as a =<blockquote>=.
 
-  #+begin_src emacs-lisp
-(org-deftag quote (&optional (color "black") &key cite)
-  "HTML export a section as a <blockquote>, its text colored COLOR, crediting CITE."
-  (insert "\n#+html:" (format "<blockquote style=\"color: %s\">" color))
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
+(org-deftag said (&optional (color "black") &key by)
+  "Quote a section, its text in COLOR, crediting BY."
+  (insert "\n#+html: "
+          (format "<blockquote style='color: %s'>" color))
   (org-next-visible-heading 1)
-  (insert (if cite (format "\n#+html: <cite>%s</cite>" cite) "") "\n#+html: </blockquote>"))
-  #+end_src
+  (insert (if by (format "\n#+html: <cite>%s</cite>" by) "")
+          "\n#+html: </blockquote>\n"))
+#+end_src
 
-  As with ~cl-defun~, the =&optional= arguments are positional: the underscore-separated
+,* Tags are functions :said_blue:
+Just as a block is a function on some text, so too a
+tag is a function on a section.
+
+,* So are they all :said:
+:PROPERTIES:
+:COLOR: green
+:BY: Musa
+:END:
+All of them functions!
+
+,* Bye!
+/Have a great evening!/
+#+end_org
+
+#+RESULTS[213d086952]:
+:results:
+#+begin_export html
+<blockquote style='color: blue'>
+<p>
+Just as a block is a function on some text, so too a
+tag is a function on a section.
+</p>
+
+
+</blockquote>
+
+<blockquote style='color: green'>
+<p>
+All of them functions!
+</p>
+
+
+<cite>Musa</cite>
+</blockquote>
+<div id="outline-container-org0000001" class="outline-2">
+<h2 id="org0000001">Bye!</h2>
+<div class="outline-text-2" id="text-org0000001">
+<p>
+<i>Have a great evening!</i>
+</p>
+</div>
+</div>
+#+end_export
+#+begin_export latex
+Just as a block is a function on some text, so too a
+tag is a function on a section.
+
+
+All of them functions!
+\section*{Bye!}
+\label{sec:org0000001}
+\emph{Have a great evening!}
+#+end_export
+:end:
+
+  The first section gives its color in its tag, =:said_blue:=; the second, as a property.
+
+  As with doc:cl-defun, the =&optional= arguments are positional: the underscore-separated
   items after the tag's name bind them in order. Any the tag omits are read from the
   section's property of the same name, and then default. The =&key= arguments are read from
-  properties only ---handy for lots of named info.
-  #+begin_example
-,* Tags are functions of Org sections        :quote_blue:
-,* Tags are functions of Org sections        :quote:
-:PROPERTIES:
-:COLOR: blue
-:CITE: Musa
-:END:
-  #+end_example
-  When both the tag and a property give an argument, the tag wins.
+  properties only ---handy for lots of named info. When both the tag and a property give an argument, the tag wins.
 
   The body runs at export time, with point where the heading used to be ---it has been
   erased, along with its property drawer, so we reinsert ~o-heading~ if we want it. The body may mention
@@ -8255,7 +9323,7 @@ Types are propositions.
   Sections without the tag are left untouched, property drawers and all.
 
   Often, all we want is for a section to export as one of our special blocks; for that, we
-  need no tag of our own ---see the =:tag t= option of =org-defblock=, [[#make-your-own-blocks][above]]. By way of
+  need no tag of our own ---see the =:tag t= option of doc:org-defblock, [[#make-your-own-blocks][above]]. By way of
   example, =:details_Hint:= folds a section's text away under the title /Hint/.
 
   The full story is at =C-h o org-deftag=.
@@ -8266,63 +9334,113 @@ Types are propositions.
   :END:
 
   Org's =C-c C-c= does the obvious thing at point: it runs a src block, ticks a checkbox,
-  recalculates a table. Our special blocks may join in; one ~org-def-action~ gives every
-  =#+begin_NAME= … =#+end_NAME= block a =C-c C-c= action, as one ~org-defblock~ gives it an export.
+  recalculates a table. Our special blocks may join in; one doc:org-def-action gives every
+  =#+begin_NAME= … =#+end_NAME= block a =C-c C-c= action, as one doc:org-defblock gives it an export.
+
+*** For one block: the =:C-c_C-c= switch
+  :PROPERTIES:
+  :CUSTOM_ID: for-one-block-the-c-c-c-c-switch
+  :END:
 
   For a single block, the =:C-c_C-c= switch suffices: =#+begin_quiz :C-c_C-c my/check-answers=
   makes =C-c C-c= within that block call ~my/check-answers~; a Lisp form, rather than a
-  function name, is evaluated instead. For every block of a kind, we define an action:
+  function name, is evaluated instead.
 
-  #+begin_src emacs-lisp
-(org-defblock shout (&context contents) "Upcase the contents." (upcase contents))
+*** For every block of a kind: =org-def-action=
+  :PROPERTIES:
+  :CUSTOM_ID: for-every-block-of-a-kind-org-def-action
+  :END:
+
+  For every block of a kind, we define an action:
+
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
+(org-defblock shout (&optional greeting &key (volume 1)
+                     &context contents)
+  "Upcase the CONTENTS, after a GREETING, at VOLUME."
+  (format "%s %s%s" (or greeting "") (upcase contents)
+          (make-string volume ?!)))
 
 (org-def-action shout (&optional greeting &key (volume 1))
   "Announce the shout's GREETING, at VOLUME."
   (message "%s, at %s: %s" greeting volume raw-contents))
-  #+end_src
+#+end_src
 
-  Then =C-c C-c= within =#+begin_shout Hello :volume 11= … =#+end_shout= says /Hello, at 11: …/.
-  The arglist is the block's, in either of ~org-defblock~'s styles; the body sees the
+#+begin_shout Hello :volume 11
+Anyone home?
+#+end_shout
+#+end_org
+
+#+RESULTS[3f56c8a112]:
+:results:
+#+begin_export html
+Hello 
+<p>
+ANYONE HOME?
+</p>
+!!!!!!!!!!!
+#+end_export
+#+begin_export latex
+Hello 
+ANYONE HOME?
+!!!!!!!!!!!
+#+end_export
+:end:
+
+
+  Then =C-c C-c= within that =shout= says /Hello, at 11: Anyone home?/
+  The arglist is the block's, in either of [[doc:org-defblock][org-defblock]]'s styles; the body sees the
   arguments by name ---those the block [[#make-your-own-blocks][inherits]], by =header-args:shout=, too--- and the
   block's text as =raw-contents=, with point within the block. A non-nil value claims the key
   press, so Org does nothing else with it; nil declines it, leaving it to the block's
   =:C-c_C-c= switch, if any.
 
-  For a complete worked example, we may mimic the [[doc:org--graph-block][graph]] block's handler,
-  [[https://github.com/alhassy/org-special-block-extras/blob/master/lisp/org-graph-block.el][org-graph--cc-handler]]. It
-  + finds its block via ~(re-search-backward "^[ \t]*#\\+begin_graph\\b")~ then ~(org-special-block-after-point "graph")~;
-  + reads the block's keyword arguments, so =#+begin_graph :C-c_C-c dot= changes what =C-c C-c= does;
-  + honours =C-u= via ~current-prefix-arg~ ---showing the dot source rather than rendering a PNG;
-  + inserts a =#+RESULTS:= section after =#+end_graph=, just as src blocks do; and
-  + returns =t=, claiming the keypress.
-
-  It is the graph's action, at the end of =org-graph-block.el=:
-  #+begin_src emacs-lisp
-(org-def-action graph ()
-  "Render the graph at point, or show its dot source; see `org-graph--cc-handler'."
-  (org-graph--cc-handler))
-  #+end_src
-
-  The dispatcher itself ---a single function on ~org-ctrl-c-ctrl-c-hook~--- lives in
-  [[https://github.com/alhassy/org-special-block-extras/blob/master/lisp/org-ctrl-c-ctrl-c-for-special-block.el][org-ctrl-c-ctrl-c-for-special-block.el]].
-
-** Your own Babel: a block, and its =C-c C-c=
+*** By way of example: a calculator, much as Babel's
   :PROPERTIES:
-  :CUSTOM_ID: your-own-babel
+  :CUSTOM_ID: by-way-of-example-a-calculator-much-as-babel-s
   :END:
 
   Each =ob-LANG= package teaches Babel to run a language: =C-c C-c= evaluates the block and
   writes its =#+RESULTS:= below; export shows the code, its results, or both. We have both
-  halves already: ~org-defblock~ says what a block exports to, and ~org-def-action~ what
+  halves already: doc:org-defblock says what a block exports to, and doc:org-def-action what
   =C-c C-c= does within it. By way of example, a =calc= block whose every line is maths for
   Emacs's own calculator:
-  #+begin_src emacs-lisp :tangle no
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
 (org-defblock calc (&context raw-contents)
   "Each line of maths, beside its value by Emacs's calc."
-  (org-parse (format "#+begin_example\n%s\n#+end_example"
-                     (mapconcat (lambda (line) (format "%s  =  %s" line (calc-eval line)))
-                                (split-string raw-contents "\n" t) "\n"))))
+  (org-parse
+   (concat "#+begin_example\n"
+           (mapconcat (lambda (line)
+                        (format "%s  =  %s" line (calc-eval line)))
+                      (split-string raw-contents "\n" t) "\n")
+           "\n#+end_example")))
+#+end_src
 
+#+begin_calc
+2^10
+sqrt(2)
+#+end_calc
+#+end_org
+
+#+RESULTS[c4ecfea6d7]:
+:results:
+#+begin_export html
+<pre class="example" id="org0000001">
+2^10  =  1024
+sqrt(2)  =  1.41421356237
+</pre>
+#+end_export
+#+begin_export latex
+\begin{verbatim}
+2^10  =  1024
+sqrt(2)  =  1.41421356237
+\end{verbatim}
+#+end_export
+:end:
+
+  That's the export; now for =C-c C-c=:
+  #+begin_src emacs-lisp :tangle no
 (org-def-action calc ()
   "Write each line's value below the block, as Babel writes a src block's results."
   (let ((results (mapconcat (lambda (line) (concat ": " (calc-eval line))) (split-string raw-contents "\n" t) "\n")))
@@ -8333,19 +9451,34 @@ Types are propositions.
     (insert "#+RESULTS:\n" results "\n")
     t))
   #+end_src
-  Then =C-c C-c= within
-  #+begin_src org :tangle no
-,#+begin_calc
-2^10
-sqrt(2)
-,#+end_calc
-  #+end_src
-  writes =: 1024= and =: 1.41421356237= below it; export shows each line beside its value.
+  Then =C-c C-c= within the above block writes =: 1024= and =: 1.41421356237= below it.
   That is the whole of an =ob-calc=: a language's evaluator is a function of the block's
   text, so the block's arguments are its header arguments ---=#+begin_calc :precision 3=---
   inherited by =:header-args:calc:= as ever, and every switch, such as =:folded= or =:tags=,
-  applies for free. For a single block, rather than a kind, the =:C-c_C-c= switch suffices;
-  and =:log t= shows what a block exports to, when the export half is the one in doubt.
+  applies for free. Lastly, =:log t= shows what a block exports to, when the export half is the one in doubt.
+
+*** A larger example: the =graph= block
+  :PROPERTIES:
+  :CUSTOM_ID: a-larger-example-the-graph-block
+  :END:
+
+  For a complete worked example, we may mimic the [[doc:org--graph-block][graph]] block's handler,
+  [[https://github.com/alhassy/org-special-block-extras/blob/master/lisp/org-graph-block.el][org-graph--cc-handler]]. It
+  + finds its block via ~(re-search-backward "^[ \t]*#\\+begin_graph\\b")~ then ~(org-special-block-after-point "graph")~;
+  + reads the block's keyword arguments, so =#+begin_graph :C-c_C-c dot= changes what =C-c C-c= does;
+  + honours =C-u= via doc:current-prefix-arg ---showing the dot source rather than rendering a PNG;
+  + inserts a =#+RESULTS:= section after =#+end_graph=, just as src blocks do; and
+  + returns =t=, claiming the keypress.
+
+  It is the graph's action, at the end of =org-graph-block.el=:
+  #+begin_src emacs-lisp
+(org-def-action graph ()
+  "Render the graph at point, or show its dot source; see `org-graph--cc-handler'."
+  (org-graph--cc-handler))
+  #+end_src
+
+  The dispatcher itself ---a single function on [[doc:org-ctrl-c-ctrl-c-hook][org-ctrl-c-ctrl-c-hook]]--- lives in
+  [[https://github.com/alhassy/org-special-block-extras/blob/master/lisp/org-ctrl-c-ctrl-c-for-special-block.el][org-ctrl-c-ctrl-c-for-special-block.el]].
 
 ** =C-c '= to edit a block in its own buffer
   :PROPERTIES:
@@ -8362,11 +9495,38 @@ sqrt(2)
   is declared with ~:edit-indirect-mode org-graph-edit-mode~, an Org mode that completes Graphviz
   attributes.
 
-  #+begin_src emacs-lisp
-(org-defblock poem (&optional title :edit-indirect-mode text-mode &context contents)
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
+(org-defblock poem (&optional (title "Untitled")
+                    :edit-indirect-mode text-mode
+                    &context contents)
   "Set CONTENTS in italics, under TITLE."
   (format "<h3>%s</h3><em>%s</em>" title contents))
-  #+end_src
+#+end_src
+
+#+begin_poem Haiku
+An old silent pond
+#+end_poem
+#+end_org
+
+#+RESULTS[79dea6a825]:
+:results:
+#+begin_export html
+<h3>Haiku</h3><em>
+<p>
+An old silent pond
+</p>
+</em>
+#+end_export
+#+begin_export latex
+<h3>Haiku</h3><em>
+An old silent pond
+</em>
+#+end_export
+:end:
+
+  Pressing =C-c '= within that poem opens its text in ~text-mode~.
+
 
   For an action beyond an edit buffer, ~(org-defblock-add-edit-special-handler "poem" #'my-handler)~
   registers any function of no arguments, just as =C-c C-c= handlers are registered ---see
@@ -8379,15 +9539,18 @@ sqrt(2)
 
   Just as =C-c C-v C-d= splits a src block at point, so too it splits any special block, after
   [[https://scripter.co/splitting-an-org-block-into-two/][Kaushal Modi's trick]]; each piece keeps the block's whole =#+begin_= line, header arguments
-  and all. By way of example, with point at the start of =Two.=,
-  #+begin_example
-,#+begin_tip Mind
+  and all. Below, ▮ is our cursor:
+
+#+begin_org :ignore t :showcase "C-c C-v C-d"
+#+begin_tip Mind
 One.
-Two.
-,#+end_tip
-  #+end_example
-  becomes
-  #+begin_example
+▮Two.
+#+end_tip
+#+end_org
+
+#+RESULTS[307ac9281b]:
+:results:
+#+begin_export org
 ,#+begin_tip Mind
 One.
 ,#+end_tip
@@ -8395,12 +9558,60 @@ One.
 ,#+begin_tip Mind
 Two.
 ,#+end_tip
-  #+end_example
+#+end_export
+:end:
 
-  At a line's end, the split falls after that line; an active region is split off as a piece of
-  its own; and =C-u C-c C-v C-d= puts a heading between the pieces. In a src block within a
-  special block, it is the src block that is split, as ever. The command is
-  ~org-special-block-split~, should you want it on a key of its own.
+  At a line's end, the split falls after that line. With a =C-u=, a heading goes between the pieces:
+
+#+begin_org :ignore t :showcase "C-u C-c C-v C-d"
+#+begin_tip Mind
+One.▮
+Two.
+#+end_tip
+#+end_org
+
+#+RESULTS[a17929fc99]:
+:results:
+#+begin_export org
+,#+begin_tip Mind
+One.
+,#+end_tip
+,* 
+,#+begin_tip Mind
+Two.
+,#+end_tip
+#+end_export
+:end:
+
+  An active region is split off as a piece of its own. Here, =C-SPC C-n= selects the second line:
+
+#+begin_org :ignore t :showcase "C-SPC C-n C-c C-v C-d"
+#+begin_tip Mind
+One.
+▮Two.
+Three.
+#+end_tip
+#+end_org
+
+#+RESULTS[e0a535f719]:
+:results:
+#+begin_export org
+,#+begin_tip Mind
+One.
+,#+end_tip
+
+,#+begin_tip Mind
+Two.
+,#+end_tip
+
+,#+begin_tip Mind
+Three.
+,#+end_tip
+#+end_export
+:end:
+
+  In a src block within a special block, it is the src block that is split, as ever. The command is
+  doc:org-special-block-split, should you want it on a key of its own.
 
 ** =C-c C-v C-j= to insert a block's argument
   :PROPERTIES:
@@ -8409,18 +9620,33 @@ Two.
 
   In a src block, =C-c C-v C-j= completes a header argument, then its value, and appends both
   to the =#+begin_src= line. Within a special block, it does the same for the block's own
-  keywords, as ~org-defblock~ declares them, and for every switch, such as =:folded= or =:tags=.
+  keywords, as doc:org-defblock declares them, and for every switch, such as =:folded= or =:tags=.
   Each candidate shows what it does, beside it; then each shape its value takes, beside what it
   means ---so we need not remember that =:hints= takes =(beside folded)=:
-  #+begin_src org :tangle no
-,#+begin_math                                 C-c C-v C-j hints ⏎ (beside folded) ⏎
-x ={ why } y                             ↦    #+begin_math :hints (beside folded)
+
+#+begin_org :ignore t :showcase "C-c C-v C-j hints ⏎ (beside SPC folded) ⏎"
+#+begin_math
+▮x
+={ why }
+  y
+#+end_math
+#+end_org
+
+#+RESULTS[f701cdae5a]:
+:results:
+#+begin_export org
+,#+begin_math :hints (beside folded)
+x
+={ why }
+  y
 ,#+end_math
-  #+end_src
+#+end_export
+:end:
+
   A shape may be edited before it is entered, or another value typed; an empty value is the
   declared default, if any, else =t=, as for =:folded=. A block declares its keywords' gists and
   shapes by its =:arguments= option, and a switch its shapes by =:values=; see ~org-defblock~ and
-  ~org-defswitch~. In a src block, our switches, and their shapes, join Babel's own header arguments.
+  doc:org-defswitch. In a src block, our switches, and their shapes, join Babel's own header arguments.
 
 ** Hover for a block's arguments: =eldoc=
   :PROPERTIES:
@@ -8430,10 +9656,15 @@ x ={ why } y                             ↦    #+begin_math :hints (beside fold
   With point on a =#+begin_NAME= or =#+end_NAME= line, or on a =NAME:= link, the echo area
   ---or [[https://github.com/casouri/eldoc-box][eldoc-box]], should we use it--- shows how the block is called, defaults and all, along
   with the first line of its docstring:
-  #+begin_example
-#+begin_details TITLE="Details" :background-color "#e5f5e5" :title-color "green": Enclose contents in a folded up box, for HTML.
-  #+end_example
+
+[[file:images/hover.png]]
+
   This needs no setup beyond =org-special-block-extras-mode=, and works for our own blocks too.
+
+*** What a hover shows, and how to say so
+  :PROPERTIES:
+  :CUSTOM_ID: what-a-hover-shows-and-how-to-say-so
+  :END:
 
   A multi-line display, such as eldoc-box, shows more beneath that line: a representative example
   of the block, fontified as Org, its =#= comments explaining each feature ---enough for the common
@@ -8442,19 +9673,44 @@ x ={ why } y                             ↦    #+begin_math :hints (beside fold
   rest; and two buttons: /Docs/, for the full story, =C-h o org--NAME-block=; and /See the manual/,
   for the section of this manual that documents it. Our own blocks declare these as =org-defblock=
   options:
-  #+begin_example
-(org-defblock shy (:hover "Prose that eldoc shows beneath the docstring's first line."
-                   :manual "https://example.com/shy") ; or "#ANCHOR", a section of this manual
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
+(org-defblock shy
+  (:hover "Prose that eldoc shows beneath the docstring."
+   :manual "https://example.com/shy" ; or "#ANCHOR", of this manual
+   &context contents)
   "Be shy."
-  contents)
+  (concat "<small>" contents "</small>"))
 
 ;; A long option reads best set apart, after the definition.
 (org-defblock-attribute shy :example "
 # Shy text is still Org: *bold* stays bold.
+,#+begin_shy
+Hush, *now*.
+,#+end_shy")
+#+end_src
+
 #+begin_shy
 Hush, *now*.
-#+end_shy")
-  #+end_example
+#+end_shy
+#+end_org
+
+#+RESULTS[01e7c3f0f7]:
+:results:
+#+begin_export html
+<small>
+<p>
+Hush, <b>now</b>.
+</p>
+</small>
+#+end_export
+#+begin_export latex
+<small>
+Hush, \textbf{now}.
+</small>
+#+end_export
+:end:
+
   Since =org-defblock-attribute= sets any option, after the fact, it serves us for blocks we did not
   write too; e.g., =(org-defblock-attribute graph :manual "https://example.com/my-notes")=.
   An =org-deflink= takes =:hover= and =:manual= too.

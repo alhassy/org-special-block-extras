@@ -1,0 +1,23 @@
+#+title: Greetings
+#+author: Musa Al-hassy
+#+options: toc:nil num:nil
+
+# The developer's guide shows this file beside its PDF: postcard.png.
+#+begin_src emacs-lisp :exports results :results none
+(org-defblock postcard
+  (&optional (to "friend") &key (color "teal") :latex-head ("xcolor" "tcolorbox")
+   &context backend contents)
+  "Write CONTENTS on a postcard TO someone."
+  (format (if (eq backend 'latex)
+              "\\begin{tcolorbox}[colframe=%s, title={Dear %s,}] %s \\end{tcolorbox}"
+            "<div style='border: 3px dashed %s; padding: 1em'> <b>Dear %s,</b> %s </div>")
+          color to contents))
+#+end_src
+
+#+begin_postcard Jasim :color purple
+Wish you were here! The /food/ is great, and so is $e^{i\pi} + 1 = 0$.
+#+end_postcard
+
+#+begin_postcard
+Mind the gap.
+#+end_postcard
