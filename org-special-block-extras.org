@@ -10181,19 +10181,162 @@ Let's have some sanity tests...
   =[[color:#fad][Using Hex color code!]]= ⇒ [[color:#fad][Using Hex color code!]]  ;-)
   #+end_center
 
- #+latex: \vspace{1em}
- [[color:orange][Moreover,]] it would be nice to extend the =color= block type to take multiple
- arguments, say, =c₁ c₂ … cₙ= such that:
+** Two colors, in turns
+  :PROPERTIES:
+  :CUSTOM_ID: two-colors-in-turns
+  :END:
 
- | /n/ | Behaviour                                                                               |
- |-----+-----------------------------------------------------------------------------------------|
- |   0 | No coloring; likewise if no arguments altogether                                        |
- |   1 | Color all entries using the given color c₁                                              |
- | /n/ | Paragraph --region separated by a new line-- =i= is colored by =cₖ= where =k = i mod n= |
+Say, each paragraph has a color of its own; a poem beside its translation, perhaps. Each color is a keyword too, so we write
+it atop a paragraph, sans any =#+end_=:
 
- Besides having a colorful article, another usage I envision for this
- generalisation would be when rendering text in multiple languages; e.g., use red
- and blue to interleave Arabic poetry with its English translation.
+#+begin_org :ignore t :showcase t
+#+red:
+Roses are red,
+
+#+blue:
+violets are blue,
+
+#+red:
+les roses sont rouges,
+
+#+blue:
+les violettes sont bleues.
+#+end_org
+
+#+RESULTS[30e782329f]:
+:results:
+#+begin_export html
+<span style="color:red;">
+<p>
+Roses are red,
+</p>
+</span>
+
+<span style="color:blue;">
+<p>
+violets are blue,
+</p>
+</span>
+
+<span style="color:red;">
+<p>
+les roses sont rouges,
+</p>
+</span>
+
+<span style="color:blue;">
+<p>
+les violettes sont bleues.
+</p>
+</span>
+#+end_export
+#+begin_export latex
+\begingroup\color{red}
+Roses are red,
+\endgroup\,
+
+\begingroup\color{blue}
+violets are blue,
+\endgroup\,
+
+\begingroup\color{red}
+les roses sont rouges,
+\endgroup\,
+
+\begingroup\color{blue}
+les violettes sont bleues.
+\endgroup\,
+#+end_export
+:end:
+
+** Two people, talking
+  :PROPERTIES:
+  :CUSTOM_ID: two-people-talking
+  :END:
+
+In a dialogue, we'd rather name the speaker than the color. So we make a block for each person, by doc:org-defblock, and
+say there how they look; then each =#+NAME:= is their turn to speak:
+
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
+(org-defblock maryam (:latex-head ("xcolor")
+                      &context backend contents)
+  "Maryam's side of the dialogue: in teal."
+  (format (if (eq backend 'latex)
+              "{\\color{teal} %s}"
+            "<div style='color: teal'>%s</div>")
+          contents))
+
+(org-defblock yusuf (:latex-head ("xcolor")
+                     &context backend contents)
+  "Yusuf's side: in purple, and indented."
+  (format (if (eq backend 'latex)
+              "\\begin{quote}\\color{purple} %s\\end{quote}"
+            "<div style='color: purple; margin-left: 3em'>%s</div>")
+          contents))
+#+end_src
+
+#+maryam:
+What's a special block?
+
+#+yusuf:
+A function, from text to text.
+
+#+maryam:
+Even the one you're speaking in?
+
+#+yusuf:
+/Especially/ the one I'm speaking in!
+#+end_org
+
+#+RESULTS[0230c1605b]:
+:results:
+#+begin_export html
+<div style='color: teal'>
+<p>
+What's a special block?
+</p>
+</div>
+
+<div style='color: purple; margin-left: 3em'>
+<p>
+A function, from text to text.
+</p>
+</div>
+
+<div style='color: teal'>
+<p>
+Even the one you're speaking in?
+</p>
+</div>
+
+<div style='color: purple; margin-left: 3em'>
+<p>
+<i>Especially</i> the one I'm speaking in!
+</p>
+</div>
+#+end_export
+#+begin_export latex
+{\color{teal} 
+What's a special block?
+\ifhmode\unskip\fi}
+
+\begin{quote}\color{purple} 
+A function, from text to text.
+\end{quote}
+
+{\color{teal} 
+Even the one you're speaking in?
+\ifhmode\unskip\fi}
+
+\begin{quote}\color{purple} 
+\emph{Especially} the one I'm speaking in!
+\end{quote}
+#+end_export
+:end:
+
+Should we tire of purple, we change it once, and all that Yusuf says follows. A turn that is several paragraphs is written in
+full, =#+begin_yusuf= … =#+end_yusuf=.
   
 *  :fire: HTML Export Styles ---=#+html_export_style: THEME= :draft:
   :PROPERTIES:
