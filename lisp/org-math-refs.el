@@ -60,18 +60,16 @@ its own target, and a block's “#+name: NAME”.  A function of `org-execute-fi
   "While a demo renders its source as a document of its own, the names of `org--math-ref-names' that the page around
 it gives, so a demo's [[NAME]] cites a tag of a math block beside it; see `org-demo--export'.")
 
-(defvar org--math-ref-names-page nil
+(defvar-local org--math-ref-names-page nil
   "The names of `org--math-ref-names' that the page being exported gives, read ere any of its blocks is rewritten, as
-a demo's is; a demo rendering within it cites them by `org--math-ref-names-around'.")
-
-(defvar org--math-ref-in-demo nil
-  "Non-nil while a demo renders its source as a document of its own, within a page's export; see `org-demo--export'.")
+a demo's is; a demo rendering within it cites them by `org--math-ref-names-around'.  Each export has a buffer of its
+own, whence a demo's leaves its page's names be.")
 
 (defun org--math-ref-names-record (_backend)
   "Records the names the page about to export gives, as `org--math-ref-names-page', ere its demos are rewritten,
-`org--rewrite-demos' running later, before processing as before parsing; a demo's own export, within the page's,
-leaves them be."
-  (unless org--math-ref-in-demo (setq org--math-ref-names-page (org--math-ref-names))))
+`org--rewrite-demos' running later, before processing as before parsing."
+  ;; Before parsing, as well: an #+include:'s names arrive only then, its demos too; those read earlier still hold.
+  (setq org--math-ref-names-page (append (org--math-ref-names) org--math-ref-names-page)))
 
 (defun org--math-ref-names ()
   "↦ each name a math block of the buffer gives its maths to cite, as (NAME NESTED . PRIMARY): its tags,

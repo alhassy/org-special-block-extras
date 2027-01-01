@@ -227,6 +227,20 @@ By [[later][it]].
     (should (string-search "<a href=\"#mjx-eqn%3Alater\">it</a>" html))
     (should-not (string-search "osbe-link:" html))))
 
+(deftest "an #+include:d demo cites a tag of a math block beside it; issue: our manual, included, broke our blog's build" [demo math]
+  (let ((file (make-temp-file "included" nil ".org" "
+#+begin_org :ignore t :demo live
+By [[splits][it]].
+#+end_org
+
+#+begin_math :demo live
+  a = b   teal:<<splits>>
+#+end_math
+")))
+    (unwind-protect
+        (should (string-search "<a href=\"#mjx-eqn%3Asplits\">it</a>" (org-export-string (format "#+include: %S" file))))
+      (delete-file file))))
+
 ;;; org-demo-tests.el ends here
 
 (deftest "a demo's numbered gensyms are symbols still, as macros expanding a handler first called within it need" [demo]

@@ -126,7 +126,6 @@ last subsection's text ---before its snapshot, if any, which C-c C-c leaves just
 
 (defvar org--math-ref-names-around)
 (defvar org--math-ref-names-page)
-(defvar org--math-ref-in-demo)
 (declare-function org--math-ref-names "org-math-refs")
 
 (defvar org-demo--heads nil
@@ -144,10 +143,11 @@ page around it resolves, as the page's own would; see `org--math-ref-names-aroun
         (org-export-with-section-numbers nil)
         ;; A citation, [[NAME]], of a tag in a math block beside the demo, on the page around it, resolves still.
         ;; Mid-export, the page's, read ere its demos were rewritten; else, as by C-c C-c, the buffer's own.
-        (org--math-ref-names-around (cond (org-export-current-backend org--math-ref-names-page)
+        ;; A demo within a demo has the names about its outer one, too.
+        (org--math-ref-names-around (cond (org-export-current-backend
+                                           (append org--math-ref-names-page org--math-ref-names-around))
                                           ((and (fboundp 'org--math-ref-names) (derived-mode-p 'org-mode))
                                            (org--math-ref-names))))
-        (org--math-ref-in-demo t)
         ;; Last of all, as the blocks have rendered by then.
         (org-export-before-parsing-functions
          (append org-export-before-parsing-functions

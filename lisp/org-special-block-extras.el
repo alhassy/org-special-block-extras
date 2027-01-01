@@ -392,7 +392,7 @@ A doc buffer, for a completion popup's documentation pane, holds the block's sig
     ;; A display needing a math block's rows, tags, or hints is one, ere its tags are read.
     (org-export-before-processing-functions org--math-displays-as-blocks -35 -65)
     ;; Ere `org--rewrite-demos', first of all, so a demo's [[NAME]] cites a math block beside it.
-    (org-export-before-processing-functions org--math-ref-names-record -30)
+    (org-export-before-processing-functions org--math-ref-names-record -30 -72)
     (org-execute-file-search-functions org--math-ref-follow)
     ;; Switches on any block not of ours ---src, quote, any #+begin_𝒳---, before our own blocks are rewritten;
     ;; and before Babel too, so a src block's :let reaches the code it runs, and its :noexport stops it running.
