@@ -183,8 +183,8 @@ link in this package is made with these very tools; so a new one of our own is a
 **Basic examples live in the tests**, which pair a block's definition, its Org input, and its expected output:
 each family of blocks has its own file and tests, e.g., [`lisp/org-callout-blocks.el`](lisp/org-callout-blocks.el)
 and [`tests/org-callout-blocks-tests.el`](tests/org-callout-blocks-tests.el); and
-[`tests/demos.org`](tests/demos.org) ---[live](https://alhassy.com/org-special-block-extras-demos)--- shows each
-example beside its snapshotted export.
+[the user's guide](https://alhassy.com/org-special-block-extras-user-guide) shows each example beside its snapshotted
+export.
 
 ## 📦 Installation
 
@@ -203,10 +203,10 @@ All articles on the package live under [#org-special-block-extras](https://alhas
 - [A user's guide](https://alhassy.com/org-special-block-extras-user-guide) ---every block and link type.
 - [A minimal working example](https://alhassy.com/org-special-block-extras-mwe) ---the one above, live.
 - [Org lists, drawn as Graphviz graphs](https://alhassy.com/org-special-block-extras-graphs) ---the `graph` block, a feature at a time.
+- [Practice problems](https://alhassy.com/org-special-block-extras-practice-problems) ---a quick, hands-on tutorial: make six blocks of our own.
 - [Make your own blocks and links](https://alhassy.com/org-special-block-extras-developers-guide) ---the developer's guide.
 - [Tooltips for glossaries, dictionaries, and documentation](https://alhassy.com/tooltips-for-glossaries-dictionaries-and-documentation) ---`doc:` and `documentation`.
 - [Colors](https://alhassy.com/colours), [Badge links](https://alhassy.com/badge-links), [Permalinks](https://alhassy.com/permalinks), [Editor comments](https://alhassy.com/editor-comments), and [HTML export styles](https://alhassy.com/html-export-styles-as-links).
-- [Demos that are tests, rather than docs](https://alhassy.com/org-special-block-extras-demos).
 - [Powering-up Special Blocks](https://alhassy.com/emacs-conf-2020) ---our EmacsConf 2020 talk; its
   [slides](emacs-conf-2020.org) are no pictures, just Org: “Look ma, no HTML required!”
 

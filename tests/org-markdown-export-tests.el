@@ -103,7 +103,7 @@ By (Symmetry).
 
 ")
 
-(define-org-export-test "a glossary tooltip's title is escaped plain text in Markdown, which has no tooltipster" [markdown]
+(define-org-export-test "a glossary tooltip's title is escaped plain text in Markdown, where no JavaScript runs" [markdown]
   :input "
           #+options: toc:nil
           #+begin_documentation Monoid :label mon

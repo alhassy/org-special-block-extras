@@ -51,7 +51,7 @@ Hi
 
 (defun org-showcase-switch-tests--plain (html)
   "Returns HTML sans the styles of a showcase's source, whose colors are org-showcase-block-tests.el's concern."
-  (replace-regexp-in-string "<span style=[^>]*>\\|</span>\\| style=\"margin: 0; white-space: pre-wrap;\"" "" html))
+  (replace-regexp-in-string "<span style=[^>]*>\\|</span>\\| style=\"margin: 0; white-space: pre-wrap; overflow-wrap: anywhere;\"" "" html))
 
 (deftest "a showcase exports as a showcase: its source sans switches, then its snapshot, each beneath its caption" [showcase]
   (let ((html (org-showcase-switch-tests--plain (org-export-string (org-showcase-switch-tests--snapshotted "
@@ -154,9 +154,6 @@ Bye
 (deftest "every showcase of the manual renders as its snapshot" [showcase manual]
   (let ((org-confirm-babel-evaluate nil)) ; Its guide's showcases define blocks.
     (should-not (org-showcase-failures (expand-file-name "~/org-special-block-extras/org-special-block-extras.org")))))
-
-(deftest "every showcase of tests/demos.org, those that are tests rather than docs, renders as its snapshot" [showcase]
-  (should-not (org-showcase-failures (expand-file-name "~/org-special-block-extras/tests/demos.org"))))
 
 (org-deftest "a section's :showcase shows it as written, beside what it renders to; C-c C-c within it takes its snapshot" [showcase sections]
   :text "

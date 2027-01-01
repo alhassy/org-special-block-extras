@@ -399,7 +399,8 @@ narrow to leave the rendering 20em.  In Markdown, the captions are bold; else, e
             ((before between after) (org--showcase-cards longest org--showcase-write color)))
       (format "#+begin_export html\n%s\n#+end_export"
               (org-escape-code-in-string
-               (concat before (format "<pre class=\"src src-org\" style=\"margin: 0; white-space: pre-wrap;\">%s</pre>"
+               (concat before (format "<pre class=\"src src-org\" style=\"margin: 0; white-space: pre-wrap; \
+overflow-wrap: anywhere;\">%s</pre>"
                                       (org-showcase--fontified source))
                        between rendering after)))))
    ;; These boxes take their colors as any box does.

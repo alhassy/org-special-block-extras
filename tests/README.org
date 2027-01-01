@@ -13,8 +13,9 @@ Everything is ERT underneath, written with [[https://github.com/alhassy/snap][sn
     a test's temporary =org-defblock= may not reuse a built-in block's name, since its cleanup would undefine it.
 - =graph/org-graph-*-tests.el= :: the =graph= block, sharing =graph/org-graph-test-utils.el= and its =define-graph-test=.
 - =:showcase= blocks :: the manual's showcase examples are its =:showcase= blocks: each holds its source and, in a
-  =#+RESULTS:= drawer, a snapshot of its HTML & LaTeX; =org-showcase-switch-tests.el= checks every one still renders so, as do
-  those of =demos.org=, which are tests rather than docs. See the manual's “Showcases”.
+  =#+RESULTS:= drawer, a snapshot of its HTML & LaTeX; =org-showcase-switch-tests.el= checks every one still renders so.
+  See the manual's “Showcases”.
+- =practice-problems-tests.el= :: runs the solutions to the manual's practice problems, and checks that they do as asked.
 
 Relations compare modulo trailing whitespace per line, since editors strip it from expectations on save.
 
@@ -49,7 +50,7 @@ UNDERCOVER_FORCE=true emacs --batch --eval "(package-initialize)" -L ~/lf -L . -
 
 * Update snapshots
 
-One showcase: =C-c C-c= within it, in the manual or =demos.org=; then review the change in Magit before committing.
+One showcase: =C-c C-c= within it, in the manual; then review the change in Magit before committing.
 All of a file's showcases: =M-x org-showcase-refresh-buffer=.
 
 * Add an example

@@ -326,9 +326,9 @@ Precise details for each argument are shown in the Emacs tooltip for this badge.
                or ‘green’, ‘yellowgreen’, ‘yellow’, ‘blueviolet’, ‘ff69b4’, etc.
                Consult https://htmlcolorcodes.com/ to see the HEX codes of other colors.
              ⇒ ‘logo’ examples and how they look can be found at
-                https://alhassy.com/org-special-block-extras#Example-Badge-Icons
+                https://alhassy.com/badge-links#logos
 
-         See also: https://alhassy.com/org-special-block-extras#Common-Project-Badges")
+         See also: https://alhassy.com/badge-links#badges-for-a-project")
              label key (or value "") (or color "green") (or url "") (or logo ""))
      :export
      (if (equal backend 'latex) ""

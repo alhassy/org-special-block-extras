@@ -2,7 +2,7 @@
 
 ;; A document declares no LaTeX packages for our blocks: each block names those it needs by its `:latex-head', and a
 ;; LaTeX export loads them, by `org--load-latex-head'.  So this test declares none, and compiles every showcase of the manual
-;; and of tests/demos.org, as an article and as beamer slides.  See https://github.com/alhassy/org-special-block-extras/issues/49.
+;; as an article and as beamer slides.  See https://github.com/alhassy/org-special-block-extras/issues/49.
 ;; We compile with LuaLaTeX, which reads Unicode such as 𝒳 and ⇒ as is; pdflatex needs \newunicodechar instead.
 
 (unless (fboundp 'deftest)
@@ -10,8 +10,8 @@
 (require 'org-graph-block) ; The graph example's block.
 
 (defun org-pdf-test--examples ()
-  "↦ (NAME . SOURCE) for each exported :showcase of the manual and of tests/demos.org, NAME being its file and line."
-  (cl-loop for file in '("org-special-block-extras.org" "tests/demos.org")
+  "↦ (NAME . SOURCE) for each exported :showcase of the manual, NAME being its file and line."
+  (cl-loop for file in '("org-special-block-extras.org")
            append (with-temp-buffer
                     (insert-file-contents (expand-file-name file "~/org-special-block-extras"))
                     (let ((org-inhibit-startup t)) (org-mode))

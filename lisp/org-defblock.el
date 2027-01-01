@@ -151,11 +151,17 @@ LINK is t, or a display vector such as [:face …]; see `org-defblock'."
                  backend)))
 
 (defun org--defblock-link-text (rendering backend)
-  "Returns a block's RENDERING along BACKEND as its link shows it: sans the @@ of export snippets; or, if it holds Org
+  "Returns a block's RENDERING along BACKEND as its link shows it: each @@BACKEND:𝒳@@ is 𝒳; or, if it holds Org
 between the pieces it exports, as a solution's does by `org-parse', exported, since no one reads a link's output again."
   (if (string-match-p "^[ \t]*#\\+end_export" rendering)
       (string-trim (org--export-nested (format "#+begin_export %s\n%s\n#+end_export" backend rendering) backend))
-    (string-replace "@@" "" rendering)))
+    (string-replace "@@" ""
+                    (replace-regexp-in-string
+                     "@@\\([a-z]+\\):\\(\\(?:.\\|\n\\)*?\\)@@"
+                     (lambda (snippet)
+                       (let ((for (intern (match-string 1 snippet))))
+                         (if (or (eq backend for) (org-export-derived-backend-p backend for)) (match-string 2 snippet) "")))
+                     rendering t t))))
 
 (defun org--defblock-tag-form (name spec subsections)
   "(NAME, SPEC, SUBSECTIONS) ↦ the `org-deftag' form whose sections tagged :NAME: export as NAME blocks around their text.

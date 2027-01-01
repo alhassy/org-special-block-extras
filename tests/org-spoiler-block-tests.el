@@ -27,6 +27,12 @@
   (let ((html (org-export-string-as "#+begin_spoiler\nIt is ((/x/ < y,\nand *z*)).\n#+end_spoiler" 'html t)))
     (should (string-match-p "<span class=\"spoiler-grey\"> <i>x</i> &lt; y,\nand <b>z</b> </span>\\." html))))
 
+(deftest "a spoiler's link hides its phrase too, leaving no trace of the export snippets around it"
+  (should (string-suffix-p "The <span class=\"spoiler-pink\"> Jupiter </span></p>\n"
+                           (org-export-string-as "[[spoiler:pink][The ((Jupiter))]]" 'html t)))
+  (should (equal "The \\fbox{\\phantom{Jupiter}}\\footnote{Jupiter}\n"
+                 (org-export-string-as "[[spoiler:pink][The ((Jupiter))]]" 'latex t))))
+
 (define-org-export-test "a spoiler wrapping over two lines is one numbered blank in Markdown, its answer on one line" [markdown]
   :input "
           #+options: toc:nil
