@@ -175,6 +175,7 @@ pre.src-C:before { content: 'Org-mode Example!'; }
 </style>
 #+END_export
 
+#+latex_header: \usepackage{lmodern}
 #+latex_header: \usepackage{newunicodechar}
 
 
@@ -238,6 +239,20 @@ pre.src-C:before { content: 'Org-mode Example!'; }
 #+LATEX_HEADER: \def\dontdofcolorbox{\renewcommand\fcolorbox[4][]{##4}}
 #+LATEX_HEADER: \makeatother
 
+# The rest of the user's guide's symbols; its heading asks our blog for a PDF, by :PDF:.
+#+latex_header: \newunicodechar{∑}{\ensuremath{\sum}}
+#+latex_header: \newunicodechar{∀}{\ensuremath{\forall}}
+#+latex_header: \newunicodechar{θ}{\ensuremath{\theta}}
+#+latex_header: \newunicodechar{²}{\ensuremath{{}^2}}
+#+latex_header: \newunicodechar{·}{\ensuremath{\cdot}}
+#+latex_header: \newunicodechar{×}{\ensuremath{\times}}
+#+latex_header: \newunicodechar{≤}{\ensuremath{\leq}}
+#+latex_header: \newunicodechar{√}{\ensuremath{\surd}}
+#+latex_header: \newunicodechar{▮}{\rule{0.5em}{0.8em}}
+#+latex_header: \newunicodechar{⏎}{\ensuremath{\hookleftarrow}}
+#+latex_header: \newunicodechar{🔗}{\ensuremath{\infty}}
+# Long lines of Org, in our showcases, break rather than run off the page; minted loads fvextra, whose Verbatim this is.
+#+latex_header: \AtBeginDocument{\RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines,breakanywhere}}
 #+latex_header: \newunicodechar{𝓃}{\ensuremath{n}}
 #+latex_header: \newunicodechar{⋯}{\ensuremath{\cdots}}
 
@@ -2536,6 +2551,7 @@ For posterity, here is where it began: /Powering-up Special Blocks/, whose [[htt
 :CUSTOM_ID:   org-special-block-extras-user-guide
 :TITLE:       org-special-block-extras: A user's guide
 :DESCRIPTION: A gallery of every block and link type: what we write, beside what we get.
+:PDF:         t
 :END:
 
 ** First, a showcase
@@ -5331,22 +5347,6 @@ the following to make the code look nice.
 
  # HTML Setup -- I want the code in the tooltips to look nice :-)
  #+html:      <style> code, pre {color: black; background-color:Snow;} </style>
-
- # LaTeX Setup -- For Unicode & wider margin in the examples; not needed in general!
- # ###############################################################################
- # https://armkeh.github.io/unicode-sty/
- #+latex_header: \usepackage{\string~"/unicode-sty/unicode"}
- #+latex_header: \usepackage[includemp,
- #+latex_header:             paperwidth=18.90cm,
- #+latex_header:             paperheight=24.58cm,
- #+latex_header:             top=2.170cm,
- #+latex_header:             bottom=3.510cm,
- #+latex_header:             inner=2.1835cm,
- #+latex_header:             outer=2.1835cm,
- #+latex_header:             hmargin=15mm, vmargin=20mm,
- #+latex_header:             marginparwidth=5cm,
- #+latex_header:             marginparsep=0.4cm]{geometry}
- # ###############################################################################
 
 **** Brief Margin Note
     :PROPERTIES:
