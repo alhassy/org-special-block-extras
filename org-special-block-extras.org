@@ -2538,7 +2538,119 @@ For posterity, here is where it began: /Powering-up Special Blocks/, whose [[htt
 :DESCRIPTION: A gallery of every block and link type: what we write, beside what we get.
 :END:
 
-Each feature below is shown alone: what we write, beside what we get. Kindred ones are together.
+** First, a showcase
+:PROPERTIES:
+:CUSTOM_ID: first-a-showcase
+:END:
+
+This page is made with the very package it's about. Each example is a /showcase/: what we write, beside what we get. We ask
+for one by writing =:showcase t= on a block, so here's a showcase of a showcase:
+
+#+begin_org :ignore t :showcase t
+#+begin_tip Hello :showcase t
+We write this /once/.
+#+end_tip
+
+#+RESULTS[e711ccc61d]:
+:results:
+#+begin_export html
+<div class="callout" style="border-left: 0.25em solid #1a7f37; padding: 0.5em 1em; margin: 1em 0;">
+<p style="color: #1a7f37; font-weight: bold; margin: 0;">💡 Hello</p>
+<p>
+We write this <i>once</i>.
+</p>
+
+</div>
+#+end_export
+#+begin_export latex
+\definecolor{osbe-callout}{HTML}{1a7f37}\begin{tcolorbox}[colframe=osbe-callout,colback=osbe-callout!5!white,colbacktitle=osbe-callout!5!white,coltitle=osbe-callout,fonttitle=\bfseries,title={Hello},sharp corners,leftrule=3pt,toprule=0pt,rightrule=0pt,bottomrule=0pt]
+We write this \emph{once}.
+
+\end{tcolorbox}
+#+end_export
+:end:
+#+end_org
+
+#+RESULTS[b80b29035e]:
+:results:
+#+begin_export html
+<div class="osbe-showcase" style="display: flex; flex-wrap: wrap; gap: 1em; margin: 1em 0;"><div style="flex: 1 1 min(16.6em, 45%); min-width: 0;"><div style="font-weight: bold;">We write Org …</div><div style="overflow-x: auto; padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <pre class="src src-org" style="margin: 0; white-space: pre-wrap;"><span style="color: #8a8674">#+begin_tip Hello
+</span>We write this <span style="font-style: italic">/once/</span>.
+<span style="color: #8a8674">#+end_tip</span></pre> </div></div><div style="flex: 999 1 20em; min-width: 0;"><div style="font-weight: bold;">… and get this</div><div style="overflow-x: auto; padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <div class="callout" style="border-left: 0.25em solid #1a7f37; padding: 0.5em 1em; margin: 1em 0;">
+<p style="color: #1a7f37; font-weight: bold; margin: 0;">💡 Hello</p>
+<p>
+We write this <i>once</i>.
+</p>
+
+</div> </div></div></div>
+#+end_export
+#+begin_export latex
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={We write Org …},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+\begin{verbatim}
+,#+begin_tip Hello
+We write this /once/.
+,#+end_tip
+\end{verbatim}
+\end{tcolorbox}
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={… and get this},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+\definecolor{osbe-callout}{HTML}{1a7f37}\begin{tcolorbox}[colframe=osbe-callout,colback=osbe-callout!5!white,colbacktitle=osbe-callout!5!white,coltitle=osbe-callout,fonttitle=\bfseries,title={Hello},sharp corners,leftrule=3pt,toprule=0pt,rightrule=0pt,bottomrule=0pt]
+We write this \emph{once}.
+
+\end{tcolorbox}
+\end{tcolorbox}
+#+end_export
+:end:
+
+So nothing here is a screenshot that may go stale: what's on the right is made from what's on the left. Sections, keys, web
+pages, and whole files may be showcased too; see [[#showcases][Showcases]].
+
+** Org markup, honoured everywhere
+:PROPERTIES:
+:CUSTOM_ID: org-markup-in-links-maths-code-and-titles
+:END:
+
+Now that we can see what we get, here's what sets this package apart: Org markup works within maths, links, titles, and
+more.
+
+#+begin_org :ignore t :showcase t
++ Maths: $red:x ≤ *y*$.
++ Links: [[https://orgmode.org][the *Org* red:manual]].
++ Links nest: red:{me blue:you them}.
+
+#+begin_box A *bold* red:title
+/Hello/, blue:world!
+#+end_box
+#+end_org
+
+#+RESULTS[6fdc9693a3]:
+:results:
+#+begin_export html
+<ul class="org-ul">
+<li>Maths: \({\color{red}x} ≤ \boldsymbol{y}\).</li>
+<li>Links: <a href="https://orgmode.org">the <b>Org</b> <span style="color:red;">manual</span></a>.</li>
+<li>Links nest: <span style="color:red;">me <span style="color:blue;">you</span> them</span>.</li>
+</ul>
+
+<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>A <b>bold</b> <span style="color:red;">title</span></h3> 
+<p>
+<i>Hello</i>, <span style="color:blue;">world</span>!
+</p>
+</div>
+#+end_export
+#+begin_export latex
+\begin{itemize}
+\item Maths: \({\color{red}x} ≤ \boldsymbol{y}\).
+\item Links: \href{https://orgmode.org}{the \textbf{Org} \begingroup\color{red}manual\endgroup\,}.
+\item Links nest: \begingroup\color{red}me \begingroup\color{blue}you\endgroup\, them\endgroup\,.
+\end{itemize}
+
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={A \textbf{bold} \begingroup\color{red}title\endgroup\,},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+\emph{Hello}, \begingroup\color{blue}world\endgroup\,!
+\end{tcolorbox}
+#+end_export
+:end:
+
+Org's own links, =[[…][…]]=, may hold colors yet do not nest; braces, =red:{…}=, do. See also [[#markup-in-titles-and-code][titles and code]].
 
 ** Boxes, folds, callouts, and quotations
 :PROPERTIES:
@@ -3355,51 +3467,6 @@ function draw() {
 #+end_org
 
 Likewise for LaTeX, HTML, SVG, dot, PlantUML, Mermaid, and D2; see [[#org-special-block-extras-images][Images, in any language]] for details.
-
-** Org markup, honoured everywhere
-:PROPERTIES:
-:CUSTOM_ID: org-markup-in-links-maths-code-and-titles
-:END:
-
-#+begin_org :ignore t :showcase t
-+ Maths: $red:x ≤ *y*$.
-+ Links: [[https://orgmode.org][the *Org* red:manual]].
-+ Links nest: red:{me blue:you them}.
-
-#+begin_box A *bold* red:title
-/Hello/, blue:world!
-#+end_box
-#+end_org
-
-#+RESULTS[6fdc9693a3]:
-:results:
-#+begin_export html
-<ul class="org-ul">
-<li>Maths: \({\color{red}x} ≤ \boldsymbol{y}\).</li>
-<li>Links: <a href="https://orgmode.org">the <b>Org</b> <span style="color:red;">manual</span></a>.</li>
-<li>Links nest: <span style="color:red;">me <span style="color:blue;">you</span> them</span>.</li>
-</ul>
-
-<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>A <b>bold</b> <span style="color:red;">title</span></h3> 
-<p>
-<i>Hello</i>, <span style="color:blue;">world</span>!
-</p>
-</div>
-#+end_export
-#+begin_export latex
-\begin{itemize}
-\item Maths: \({\color{red}x} ≤ \boldsymbol{y}\).
-\item Links: \href{https://orgmode.org}{the \textbf{Org} \begingroup\color{red}manual\endgroup\,}.
-\item Links nest: \begingroup\color{red}me \begingroup\color{blue}you\endgroup\, them\endgroup\,.
-\end{itemize}
-
-\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={A \textbf{bold} \begingroup\color{red}title\endgroup\,},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
-\emph{Hello}, \begingroup\color{blue}world\endgroup\,!
-\end{tcolorbox}
-#+end_export
-:end:
-
-Org's own links, =[[…][…]]=, may hold colors yet do not nest; braces, =red:{…}=, do. See also [[#markup-in-titles-and-code][titles and code]].
 
 ** Blocks, written in other ways
 :PROPERTIES:
