@@ -1,4 +1,4 @@
-;;; org-display-switches.el --- Switches for how a block is shown: :filename, :copy, :tab, :parallel, :tile, :live, :highlight, :log  -*- lexical-binding: t; -*-
+;;; org-display-switches.el --- Switches for how a block is shown: :filename, :copy, :tab, :parallel, :tile, :highlight, :log  -*- lexical-binding: t; -*-
 
 ;; Copyright (c) 2021 Musa Al-hassy
 
@@ -21,7 +21,7 @@
 ;;     #+begin_src haskell :tab t   …   #+begin_src python :tab t           ;; One tabset of two languages
 ;;     #+begin_src haskell :parallel t   …   #+begin_src python :parallel t ;; Two columns, side by side
 ;;     #+begin_src org :tile "40% Org"   …   #+begin_math :tile "60% Math" ;; Two titled tiles, side by side
-;;     #+begin_src html :live t                                          ;; Its code, then the page it makes, running
+;;     #+begin_src html :showcase t                                      ;; Its code, beside the page it makes, running
 ;;
 ;; Every src and example block has :copy t by default, a button copying its text in HTML; see
 ;; `org-babel-default-header-args:src'.
@@ -39,7 +39,7 @@
 (require 'org-block-switches)
 (require 'org-block-export)
 (require 'org-defblock)
-(require 'org-demo)
+(require 'org-showcase-switch)
 
 (declare-function org--box-block "org-box-block")
 
@@ -229,6 +229,7 @@ elsewhere, Markdown included, each block beneath its TITLE in bold."
   --osbe-row-width: max(100%, min(96vw, calc(var(--osbe-row-columns, 1) * 30em)));
   width: var(--osbe-row-width); margin: 1em 0 1em calc((100% - var(--osbe-row-width)) / 2);
 }
+.osbe-showcase .osbe-columns { --osbe-row-width: 100%; }
 .osbe-columns > .osbe-column { flex: var(--osbe-column-weight, 1) 1 0; min-width: min(18em, 100%); margin: 0; }
 .osbe-tile {
   box-sizing: border-box; padding: 0.5em 1em; margin: 1em 0; overflow-x: auto;
@@ -474,41 +475,43 @@ by a bar spanning the block; see `org-export-format-code'."
                      html)))
                num-lines ref-alist))))
 
-;;;; :live ---an html block's page, running beneath its code
+;;;; :showcase ---an html block's page, running beside its code
 
-(defcustom org-live-max-height 420
-  "The height, in pixels, past which the page beneath a :live block scrolls."
+(defcustom org-showcase-max-height 420
+  "The height, in pixels, past which the page of a :showcase html block scrolls."
   :type 'integer
   :group 'org-special-block-extras)
 
-(defconst org--live-epilogue
+(defconst org--showcase-epilogue
   (concat "<base target=\"_blank\">"
           "<script>new ResizeObserver(() => parent.postMessage({osbeHeight: document.documentElement.offsetHeight}, '*'))"
           ".observe(document.documentElement)</script>")
-  "What follows the code of a :live block, in its page: its links open in a new tab, and it tells the document its height.")
+  "What follows the code of a :showcase html block, in its page: its links open in a new tab, and it tells the document its height.")
 
-(defun org--live-page (code)
-  "Returns the HTML of an <iframe> that runs CODE, itself HTML, as tall as CODE's page, up to `org-live-max-height'."
-  (concat (format "<iframe class=\"osbe-live\" title=\"The above code, running\" loading=\"lazy\" sandbox=\"%s\" style=\"%s\" srcdoc=\"%s\"></iframe>\n"
+(defun org--showcase-page (code)
+  "Returns the HTML of an <iframe> that runs CODE, itself HTML, as tall as CODE's page, up to `org-showcase-max-height'."
+  (concat (format "<iframe class=\"osbe-page\" title=\"The code, running\" loading=\"lazy\" sandbox=\"%s\" style=\"%s\" srcdoc=\"%s\"></iframe>\n"
                   ;; Sans allow-same-origin, so the code can't touch the document around it.
                   "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
-                  (concat "box-sizing: border-box; width: 100%; height: 60px; border: 1px solid #ddd; border-radius: 6px;"
-                          " background: white;")
-                  (xml-escape-string (concat code org--live-epilogue)))
+                  (concat "box-sizing: border-box; width: 100%; height: 60px; border: 0;")
+                  (xml-escape-string (concat code org--showcase-epilogue)))
           (format "<script>(frame => addEventListener('message', e => {
   if (e.source === frame.contentWindow && e.data.osbeHeight) frame.style.height = Math.min(e.data.osbeHeight + 2, %s) + 'px'
-}))(document.currentScript.previousElementSibling)</script>" org-live-max-height)))
+}))(document.currentScript.previousElementSibling)</script>" org-showcase-max-height)))
 
-(org-defswitch :live (_ &key render contents backend name header)
-  "The result, an html src block, then, in HTML, the page its code makes: running, within an <iframe> of its own."
-  :values ("t")
-  :depth -45 ;; Within :folded, so the page is folded away too; around :filename, which stays atop the code.
-  (unless (and (equal (downcase name) "src") (string-match-p "\\`[ \t]*html\\(?:[ \t]\\|\\'\\)" (or header "")))
-    (user-error ":live t runs an html src block, not #+begin_%s %s" name (or header "")))
-  (if (or (org-export-markdown-p) (not (eq backend 'html))) (funcall render contents)
-    (format "%s\n#+begin_export html\n%s\n#+end_export"
-            (funcall render contents)
-            (org-escape-code-in-string (org--live-page (org-unescape-code-in-string contents))))))
+(defun org--showcase-html-block (render contents showcase backend)
+  "Returns an html src block's CONTENTS, by RENDER, beside the page they make: running, in an <iframe> of its own.
+For SHOWCASE `results', the page is alone.  Outside HTML, nothing can run, so there's only the code."
+  (let ((code (funcall render contents)))
+    (if (or (org-export-markdown-p) (not (eq backend 'html))) code
+      (let ((page (org--showcase-page (org-unescape-code-in-string contents)))
+            (longest (apply #'max 0 (mapcar #'string-width (split-string contents "\n")))))
+        (apply #'format (if (eq showcase 'results) "#+begin_export html\n%s\n#+end_export"
+                          "#+begin_export html\n%s\n#+end_export\n%s\n#+begin_export html\n%s\n#+end_export")
+               (if (eq showcase 'results) (list (org-escape-code-in-string page))
+                 ;; The code stays a src block, so it keeps its colors, copy button, and file name.
+                 (-let (((before between after) (org--showcase-cards longest "We write HTML …" "#fffdf8")))
+                   (list before code (org-escape-code-in-string (concat between page after))))))))))
 
 ;;;; :log ---what a block transpiles to, shown apart
 
@@ -540,7 +543,7 @@ Outermost of all switches, it logs what the others make of the block too; see `o
     result))
 
 (defun org--block-log-cc ()
-  "Shows what the :log block around point transpiles to, along each of `org-demo-backends'; nil when there is none.
+  "Shows what the :log block around point transpiles to, along each of `org-showcase-backends'; nil when there is none.
 A src block's C-c C-c stays Babel's, running its code."
   (-when-let* ((block (org-element-lineage (org-element-at-point) (remq 'src-block org--switch-block-types) t))
                (site (org--block-switch-site block)))
@@ -550,8 +553,8 @@ A src block's C-c C-c stays Babel's, running its code."
                                                       (skip-chars-backward " \t\n") (point))))
             (org--log-inhibited t))
         (display-message-or-buffer
-         (mapconcat (lambda (backend) (format "#+begin_%s ⟶ %s\n%s" (nth 3 site) backend (org-demo--export source backend)))
-                    org-demo-backends "\n\n")
+         (mapconcat (lambda (backend) (format "#+begin_%s ⟶ %s\n%s" (nth 3 site) backend (org--showcase-export source backend)))
+                    org-showcase-backends "\n\n")
          "*Org Block Log*"))
       t)))
 

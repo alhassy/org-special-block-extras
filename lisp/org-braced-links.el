@@ -25,7 +25,8 @@
 ;; Org also wants two characters of a plain link, lest a stray http:x be one.  Our types are no accident, so red:c is a
 ;; link, as are green:Δ and kbd:q; Org's own types keep Org's rule.
 ;;
-;; Unlike [[…][…]], whose words may hold no other link, braced links nest:
+;; The words of any link may be colored, as in [[https://orgmode.org][red:Org Mode]].  Beyond colors, the words of Org's
+;; [[…][…]] may hold no other link; yet braced links nest:
 ;;
 ;;     red:{a blue:{b} c}   ⟶   a, b, and c, with b in blue and the others in red
 ;;
@@ -85,6 +86,10 @@ by `org-deflink' or `org-defblock'; else nil.  An unclosed { is none."
       (and (zerop depth) (1- (point))))))
 
 (defun org--parse-braced-link (parse)
+  "Returns the link at point, as `org--parse-any-braced-link' does, where it may be; see `org--link-parse-color'."
+  (org--link-parse-color (org--parse-any-braced-link parse)))
+
+(defun org--parse-any-braced-link (parse)
   "Returns the TYPE:{…} at point as the bracket link it abbreviates, a parsed object; else whatever PARSE does.
 A red:{{{macro}}} is no link yet, lest Org not see the macro: once expanded, it is red:words."
   (pcase (if (looking-at-p "[[:alpha:]][[:alnum:]_-]*:{{{[[:alpha:]]") 'macro (org--braced-link-at-point))
@@ -102,14 +107,21 @@ A red:{{{macro}}} is no link yet, lest Org not see the macro: once expanded, it 
                     :braced t))))
     (_ (funcall parse))))
 
-(defun org--braced-links-nest (args)
-  "Returns ARGS, of `org-element--parse-objects', letting a braced link hold links, which Org's own links may not.
+(defvar org--link-parse-colors-only nil
+  "Non-nil while we parse the words of a link that may hold no links but colors: any, save a braced link.")
+
+(defun org--links-nest (parse-objects begin end object restriction &rest more)
+  "Calls PARSE-OBJECTS, of `org-element--parse-objects', letting a link's words hold links, which Org's may not.
+A braced link, red:{…}, may hold any; the rest, just colors ---a web link within a web link would be no web page.
 A link that a restriction of the user's own rules out, stays out."
-  (pcase args
-    ((and `(,begin ,end ,(and link (guard (org-element-property :braced link))) ,restriction . ,more)
-          (guard (memq 'link (org-element-restriction 'bold))))
-     `(,begin ,end ,link ,(cons 'link restriction) . ,more))
-    (_ args)))
+  (if (and (eq (org-element-type object) 'link) (memq 'link (org-element-restriction 'bold)))
+      (let ((org--link-parse-colors-only (or org--link-parse-colors-only (not (org-element-property :braced object)))))
+        (apply parse-objects begin end object (cons 'link restriction) more))
+    (apply parse-objects begin end object restriction more)))
+
+(defun org--link-parse-color (link)
+  "Returns LINK, unless we're within the words of a link that may hold only colors, and LINK isn't one."
+  (and (or (not org--link-parse-colors-only) (org--braced-link-colors-p (org-element-property :type link))) link))
 
 (defun org--fontify-braced-links (limit)
   "Font-lock matcher: up to LIMIT, gives each TYPE:{…} whole the look that Org gives it to its first space.

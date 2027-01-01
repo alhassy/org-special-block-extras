@@ -55,7 +55,7 @@ any other #+begin_𝒳 block, too; see `org--rewrite-any-block-switches'.
   #+begin_box :ignore t                                       ;; Just the contents, as plain Org
   #+begin_note :let (N 3) :boxed \"Exercise\"                    ;; Each whole-word N becomes 3; boxed
   #+begin_src emacs-lisp :folded t                            ;; Folded away, titled by its language
-  #+begin_tip :demo t                                         ;; Its source, then what it exports to
+  #+begin_tip :showcase t                                         ;; Its source, then what it exports to
   #+begin_box Answer :tags solution                           ;; Not when #+exclude_tags: solution
   #+begin_quote :within ((details \"Hint\") center)             ;; Within any blocks, outermost first
   #+begin_box Lemma :permalink t :backend html                ;; A 🔗 to #Lemma; only in HTML
@@ -251,7 +251,7 @@ SOURCE, a function of the contents, gives the block as written sans switches; by
 ANCHOR is the block's #+name:, if any.
 Each switch of `org-block-switches' that SWITCHES gives a non-nil value wraps RENDER, the outermost first:
   (:boxed \"B\" :folded \"F\")  ↦  details(F, box(B, RENDER(CONTENTS)))
-:demo is rendered before any other switch, by `org--rewrite-demos', which hands its showing to us as RENDER."
+:showcase is rendered before any other switch, by `org--rewrite-showcases', which hands its showing to us as RENDER."
   (funcall (-reduce-r-from (-lambda ((key _ . switch) render)
                              (-if-let (value (plist-get switches key))
                                  (lambda (contents)
@@ -417,12 +417,24 @@ Outer switches apply to this showing; e.g., :verbatim t :folded t folds away the
   :depth 60
   contents)
 
-;; Both act elsewhere, so upon export they leave the block be.
-(org-defswitch :demo (_ &key render contents)
-  "The block's source, then what it exports to; see `org-demo'."
-  :values ("t")
-  :depth 90
-  (funcall render contents))
+(defun org--html-src-block-p (name header)
+  "Returns whether #+begin_NAME HEADER opens an html src block."
+  (and (equal (downcase name) "src") (string-match-p "\\`[ \t]*html\\(?:[ \t]\\|\\'\\)" (or header ""))))
+
+(declare-function org--showcase-html-block "org-display-switches")
+
+(org-defswitch :showcase (showcase &key render contents backend name header)
+  "The block's source, beside what it exports to, and a test that it still does; see `org-showcase-refresh'.
+An html src block's is the page its code makes instead, running: a reader clicks on it and types in it."
+  :values (("t" "C-c C-c snapshots what it exports to; each export checks it still does")
+           ("live" "no snapshot, for an export that varies")
+           ("results" "the page alone, of an html src block"))
+  :depth -45 ;; Within :folded, so the page is folded away too; around :filename, which stays atop the code.
+  ;; Any other block's showing is RENDER itself, by `org--rewrite-showcases'.
+  (if (org--html-src-block-p name header) (org--showcase-html-block render contents showcase backend)
+    (funcall render contents)))
+
+;; This one acts elsewhere, so upon export it leaves the block be.
 (org-defswitch :C-c_C-c (_action &key render contents)
   "What C-c C-c on the block runs, in Emacs: ACTION, a form or a command; export ignores it.  See `org--block-cc-switch'."
   :values (("(message \"Hi\")" "a form, evaluated")
@@ -481,21 +493,24 @@ one of `org-babel-common-header-args-w-values', such as :wrap, or of `org-babel-
 (defun org--src-block-switches (block switches)
   "Returns the SWITCHES of src BLOCK, each t that stands for something of the block's own made so:
 :folded t, :tab t, and :tile t are titled by its language; :filename t names the file it tangles to.
-A block whose code is not exported, by :exports none or results, has no :filename, :copy, or :highlight, nor, when
-none, a :live page; and
+A block whose code is not exported, by :exports none or results, has no :filename, :copy, or :highlight; an html
+block's :showcase is then its page alone, or nothing; and
 :permalink t needs a #+name:, since a src block has no title."
   (let ((language (or (org-element-property :language block) "Code")))
     (dolist (key '(:folded :tab :tile))
       (when (eq (plist-get switches key) t) (setq switches (plist-put switches key language))))
     (when (and (eq (plist-get switches :permalink) t) (not (org-element-property :name block)))
       (user-error ":permalink t names the link by the src block's #+name:, yet this %s block has none" language))
-    (when (--some (plist-get switches it) '(:filename :copy :highlight :live))
+    (when (--some (plist-get switches it) '(:filename :copy :highlight :showcase))
       (let* ((params (nth 2 (save-excursion (goto-char (org-element-property :post-affiliated block))
                                             (org-babel-get-src-block-info 'no-eval block))))
              (exports (format "%s" (alist-get :exports params))))
         (when (member exports '("none" "results"))
           (setq switches (org-plist-delete (org-plist-delete (org-plist-delete switches :filename) :copy) :highlight)))
-        (when (equal exports "none") (setq switches (org-plist-delete switches :live)))
+        (when (and (plist-get switches :showcase) (equal language "html"))
+          (pcase exports
+            ("none" (setq switches (org-plist-delete switches :showcase)))
+            ("results" (setq switches (plist-put switches :showcase 'results)))))
         (when (eq (plist-get switches :filename) t)
           (setq switches (plist-put switches :filename (org--tangle-file-name language (alist-get :tangle params)))))))
     switches))
@@ -522,7 +537,7 @@ not survive a switch that rewrites the text, such as one upcasing it."
 
 (defun org--block-switch-site-contents (site)
   "SITE, from `org--block-switch-site', ↦ its block's contents, sans the block's own indentation.
-A section's site, from `org-demo--section-site', has as contents its text and subsections, below its drawer."
+A section's site, from `org--showcase-section-site', has as contents its text and subsections, below its drawer."
   (pcase-let ((`(,begin ,end ,indent ,_ ,_ ,_ ,section? ,body) site))
     (if (eq section? 'section) (buffer-substring body end)
      (mapconcat (lambda (line) (if (string-prefix-p (make-string indent ?\s) line) (substring line indent) line))
@@ -644,12 +659,15 @@ TAGS, included, which `org-entry-properties' leaves out.  \":tags: solution\"  �
 
 (defun org--heading-switches-at-point ()
   "Returns the plist of `org-block-switches' that the drawer of the heading at point gives, sans inheritance.
-A :folded t is titled by the heading, as a src block's is by its language.  We read the drawer itself, since Org
+A :folded t is titled by the heading, as a src block's is by its language.  The tag :showcase: is the switch :showcase t,
+yet of the section's contents alone, its heading staying put; i.e., with :ignore t.  We read the drawer itself, since Org
 reads some keys as its own special properties: `org-entry-get' gives TAGS as the heading's tags, not :tags:'s value."
   (let* ((drawer (org--heading-drawer-alist))
          (switches (cl-loop for (key) in org-block-switches
                             for value = (cdr (assoc-string (substring (symbol-name key) 1) drawer t))
-                            when value append (list key (org--heading-switch-value value)))))
+                            when value append (list key (org--heading-switch-value value))))
+         (switches (if (not (member "showcase" (org-get-tags nil t))) switches
+                     (org--plist-merge '(:showcase t :ignore t) switches))))
     (if (eq (plist-get switches :folded) t) (plist-put switches :folded (org-get-heading t t t t)) switches)))
 
 (defun org--heading-source (heading contents)
@@ -697,8 +715,8 @@ The section's contents are its text and subsections, below its drawer; its headi
 + :noexport, a :when whose form is nil, a :backend we export along none of, or :tags that #+exclude_tags: names,
   axes the whole subtree, heading included.
 + :ignore bypasses the section's own behaviour: its tags that an `org-deftag' defines, such as :details_Hint:.
-+ :verbatim shows the section as written, heading included, as Org source; :demo too, beside its rendering,
-  by `org--rewrite-demos', which runs first.
++ :verbatim shows the section as written, heading included, as Org source; :showcase too, beside its rendering,
+  by `org--rewrite-showcases', which runs first.
 + :folded, :boxed, and the rest of `org--wrapping-switches' wrap the contents, which then may not have
   subsections, as a block cannot hold a heading.
 + :C-c_C-c is for C-c C-c within the section, in Emacs; see `org--section-cc-switch'.

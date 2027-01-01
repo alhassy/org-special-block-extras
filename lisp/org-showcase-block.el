@@ -15,7 +15,7 @@
 
 ;;; Commentary:
 
-;; The :demo switch shows a block beside what it exports to; a showcase shows a whole file so.  By way of example,
+;; The :showcase switch shows a block beside what it exports to; a showcase shows a whole file so.  By way of example,
 ;; C-c C-c within
 ;;
 ;;     #+begin_showcase karate.org :as latex :file karate.png
@@ -302,8 +302,10 @@ elsewhere, [[https://…][file:FILE]], or with an #+attr_html: line."
 
 (org-defblock showcase (&optional shown &key (as "latex") file (keywords t) (page 1) (write "We write Org …")
                               (get "… and get this") :manual "#showcases"
-                              :hover "C-c C-c draws :file, and links to it beneath the block; the block itself exports to nothing.
+                              ;; The tag :showcase: is the switch's, for a section's contents.
+                              :tag nil
 The body lists the sections to show, by how their headings start, as “+ Dachi”; sans any, the file
+                              :hover "C-c C-c draws :file, and links to it beneath the block; the block itself exports to nothing.
 is shown from its beginning.  The #+title: is shown, and the keywords of the :as backend; else :keywords."
                               &context raw-contents)
   "A picture of a whole Org file, SHOWN, beside a page of the document it exports to; C-c C-c draws it.

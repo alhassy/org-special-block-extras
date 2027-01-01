@@ -194,7 +194,7 @@ With a bit of Lisp ---and a lot of time--- we obtain
 | OctoIcons & Permalinks | octoicon:report <<Overview>>            | ~octoicon~, ~<<X>>~     |
 | Documentation-Glossary | [[doc:org--documentation-block][documentation]]                   | ~doc~                 |
 
-Other fun stuff: [[doc:org--solution-block][solution]], [[https://alhassy.com/org-special-block-extras-blocks-and-links#demos][org-demo]], [[doc:org--stutter-block][stutter]], [[https://alhassy.com/org-special-block-extras-blocks-and-links#switches-for-every-block][rename]], [[doc:org--spoiler-block][spoiler]] (─‿‿─)
+Other fun stuff: [[doc:org--solution-block][solution]], [[https://alhassy.com/org-special-block-extras-user-guide#showcases][:showcase]], [[doc:org--stutter-block][stutter]], [[https://alhassy.com/org-special-block-extras-user-guide#switches-for-every-block][rename]], [[doc:org--spoiler-block][spoiler]] (─‿‿─)
 #+end_details
 #+begin_box Incidentally
 😂 The setup joyously works for org-reveal 😹
@@ -279,7 +279,7 @@ Sacha wrote an Org file and wanted some *feedback*
 
   #+html: <br>
 
-- [[https://alhassy.com/org-special-block-extras-blocks-and-links#switches-for-every-block][translate]] in the export
+- [[https://alhassy.com/org-special-block-extras-user-guide#switches-for-every-block][translate]] in the export
 
   #+ATTR_REVEAL: :frag (appear)
   … everyone speaks different languages!
@@ -689,7 +689,7 @@ Using a few lines of Lisp …
 
 - enclose text in a pretty [[doc:org--box-block][box]]
 
-- Educational material blocks: [[doc:org--spoiler-block][spolier]], [[doc:org--solution-block][solution]], and [[https://alhassy.com/org-special-block-extras-blocks-and-links#demos][org-demo]]
+- Educational material blocks: [[doc:org--spoiler-block][spolier]], [[doc:org--solution-block][solution]], and [[https://alhassy.com/org-special-block-extras-user-guide#showcases][:showcase]]
 
 #+ATTR_REVEAL: :frag (appear)
 Finally,

@@ -57,7 +57,7 @@
 
 Group 1 is the tag sans its closing colon ---so axing it leaves its neighbours' colons intact--- and
 group 2 its items; e.g., for :fold_pink_big:, group 2 is \"_pink_big\".  Org tags cannot hold hyphens,
-whereas block names often do ---e.g., org-demo--- so we match the line ourselves."
+whereas block names often do ---e.g., org--showcase-- so we match the line ourselves."
   (format "\\(:%s\\(_[^: \t]*\\)?\\):\\(?:[^ \t\n]*:\\)?[ \t]*$" (regexp-quote (format "%s" name)))))
 
 (defmacro org-deftag (name args docstring &rest body)

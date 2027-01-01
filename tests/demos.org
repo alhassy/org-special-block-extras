@@ -1,9 +1,9 @@
-#+title: Demos that are tests, rather than docs
-# Each :demo block here is a test, as those of the manual are: C-c C-c on one snapshots what it renders to, and
-# tests/org-demo-tests.el checks every one still renders so, by `org-demo-failures'.  See the manual's “Demos”.
+#+title: Showcases that are tests, rather than docs
+# Each :showcase block here is a test, as those of the manual are: C-c C-c on one snapshots what it renders to, and
+# tests/org-showcase-switch-tests.el checks every one still renders so, by `org-showcase-failures'.  See the manual's “Showcases”.
 
 * badge
-#+begin_org :ignore t :demo t
+#+begin_org :ignore t :showcase t
 1. It works when all 5 arguments are provided
 
    badge:Let_me_google_that|for_you!|orange|https://lmgtfy.app/?q=badge+shields.io&iie=1|Elixir
@@ -165,7 +165,7 @@ asterisks are passed unaltered into the first argument
 :end:
 
 * calc
-#+begin_org :ignore t :demo t
+#+begin_org :ignore t :showcase t
 #+begin_math
   x
 ={ Explanation of why $x \;=\; y$.
@@ -207,7 +207,7 @@ asterisks are passed unaltered into the first argument
 :end:
 
 * kbd
-#+begin_org :ignore t :demo t
+#+begin_org :ignore t :showcase t
 1. It becomes <kbd> tags, but final symbol non-ascii *may* be ignored
 
    kbd:C-u_80_-∀
@@ -297,7 +297,7 @@ the major mode specifies support for Font Lock.</pre></template></abbr>
 :end:
 
 * solution
-#+begin_org :ignore t :demo t
+#+begin_org :ignore t :showcase t
 What is the name of Prophet Yusuf's father?
 
 Hint: The father's name also starts with `y`.
@@ -354,7 +354,7 @@ Yacoub
 :end:
 
 * spoiler
-#+begin_org :ignore t :demo t
+#+begin_org :ignore t :showcase t
 The ~spoiler~ block is for “fill in the blanks” or “guess, and hover
 to see the results” style of exposition.
 
@@ -415,7 +415,7 @@ and the color of the hidden item. These default to \texttt{grey, ((, ))} respect
 :end:
 
 * tree
-#+begin_org :ignore t :demo t
+#+begin_org :ignore t :showcase t
 #+begin_box Programming ≈ Proving
 #+begin_tree
 + Function Application :: f(a) : B
@@ -433,14 +433,12 @@ and the color of the hidden item. These default to \texttt{grey, ((, ))} respect
 :results:
 #+begin_export html
 <div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Programming ≈ Proving</h3> 
-\[\frac{\displaystyle a : A \qquad f : A → B
-}{f(a) : B}[\text{Function Application}]\]\[\frac{\displaystyle p \qquad p \quad⇒\quad q}{q}[\text{Modus Ponens}]\]
+\[\frac{\displaystyle a : A \qquad f : A → B}{f(a) : B}[\text{Function Application}]\]\[\frac{\displaystyle p \qquad p \quad⇒\quad q}{q}[\text{Modus Ponens}]\]
 </div>
 #+end_export
 #+begin_export latex
 \definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Programming ≈ Proving},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
-\[\frac{\displaystyle a : A \qquad f : A → B
-}{f(a) : B}[\text{Function Application}]\]\[\frac{\displaystyle p \qquad p \quad⇒\quad q}{q}[\text{Modus Ponens}]\]
+\[\frac{\displaystyle a : A \qquad f : A → B}{f(a) : B}[\text{Function Application}]\]\[\frac{\displaystyle p \qquad p \quad⇒\quad q}{q}[\text{Modus Ponens}]\]
 \end{tcolorbox}
 #+end_export
 :end:

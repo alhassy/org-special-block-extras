@@ -2470,29 +2470,29 @@ If you're interested in such ‘fundamental’ questions, consider reading
 
 We will make use of this block below when we get to guided problems ;-)
 
-*** Longer Example: Demonstrating Org-markup with ~:demo~
+*** Longer Example: Demonstrating Org-markup with ~:showcase~
   :PROPERTIES:
   :CUSTOM_ID: longer-example-demonstrating-org-markup-with-demo
   :END:
 
 Sometimes, we want to show verbatim source and its resulting rendition ---which
-is a major part of this article! Every block understands the switch ~:demo~: it shows
+is a major part of this article! Every block understands the switch ~:showcase~: it shows
 the block as written, then what it exports to. With ~:ignore t~, the block itself is
 bypassed, so its source is just its contents; any name then serves to demonstrate plain
 Org. By way of example, here is a demo of a demo:
 
-#+begin_org :ignore t :demo t
-#+begin_org :ignore t :demo t
+#+begin_org :ignore t :showcase t
+#+begin_org :ignore t :showcase t
 /italics/ and _underline_
 
 $e^{i \times \pi} + 1 = 0$
 #+end_org
 
-#+RESULTS[889316472b]:
+#+RESULTS[0413c5592d]:
 :results:
 #+begin_export html
 <p>
-,#+begin<sub>org</sub> :ignore t :demo t
+,#+begin<sub>org</sub> :ignore t :showcase t
 <i>italics</i> and <span class="underline">underline</span>
 </p>
 
@@ -2501,7 +2501,7 @@ $e^{i \times \pi} + 1 = 0$
 </p>
 #+end_export
 #+begin_export latex
-\#+begin\textsubscript{org} :ignore t :demo t
+\#+begin\textsubscript{org} :ignore t :showcase t
 \emph{italics} and \uline{underline}
 
 \(e^{i \times \pi} + 1 = 0\)
@@ -2512,7 +2512,7 @@ $e^{i \times \pi} + 1 = 0$
 A demo renders in a document of its own, so special blocks, links, and even headings
 ---escaped by a comma, as in an example block--- show as they would anywhere else:
 
-#+begin_org :ignore t :demo t
+#+begin_org :ignore t :showcase t
 ,* A heading
 #+begin_box
 A box, and [[box:][a box as a link! Boxception!]]
@@ -2543,7 +2543,7 @@ A box, and \definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}
 :end:
 
 A demo is also a test: =C-c C-c= on it snapshots what it renders to, and each export then
-checks that it still does; see [[#demos][Demos]].
+checks that it still does; see [[#showcases][Showcases]].
 #+latex: \fi
 ** Practice Problems: /Now you try!/
    :PROPERTIES:
@@ -2596,7 +2596,7 @@ Body1
 #+columnbreak:
 
 In contrast …
-#+begin_org :ignore t :demo t
+#+begin_org :ignore t :showcase t
 [[stutter:5][woah, I'm repeated 5 times!]]
 #+end_org
 
@@ -3287,7 +3287,7 @@ post")
 
 Consider the source and how it exports ...
 # The shout link is defined only by this manual's startup-code, below, which a demo's document of its own cannot see.
-# #+begin_org :ignore t :demo t
+# #+begin_org :ignore t :showcase t
 # The link “ [[shout:me the author][hello to the world]] ” exports with bold in HTML and large in LaTeX.
 # #+end_org
 # C-c C-e h o ⇒ bold
@@ -3371,7 +3371,7 @@ Reading in glare?  [[palette:][Pick a background]] ---a pale color soothes the e
 Prose, code, maths, and graphs: all are written in Org, and may link to one another. By way of example, here is binary
 search as the telephone game: what we write, then what we get.
 
-#+begin_org :ignore t :demo live :tab Org
+#+begin_org :ignore t :showcase live :tab Org
 Kids play telephone; if the first and last
 words /differ/, someone misheard.  Write $x \𝓩 y$
 for “$x$ and $y$ heard different words”:
@@ -3404,7 +3404,7 @@ x \𝓩 y & ≡ a[x] < a[y]          purple:<<hill>>
 \]
 #+end_org
 
-#+begin_math :demo live :tab Math
+#+begin_math :showcase live :tab Math
 \def\𝓩{\; 𝓩 \;}
 \def\h{\mathsf{heard}\,}
 
@@ -3425,7 +3425,7 @@ x \𝓩 y & ≡ a[x] < a[y]          purple:<<hill>>
   l \𝓩 m ∨ m \𝓩 r       teal:<<splits>>
 #+end_math
 
-#+begin_graph Binary Search :demo live :tab Graph
+#+begin_graph Binary Search :showcase live :tab Graph
 ,#+node: shape=box
 
 + <<loop>> =start + 1 = end= ?
@@ -3710,15 +3710,1179 @@ block ---an Org list, colored by ~#+name:~ tables folded in its ~:TEMPLATES:~ dr
     + org-docs-libraries [fn::Org files whose glossary entries every document may cite.] :glance_make:
 #+end_graph
 
-* Block and link types provided by this package
+* A user's guide ---Every block and link type
 :PROPERTIES:
-:CUSTOM_ID:   org-special-block-extras-blocks-and-links
-:TITLE:       org-special-block-extras: The block and link types
-:DESCRIPTION: Boxes, details, tooltips, glossaries, graphs, callouts, colors, and more ---each shown beside its export.
+:CUSTOM_ID:   org-special-block-extras-user-guide
+:TITLE:       org-special-block-extras: A user's guide
+:DESCRIPTION: A gallery of every block and link type: what we write, beside what we get.
+:END:
+
+Each feature below is shown alone: what we write, beside what we get.
+
+** Boxes :showcase:
+:PROPERTIES:
+:CUSTOM_ID: boxed-text
+:END:
+#+begin_box Tip
+Draw attention to what matters.
+#+end_box
+
+#+RESULTS[a76e41b633]:
+:results:
+#+begin_export html
+<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Tip</h3> 
+<p>
+Draw attention to what matters.
+</p>
+</div>
+#+end_export
+#+begin_export latex
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Tip},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+Draw attention to what matters.
+\end{tcolorbox}
+#+end_export
+:end:
+
+** Folds :showcase:
+:PROPERTIES:
+:CUSTOM_ID: folded-details
+:END:
+#+begin_details What is the answer?
+The answer is 42.
+#+end_details
+
+#+RESULTS[a9aade7284]:
+:results:
+#+begin_export html
+<details class="code-details" style="padding: 1em; background-color: #fffdf8; border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;">
+<summary><strong><font face="Courier" size="3" color="#1a1a1a">What is the answer?</font></strong></summary>
+<p>
+The answer is 42.
+</p>
+
+</details>
+#+end_export
+#+begin_export latex
+\definecolor{osbe-bg}{HTML}{fffdf8}\definecolor{osbe-fg}{HTML}{1a1a1a}\begin{quote}
+\begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={What is the answer?},sharp corners,boxrule=0.4pt]
+The answer is 42.
+
+\end{tcolorbox}
+\end{quote}
+#+end_export
+:end:
+
+** Colors :showcase:
+:PROPERTIES:
+:CUSTOM_ID: colours-links
+:END:
+Roses are red:red, and
+violet:{violets are blue}.
+
+#+begin_teal
+A whole paragraph, in teal.
+#+end_teal
+
+#+RESULTS[81fd83618f]:
+:results:
+#+begin_export html
+<p>
+Roses are <span style="color:red;">red</span>, and
+<span style="color:violet;">violets are blue</span>.
+</p>
+
+<span style="color:teal;">
+<p>
+A whole paragraph, in teal.
+</p>
+</span>
+#+end_export
+#+begin_export latex
+Roses are \begingroup\color{red}red\endgroup\,, and
+\begingroup\color{violet}violets are blue\endgroup\,.
+
+\begingroup\color{teal}
+A whole paragraph, in teal.
+\endgroup\,
+#+end_export
+:end:
+
+** Highlights :showcase:
+:PROPERTIES:
+:CUSTOM_ID: highlights
+:END:
+Skimmers see [[highlight:][the one sentence that matters]].
+
+#+RESULTS[f8e892e813]:
+:results:
+#+begin_export html
+<p>
+Skimmers see <span style="background-color:yellow;">the one sentence that matters</span>.
+</p>
+#+end_export
+#+begin_export latex
+Skimmers see \colorlet{osbe-highlight}{yellow}\colorbox{osbe-highlight}{the one sentence that matters}.
+#+end_export
+:end:
+
+** Callouts :showcase:
+:PROPERTIES:
+:CUSTOM_ID: callouts
+:END:
+#+begin_warning Mind the gap
+It is wide.
+#+end_warning
+
+#+RESULTS[6125748508]:
+:results:
+#+begin_export html
+<div class="callout" style="border-left: 0.25em solid #9a6700; padding: 0.5em 1em; margin: 1em 0;">
+<p style="color: #9a6700; font-weight: bold; margin: 0;">⚠️ Mind the gap</p>
+<p>
+It is wide.
+</p>
+
+</div>
+#+end_export
+#+begin_export latex
+\definecolor{osbe-callout}{HTML}{9a6700}\begin{tcolorbox}[colframe=osbe-callout,colback=osbe-callout!5!white,colbacktitle=osbe-callout!5!white,coltitle=osbe-callout,fonttitle=\bfseries,title={Mind the gap},sharp corners,leftrule=3pt,toprule=0pt,rightrule=0pt,bottomrule=0pt]
+It is wide.
+
+\end{tcolorbox}
+#+end_export
+:end:
+
+** Columns :showcase:
+:PROPERTIES:
+:CUSTOM_ID: parallel
+:END:
+#+begin_parallel 30% 70% :bar t
+,*Lisp*
+
+Code is data.
+#+columnbreak:
+,*Haskell*
+
+Types are propositions.
+#+end_parallel
+
+#+RESULTS[8dde931910]:
+:results:
+#+begin_export html
+<div style="display: flex; justify-content: space-between; align-items: flex-start;"><div style="width: 30%; margin: 10px; border-right: 4px solid black;">
+<p>
+<b>Lisp</b>
+</p>
+
+<p>
+Code is data.
+</div><div style="width: 70%; margin: 10px; border-right: none;">
+<b>Haskell</b>
+</p>
+
+<p>
+Types are propositions.
+</p>
+</div></div>
+#+end_export
+#+begin_export latex
+\par \begin{minipage}[t]{\linewidth}
+\setlength{\columnseprule}{2 pt}
+\begin{multicols}{2}
+\textbf{Lisp}
+
+Code is data.
+\par\columnbreak
+\textbf{Haskell}
+
+Types are propositions.
+
+\end{multicols}\end{minipage}
+#+end_export
+:end:
+
+** Keystrokes :showcase:
+:PROPERTIES:
+:CUSTOM_ID: nice-keystroke-renditions
+:END:
+Press kbd:C-h_t for Emacs' tutorial.
+
+#+RESULTS[55f9d13218]:
+:results:
+#+begin_export html
+<p>
+Press <abbr class="tooltip" tabindex="0" style="border: none; text-decoration: none;"><kbd style="border-color: red">C-h t</kbd><template><pre>C-h t ∷ help-with-tutorial
+Select the Emacs learn-by-doing tutorial.
+If there is a tutorial version written in the language
+of the selected language environment, that version is used.
+If there’s no tutorial in that language, ‘TUTORIAL’ is selected.
+With ARG, you are asked to choose which language.
+If DONT-ASK-FOR-REVERT is non-nil the buffer is reverted without
+any question when restarting the tutorial.
+
+If any of the standard Emacs key bindings that are used in the
+tutorial have been changed then an explanatory note about this is
+shown in the beginning of the tutorial buffer.
+
+When the tutorial buffer is killed the content and the point
+position in the buffer is saved so that the tutorial may be
+resumed later.
+
+(fn &amp;optional ARG DONT-ASK-FOR-REVERT)</pre></template></abbr> for Emacs' tutorial.
+</p>
+#+end_export
+#+begin_export latex
+Press \texttt{C-h t} for Emacs' tutorial.
+#+end_export
+:end:
+
+** Tooltips :showcase:
+:PROPERTIES:
+:CUSTOM_ID: tooltip
+:END:
+Hover over
+[[tooltip:Yusuf][Joseph, son of Jacob]].
+
+#+RESULTS[c1cb1bf3d7]:
+:results:
+#+begin_export html
+<p>
+Hover over
+<abbr class="tooltip" tabindex="0">Yusuf<template><p>
+Joseph, son of Jacob</p></template></abbr>.
+</p>
+#+end_export
+#+begin_export latex
+Hover over
+Yusuf\refstepcounter{footnote}${}^{\textnormal{{\thefootnote}}}$\newsavebox{\OrgSpecialBlockExtrasMarginBox}\begin{lrbox}{\OrgSpecialBlockExtrasMarginBox}\begin{minipage}{\marginparwidth}
+\raggedright\footnotesize\ifdefined\setminted\setminted{fontsize=\footnotesize, breaklines}\fi\color{gray!80}
+{\color{black}${}^{\textnormal{{\thefootnote}}}$}
+\normalfont
+Joseph, son of Jacob
+\end{minipage}\end{lrbox}\marginpar{\usebox{\OrgSpecialBlockExtrasMarginBox}}\global\let\OrgSpecialBlockExtrasMarginBox\relax{}.
+#+end_export
+:end:
+
+** Footnotes are tooltips :showcase:
+:PROPERTIES:
+:CUSTOM_ID: footnotes-are-tooltips
+:END:
+The Quran was revealed over
+23 years[fn::From 610 to 632 CE.].
+
+#+RESULTS[9b7710213f]:
+:results:
+#+begin_export html
+<p>
+The Quran was revealed over
+23 years<sup><abbr class="tooltip" tabindex="0" id="fnr.1">1<template>From 610 to 632 CE.</template></abbr></sup>.
+</p>
+<div id="footnotes">
+<h2 class="footnotes">Footnotes: </h2>
+<div id="text-footnotes">
+
+<div class="footdef"><sup><a id="fn.1" class="footnum" href="#fnr.1" role="doc-backlink">1</a></sup> <div class="footpara" role="doc-footnote"><p class="footpara">From 610 to 632 CE.</p></div></div>
+
+
+</div>
+</div>
+#+end_export
+#+begin_export latex
+The Quran was revealed over
+23 years\refstepcounter{footnote}${}^{\textnormal{{\thefootnote}}}$\newsavebox{\OrgSpecialBlockExtrasMarginBox}\begin{lrbox}{\OrgSpecialBlockExtrasMarginBox}\begin{minipage}{\marginparwidth}
+\raggedright\footnotesize\ifdefined\setminted\setminted{fontsize=\footnotesize, breaklines}\fi\color{gray!80}
+{\color{black}${}^{\textnormal{{\thefootnote}}}$}
+\normalfont
+From 610 to 632 CE.
+\end{minipage}\end{lrbox}\marginpar{\usebox{\OrgSpecialBlockExtrasMarginBox}}\global\let\OrgSpecialBlockExtrasMarginBox\relax{}.
+#+end_export
+:end:
+
+** Glossary terms :showcase:
+:PROPERTIES:
+:CUSTOM_ID: glossaries
+:END:
+#+begin_documentation Monoid
+A set with an associative operation
+that has a unit.
+#+end_documentation
+
+Lists are a doc:Monoid.
+
+#+RESULTS[916f264fb2]:
+:results:
+#+begin_export html
+<p>
+Lists are a <abbr class="tooltip" tabindex="0">Monoid<template><p>
+A set with an associative operation
+that has a unit.</p></template></abbr>.
+</p>
+#+end_export
+#+begin_export latex
+Lists are a \hyperref[o-glossary-Monoid]{Monoid}\label{o-glossary-declaration-site-Monoid}.
+#+end_export
+:end:
+
+** Lisp documentation :showcase:
+:PROPERTIES:
+:CUSTOM_ID: lisp-documentation
+:END:
+We like doc:thread-last.
+
+#+RESULTS[de12467415]:
+:results:
+#+begin_export html
+<p>
+We like <abbr class="tooltip" tabindex="0">thread-last<template><pre>Thread FORMS elements as the last argument of their successor.
+Example:
+    (thread-last
+      5
+      (+ 20)
+      (/ 25)
+      -
+      (+ 40))
+Is equivalent to:
+    (+ 40 (- (/ 25 (+ 20 5))))
+Note how the single ‘-’ got converted into a list before
+threading.
+
+(fn &amp;rest FORMS)</pre></template></abbr>.
+</p>
+#+end_export
+#+begin_export latex
+We like \hyperref[o-glossary-thread-last]{thread-last}\label{o-glossary-declaration-site-thread-last}.
+#+end_export
+:end:
+
+** Quotations
+:PROPERTIES:
+:CUSTOM_ID: quote-citations
+:END:
+
+#+begin_org :ignore t :showcase t
+#+begin_quote :boxed Dijkstra
+Simplicity is prerequisite
+for reliability.
+#+end_quote
+#+end_org
+
+#+RESULTS[cedc163cfa]:
+:results:
+#+begin_export html
+<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Dijkstra</h3> 
+<blockquote>
+<p>
+Simplicity is prerequisite
+for reliability.
+</p>
+</blockquote>
+</div>
+#+end_export
+#+begin_export latex
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Dijkstra},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+\begin{quote}
+Simplicity is prerequisite
+for reliability.
+\end{quote}
+\end{tcolorbox}
+#+end_export
+:end:
+
+A =#+begin_quote KEY= cites its source; see [[#quotations-in-full][Quotations, cited]].
+
+** Maths
+:PROPERTIES:
+:CUSTOM_ID: math
+:END:
+
+#+begin_org :ignore t :showcase t
+#+begin_math
+teal:{∑_{i=1}^{n}} red:i = \frac{n · (n + 1)}{2}
+#+end_math
+#+end_org
+
+#+RESULTS[c99f23e0de]:
+:results:
+#+begin_export html
+\[
+{\color{teal}{∑_{i=1}^{n}}} {\color{red}i} = \frac{n · (n + 1)}{2}
+\]
+#+end_export
+#+begin_export latex
+\[
+{\color{teal}{∑_{i=1}^{n}}} {\color{red}i} = \frac{n · (n + 1)}{2}
+\]
+#+end_export
+:end:
+
+There are lots of options; see [[#org-special-block-extras-maths][Maths, in full]] for details.
+
+** Cases, from a list :showcase:
+:PROPERTIES:
+:CUSTOM_ID: maths-cases
+:END:
+#+begin_math
+n! =
+- 1 :: n = 0
+- n · (n-1)! :: otherwise
+#+end_math
+
+#+RESULTS[584ccbd7e5]:
+:results:
+#+begin_export html
+\[
+n! =
+\begin{cases} 1 &amp; n = 0 \\ n · (n-1)! &amp; \text{otherwise} \end{cases}
+\]
+#+end_export
+#+begin_export latex
+\[
+n! =
+\begin{cases} 1 & n = 0 \\ n · (n-1)! & \text{otherwise} \end{cases}
+\]
+#+end_export
+:end:
+
+** Matrices, from a table :showcase:
+:PROPERTIES:
+:CUSTOM_ID: maths-matrices
+:END:
+#+begin_math
+| \cos θ | -\sin θ |
+| \sin θ | \cos θ  |
+#+end_math
+
+#+RESULTS[342e0e4d95]:
+:results:
+#+begin_export html
+\[
+\begin{pmatrix} \cos θ &amp; -\sin θ \\ \sin θ &amp; \cos θ \end{pmatrix}
+\]
+#+end_export
+#+begin_export latex
+\[
+\begin{pmatrix} \cos θ & -\sin θ \\ \sin θ & \cos θ \end{pmatrix}
+\]
+#+end_export
+:end:
+
+** Aligned equations, and citing them :showcase:
+:PROPERTIES:
+:CUSTOM_ID: aligned-equations
+:END:
+#+begin_math
+(a + b)² &= a² + 2·a·b + b²  blue:<<Square>>
+(a + b) · (a - b) &= a² - b²  orange:<<Difference>>
+#+end_math
+
+By [[Difference]], $21 · 19 = 400 - 1$.
+
+#+RESULTS[059071b80a]:
+:results:
+#+begin_export html
+\begin{align*}
+(a + b)² &amp;= a² + 2·a·b + b²  \tag{$\color{blue}{\text{Square}}$} \label{Square} \\
+(a + b) · (a - b) &amp;= a² - b²  \tag{$\color{orange}{\text{Difference}}$} \label{Difference}
+\end{align*}
+
+<p>
+By \eqref{Difference}, \(21 · 19 = 400 - 1\).
+</p>
+#+end_export
+#+begin_export latex
+\begin{align*}
+(a + b)² &= a² + 2·a·b + b²  \tag{$\color{blue}{\text{Square}}$} \label{Square} \\
+(a + b) · (a - b) &= a² - b²  \tag{$\color{orange}{\text{Difference}}$} \label{Difference}
+\end{align*}
+
+By \eqref{Difference}, \(21 · 19 = 400 - 1\).
+#+end_export
+:end:
+
+** Calculational proofs
+:PROPERTIES:
+:CUSTOM_ID: equational-proofs
+:END:
+
+#+begin_org :ignore t :showcase t
+#+begin_math
+  (n + 1)² - n²
+={ Expand the square }
+  n² + 2·n + 1 - n²
+={ Cancel $n²$ }
+  2·n + 1
+#+end_math
+#+end_org
+
+#+RESULTS[b1f37956f8]:
+:results:
+#+begin_export html
+<p style="display:none">\[\def\osbeHint#1#2{\class{tooltip osbe-tip-hint osbe-hint}{\class{osbe-hint-body}{#1}\class{osbe-hint-fold}{#2}}}
+\def\osbeHintFolded#1#2{\class{tooltip osbe-tip-hint osbe-hint osbe-folded}{\class{osbe-hint-body}{#1}\class{osbe-hint-fold}{#2}}}
+\def\osbeBetween#1{{\color[RGB]{128,0,0} \left\lbrace #1 \right\rbrace}}
+\def\osbeBetweenFold{{\color[RGB]{128,0,0} \lbrace\,\cdots\,\rbrace}}
+\def\osbeBesideFold{\lbrace\,\cdots\,\rbrace}\]</p>
+\begin{align*}
+&amp; (n + 1)² - n²
+\\ = &amp; \quad \osbeHint{\osbeBetween{\text{Expand the square}}}{\osbeBetweenFold} \notag \\ &amp; n² + 2·n + 1 - n²
+\\ = &amp; \quad \osbeHint{\osbeBetween{\text{Cancel $n²$}}}{\osbeBetweenFold} \notag \\ &amp; 2·n + 1
+\end{align*}
+#+end_export
+#+begin_export latex
+\begin{align*}
+& (n + 1)² - n²
+\\ = & \quad {\color[RGB]{128,0,0} \left\lbrace \text{Expand the square} \right\rbrace} \notag \\ & n² + 2·n + 1 - n²
+\\ = & \quad {\color[RGB]{128,0,0} \left\lbrace \text{Cancel $n²$} \right\rbrace} \notag \\ & 2·n + 1
+\end{align*}
+#+end_export
+:end:
+
+Click a hint to fold it. There are lots of options; see [[#calculational-proofs][Calculational proofs]] for details.
+
+** Proof trees :showcase:
+:PROPERTIES:
+:CUSTOM_ID: proof-trees
+:END:
+#+begin_tree
++ Modus Ponens :: q
+  - p
+  - p ⇒ q
+#+end_tree
+
+#+RESULTS[438428519c]:
+:results:
+#+begin_export html
+\[\frac{\displaystyle p \qquad p \quad⇒\quad q}{q}[\text{Modus Ponens}]\]
+#+end_export
+#+begin_export latex
+\[\frac{\displaystyle p \qquad p \quad⇒\quad q}{q}[\text{Modus Ponens}]\]
+#+end_export
+:end:
+
+** Graphs
+:PROPERTIES:
+:CUSTOM_ID: graphs
+:END:
+
+#+begin_org :ignore t :showcase live
+#+begin_graph
+,#+graph: rankdir=LR
++ Org
+  + exports to :: HTML
+  + exports to :: LaTeX
+#+end_graph
+#+end_org
+
+There are lots of options; see [[https://alhassy.com/org-special-block-extras-graphs][Org lists, drawn as Graphviz graphs]] for details. Load it by ~(require 'org-graph-block)~.
+
+** Images, in any language
+:PROPERTIES:
+:CUSTOM_ID: images
+:END:
+
+#+begin_org :ignore t :showcase live :when (eq backend 'html)
+#+begin_image p5js
+function setup() {
+  createCanvas(300, 150);
+  noStroke();
+}
+
+// A drifting circle.
+function draw() {
+  background(250, 245, 235, 40);
+  fill(230, 120, 60, 180);
+  const t = frameCount * 0.01;
+  circle(noise(t) * width,
+         noise(t + 100) * height, 24);
+}
+#+end_image
+#+end_org
+
+Likewise for LaTeX, HTML, SVG, dot, PlantUML, Mermaid, and D2; see [[#org-special-block-extras-images][Images, in any language]] for details.
+
+** Org markup, honoured everywhere
+:PROPERTIES:
+:CUSTOM_ID: org-markup-in-links-maths-code-and-titles
+:END:
+
+#+begin_org :ignore t :showcase t
++ Maths: $red:x ≤ *y*$.
++ Links: [[https://orgmode.org][the *Org* red:manual]].
++ Links nest: red:{me blue:you them}.
+
+#+begin_box A *bold* red:title
+/Hello/, blue:world!
+#+end_box
+#+end_org
+
+#+RESULTS[6fdc9693a3]:
+:results:
+#+begin_export html
+<ul class="org-ul">
+<li>Maths: \({\color{red}x} ≤ \boldsymbol{y}\).</li>
+<li>Links: <a href="https://orgmode.org">the <b>Org</b> <span style="color:red;">manual</span></a>.</li>
+<li>Links nest: <span style="color:red;">me <span style="color:blue;">you</span> them</span>.</li>
+</ul>
+
+<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>A <b>bold</b> <span style="color:red;">title</span></h3> 
+<p>
+<i>Hello</i>, <span style="color:blue;">world</span>!
+</p>
+</div>
+#+end_export
+#+begin_export latex
+\begin{itemize}
+\item Maths: \({\color{red}x} ≤ \boldsymbol{y}\).
+\item Links: \href{https://orgmode.org}{the \textbf{Org} \begingroup\color{red}manual\endgroup\,}.
+\item Links nest: \begingroup\color{red}me \begingroup\color{blue}you\endgroup\, them\endgroup\,.
+\end{itemize}
+
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={A \textbf{bold} \begingroup\color{red}title\endgroup\,},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+\emph{Hello}, \begingroup\color{blue}world\endgroup\,!
+\end{tcolorbox}
+#+end_export
+:end:
+
+Org's own links, =[[…][…]]=, may hold colors yet do not nest; braces, =red:{…}=, do. See also [[#markup-in-titles-and-code][titles and code]].
+
+** Substitution :showcase:
+:PROPERTIES:
+:CUSTOM_ID: switch-let
+:END:
+#+begin_box Exercise :let (N 7)
+What do the first N odd numbers sum to?
+#+end_box
+
+#+begin_box Answer :let (N 7 SUM (* N N))
+N × N, which is SUM.
+#+end_box
+
+#+RESULTS[011eba300c]:
+:results:
+#+begin_export html
+<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Exercise</h3> 
+<p>
+What do the first 7 odd numbers sum to?
+</p>
+</div>
+
+<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Answer</h3> 
+<p>
+7 × 7, which is 49.
+</p>
+</div>
+#+end_export
+#+begin_export latex
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Exercise},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+What do the first 7 odd numbers sum to?
+\end{tcolorbox}
+
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Answer},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+7 × 7, which is 49.
+\end{tcolorbox}
+#+end_export
+:end:
+
+** Two editions of one file :showcase:
+:PROPERTIES:
+:CUSTOM_ID: switch-tags
+:END:
+,#+exclude_tags: solution
+
+#+begin_box Exercise
+Is $√2$ rational?
+#+end_box
+
+#+begin_box Answer :tags solution
+No, by parity.
+#+end_box
+
+#+RESULTS[060dd91f0f]:
+:results:
+#+begin_export html
+<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Exercise</h3> 
+<p>
+Is \(√2\) rational?
+</p>
+</div>
+#+end_export
+#+begin_export latex
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Exercise},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+Is \(√2\) rational?
+\end{tcolorbox}
+#+end_export
+:end:
+
+** Tabs :showcase:
+:PROPERTIES:
+:CUSTOM_ID: switch-tab
+:END:
+#+begin_src haskell :tab t
+sum [1 .. 10]
+#+end_src
+#+begin_src python :tab Python
+sum(range(1, 11))
+#+end_src
+
+#+RESULTS[18a6fe51f0]:
+:results:
+#+begin_export html
+<script>
+(function () {
+  if (window.osbeTabs) return;
+  window.osbeTabs = true;
+  var style = document.createElement('style');
+  style.textContent = "\n.osbe-tabs {\n  display: flex; flex-wrap: wrap; gap: 0.25em; margin-top: 1em;\n  border-bottom: 1px solid rgba(127,127,127,0.45);\n}\n.osbe-tabs [role=tab] {\n  font: inherit; padding: 0.35em 1em; margin-bottom: -1px; cursor: pointer;\n  border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0;\n  background: rgba(127,127,127,0.12); color: inherit; opacity: 0.75;\n}\n.osbe-tabs [role=tab]:hover { opacity: 1; background: rgba(127,127,127,0.2); }\n.osbe-tabs [role=tab]:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }\n.osbe-tabs [role=tab][aria-selected=true] {\n  opacity: 1; font-weight: bold; background: Canvas;\n  border-color: rgba(127,127,127,0.45); border-bottom: 1px solid Canvas;\n}\n.osbe-tab[role=tabpanel] {\n  border: 1px solid rgba(127,127,127,0.45); border-top: none;\n  border-radius: 0 0 6px 6px; padding: 0.25em 0.75em; margin-bottom: 1em;\n}\n.osbe-tab[role=tabpanel] pre { margin: 0.5em 0; }\n";
+  document.head.appendChild(style);
+  function tabs () {
+    document.querySelectorAll('.osbe-tabset').forEach(function (set) {
+      if (set.osbeTabbed) return;
+      set.osbeTabbed = true;
+      var group = Array.prototype.filter.call(set.children, function (c) { return c.classList.contains('osbe-tab'); });
+      var bar = document.createElement('div');
+      bar.className = 'osbe-tabs';
+      bar.setAttribute('role', 'tablist');
+      set.insertBefore(bar, set.firstChild);
+      function select (i) {
+        group.forEach(function (p, j) {
+          p.hidden = i !== j;
+          bar.children[j].setAttribute('aria-selected', i === j);
+          bar.children[j].tabIndex = i === j ? 0 : -1;
+        });
+      }
+      group.forEach(function (panel, i) {
+        panel.setAttribute('role', 'tabpanel');
+        var title = panel.querySelector('.osbe-tab-title');
+        title.style.display = 'none';
+        panel.osbeShow = function () { select(i); };
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('role', 'tab');
+        b.innerHTML = (title.querySelector('strong') || title).innerHTML;
+        b.onclick = function () { select(i); };
+        // The arrow keys move between tabs, Home and End to the first and last, as the WAI-ARIA tabs pattern says.
+        b.onkeydown = function (e) {
+          var k = {ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: group.length - 1}[e.key];
+          if (k === undefined) return;
+          e.preventDefault();
+          k = (k + group.length) % group.length;
+          select(k);
+          bar.children[k].focus();
+        };
+        bar.appendChild(b);
+      });
+      select(0);
+    });
+  }
+  // A link to something within a hidden tab first shows that tab, as the browser cannot scroll to what is hidden.
+  function reveal (hash) {
+    var target = hash && hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1)));
+    var hidden = false;
+    for (var e = target; e; e = e.parentElement) if (e.osbeShow && e.hidden) { e.osbeShow(); hidden = true; }
+    if (hidden) target.scrollIntoView();
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (a) reveal(a.getAttribute('href'));
+  });
+  window.addEventListener('hashchange', function () { reveal(location.hash); });
+  window.addEventListener('load', function () { reveal(location.hash); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tabs); else tabs();
+})();
+</script>
+<div class="osbe-tabset">
+<div class="osbe-tab">
+<div class="osbe-tab-title"><strong>haskell</strong></div>
+<div class="osbe-copy" style="position: relative;">
+<button class="osbe-copy-button" type="button" aria-label="Copy to clipboard" style="position: absolute; top: 0.4em; right: 0.4em; z-index: 1; font-size: 0.75em; cursor: pointer; padding: 0.1em 0.6em; border-radius: 4px; border: 1px solid #ccc; background: #fafafa; opacity: 0.8;" onclick="var p = this.parentElement.querySelector('pre') || this.parentElement, c = p.cloneNode(true); c.querySelectorAll('.linenr').forEach(function (n) { n.remove(); }); var b = this; navigator.clipboard.writeText(c.textContent.replace(/\n$/, '')).then(function () { b.textContent = 'Copied!'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); });">Copy</button>
+<div class="org-src-container">
+<pre class="src src-haskell"><code>sum [1 .. 10]
+</code></pre>
+</div>
+</div>
+</div>
+
+
+<div class="osbe-tab">
+<div class="osbe-tab-title"><strong>Python</strong></div>
+<div class="osbe-copy" style="position: relative;">
+<button class="osbe-copy-button" type="button" aria-label="Copy to clipboard" style="position: absolute; top: 0.4em; right: 0.4em; z-index: 1; font-size: 0.75em; cursor: pointer; padding: 0.1em 0.6em; border-radius: 4px; border: 1px solid #ccc; background: #fafafa; opacity: 0.8;" onclick="var p = this.parentElement.querySelector('pre') || this.parentElement, c = p.cloneNode(true); c.querySelectorAll('.linenr').forEach(function (n) { n.remove(); }); var b = this; navigator.clipboard.writeText(c.textContent.replace(/\n$/, '')).then(function () { b.textContent = 'Copied!'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); });">Copy</button>
+<div class="org-src-container">
+<pre class="src src-python"><code>sum(range(1, 11))
+</code></pre>
+</div>
+</div>
+</div>
+</div>
+#+end_export
+#+begin_export latex
+\textbf{haskell}
+\begin{verbatim}
+sum [1 .. 10]
+\end{verbatim}
+\textbf{Python}
+\begin{verbatim}
+sum(range(1, 11))
+\end{verbatim}
+#+end_export
+:end:
+
+** Tiles :showcase:
+:PROPERTIES:
+:CUSTOM_ID: switch-tile
+:END:
+#+begin_src python :tile "60% Python"
+sum(range(1, 11))
+#+end_src
+#+begin_math :tile "40% Gauss"
+\frac{10 · 11}{2}
+#+end_math
+
+#+RESULTS[50ffdd06b0]:
+:results:
+#+begin_export html
+<style>
+.osbe-columns {
+  display: flex; flex-wrap: wrap; gap: 1em; align-items: stretch;
+  --osbe-row-width: max(100%, min(96vw, calc(var(--osbe-row-columns, 1) * 30em)));
+  width: var(--osbe-row-width); margin: 1em 0 1em calc((100% - var(--osbe-row-width)) / 2);
+}
+.osbe-showcase .osbe-columns { --osbe-row-width: 100%; }
+.osbe-columns > .osbe-column { flex: var(--osbe-column-weight, 1) 1 0; min-width: min(18em, 100%); margin: 0; }
+.osbe-tile {
+  box-sizing: border-box; padding: 0.5em 1em; margin: 1em 0; overflow-x: auto;
+  border: 1px solid rgba(127,127,127,0.45); border-radius: 10px;
+}
+.osbe-tile-title { font-size: 1.15em; margin-bottom: 0.25em; }
+.osbe-tile pre { margin: 0.5em 0; }
+</style>
+<div class="osbe-columns" style="--osbe-row-columns: 2;">
+<div class="osbe-column osbe-tile" style="--osbe-column-weight: 0.6;">
+<div class="osbe-tile-title"><strong>Python</strong></div>
+<div class="osbe-copy" style="position: relative;">
+<button class="osbe-copy-button" type="button" aria-label="Copy to clipboard" style="position: absolute; top: 0.4em; right: 0.4em; z-index: 1; font-size: 0.75em; cursor: pointer; padding: 0.1em 0.6em; border-radius: 4px; border: 1px solid #ccc; background: #fafafa; opacity: 0.8;" onclick="var p = this.parentElement.querySelector('pre') || this.parentElement, c = p.cloneNode(true); c.querySelectorAll('.linenr').forEach(function (n) { n.remove(); }); var b = this; navigator.clipboard.writeText(c.textContent.replace(/\n$/, '')).then(function () { b.textContent = 'Copied!'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); });">Copy</button>
+<div class="org-src-container">
+<pre class="src src-python"><code>sum(range(1, 11))
+</code></pre>
+</div>
+</div>
+</div>
+
+
+<div class="osbe-column osbe-tile" style="--osbe-column-weight: 0.4;">
+<div class="osbe-tile-title"><strong>Gauss</strong></div>
+\[
+\frac{10 · 11}{2}
+\]
+</div>
+</div>
+#+end_export
+#+begin_export latex
+\par\medskip\par\noindent\begin{minipage}[t]{0.588\linewidth}
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Python},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+\begin{verbatim}
+sum(range(1, 11))
+\end{verbatim}
+\end{tcolorbox}
+\end{minipage}\hfill%
+\begin{minipage}[t]{0.392\linewidth}
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Gauss},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+\[
+\frac{10 · 11}{2}
+\]
+\end{tcolorbox}
+\end{minipage}\par\medskip
+#+end_export
+:end:
+
+** File names, and lit-up lines :showcase:
+:PROPERTIES:
+:CUSTOM_ID: switch-filename
+:END:
+#+begin_src emacs-lisp :filename init.el :highlight "2"
+(use-package org
+  :custom (org-hide-emphasis-markers t))
+#+end_src
+
+#+RESULTS[8675f7bdcc]:
+:results:
+#+begin_export html
+<div class="osbe-filename" style="display: inline-block; font-size: 0.85em; padding: 0.1em 0.8em; margin-bottom: -0.6em; border-radius: 6px 6px 0 0; background-color: #f0f0f0; border: 1px solid #ddd;"><code>init.el</code></div>
+<div class="osbe-copy" style="position: relative;">
+<button class="osbe-copy-button" type="button" aria-label="Copy to clipboard" style="position: absolute; top: 0.4em; right: 0.4em; z-index: 1; font-size: 0.75em; cursor: pointer; padding: 0.1em 0.6em; border-radius: 4px; border: 1px solid #ccc; background: #fafafa; opacity: 0.8;" onclick="var p = this.parentElement.querySelector('pre') || this.parentElement, c = p.cloneNode(true); c.querySelectorAll('.linenr').forEach(function (n) { n.remove(); }); var b = this; navigator.clipboard.writeText(c.textContent.replace(/\n$/, '')).then(function () { b.textContent = 'Copied!'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); });">Copy</button>
+<div class="org-src-container">
+<pre style="position: relative;" class="src src-emacs-lisp"><code>(use-package org
+<span class="osbe-highlight" style="position: absolute; left: 0; right: 0; height: 1lh; background-color: rgba(255, 213, 0, 0.25); pointer-events: none;"></span>  :custom (org-hide-emphasis-markers t))
+</code></pre>
+</div>
+</div>
+#+end_export
+#+begin_export latex
+\noindent{\small \texttt{init.el}}\par\nopagebreak
+\begin{verbatim}
+(use-package org
+  :custom (org-hide-emphasis-markers t))
+\end{verbatim}
+#+end_export
+:end:
+
+** Blocks within blocks :showcase:
+:PROPERTIES:
+:CUSTOM_ID: switch-within
+:END:
+#+begin_quote :within ((details "Who?") (box "Dijkstra"))
+Simplicity is prerequisite for reliability.
+#+end_quote
+
+#+RESULTS[d99cd4fdd9]:
+:results:
+#+begin_export html
+<details class="code-details" style="padding: 1em; background-color: #fffdf8; border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;">
+<summary><strong><font face="Courier" size="3" color="#1a1a1a">Who?</font></strong></summary>
+<div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Dijkstra</h3> 
+<blockquote>
+<p>
+Simplicity is prerequisite for reliability.
+</p>
+</blockquote>
+</div>
+
+</details>
+#+end_export
+#+begin_export latex
+\definecolor{osbe-bg}{HTML}{fffdf8}\definecolor{osbe-fg}{HTML}{1a1a1a}\begin{quote}
+\begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={Who?},sharp corners,boxrule=0.4pt]
+\definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Dijkstra},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+\begin{quote}
+Simplicity is prerequisite for reliability.
+\end{quote}
+\end{tcolorbox}
+
+\end{tcolorbox}
+\end{quote}
+#+end_export
+:end:
+
+** Sections are blocks, too
+:PROPERTIES:
+:CUSTOM_ID: switch-sections
+:END:
+
+#+begin_org :ignore t :showcase t
+,* Proof
+:PROPERTIES:
+:folded: Peek at the proof
+:END:
+It is trivial.
+#+end_org
+
+#+RESULTS[53ccb657cf]:
+:results:
+#+begin_export html
+<div id="outline-container-org0000001" class="outline-2">
+<h2 id="org0000001">Proof</h2>
+<div class="outline-text-2" id="text-org0000001">
+<details class="code-details" style="padding: 1em; background-color: #fffdf8; border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;">
+<summary><strong><font face="Courier" size="3" color="#1a1a1a">Peek at the proof</font></strong></summary>
+<p>
+It is trivial.
+</p>
+
+
+</details>
+</div>
+</div>
+#+end_export
+#+begin_export latex
+\section*{Proof}
+\label{sec:org0000001}
+\definecolor{osbe-bg}{HTML}{fffdf8}\definecolor{osbe-fg}{HTML}{1a1a1a}\begin{quote}
+\begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={Peek at the proof},sharp corners,boxrule=0.4pt]
+It is trivial.
+
+
+\end{tcolorbox}
+\end{quote}
+#+end_export
+:end:
+
+Likewise, a heading tagged =:box:= or =:details:= is that block, titled by its heading.
+
+** HTML pages, running
+:PROPERTIES:
+:CUSTOM_ID: showcase-an-html-page
+:END:
+
+#+begin_src html :showcase t :tangle no
+<button onclick="n.textContent++">
+  Click me!
+</button>
+Clicks: <b id="n">0</b>
+#+end_src
+
+** Switches for every block and section
+  :PROPERTIES:
+  :CUSTOM_ID: switches-for-every-block
+  :END:
+
+  Every block understands these header arguments: ours, yours, and Org's own.
+
+  | Switch                                  | Effect upon export                                   |
+  |-----------------------------------------+------------------------------------------------------|
+  | =:when FORM=, =:backend B=, =:tags T=, =:noexport t= | Shown only on a condition, or never     |
+  | =:let (VAR VAL …)=                      | Each =VAR= in the contents becomes its value         |
+  | =:boxed T=, =:folded T=, =:centered t=, =:within B= | Wrapped in a box, a fold, or any block   |
+  | =:tab T=, =:parallel N%=, =:tile T=     | Joined with its neighbours: tabs, columns, or tiles  |
+  | =:filename F=, =:copy t=, =:highlight L= | For code: its file, a copy button, lines lit up     |
+  | =:showcase t=, =:verbatim t=            | Its source, beside what it becomes, or alone         |
+  | =:ignore t=, =:permalink ID=, =:log t=  | Contents as plain Org; a 🔗; a log of its rendering  |
+
+  Set a switch for a whole file by =#+property: header-args:box :folded t=, or for a subtree by =:header-args:box:= in its
+  drawer. Since =:when= and =:let= run Lisp, Emacs asks once before running each.
+
+  There are lots of options; see [[#org-special-block-extras-switches][Switches, in full]] for details.
+
+** Showcases ---What we write, beside what it becomes
+  :PROPERTIES:
+  :CUSTOM_ID: showcases
+  :END:
+
+  Every example on this page is a showcase. We may showcase a section, a block, an HTML page, or a whole file.
+
+*** A section: the tag =:showcase:=
+  :PROPERTIES:
+  :CUSTOM_ID: showcase-a-section
+  :END:
+
+  This page is mostly sections such as the following; each heading stays, atop its contents beside what they become:
+  #+begin_src org :tangle no
+,* Keystrokes :showcase:
+Press kbd:C-h_t for Emacs' tutorial.
+  #+end_src
+
+*** A block: =:showcase t=
+  :PROPERTIES:
+  :CUSTOM_ID: showcase-a-block
+  :END:
+
+  #+begin_org :ignore t :showcase t
+  #+begin_box Title :showcase t
+  Hi *there*
+  #+end_box
+
+  #+RESULTS[96978da579]:
+  :results:
+  #+begin_export html
+  <div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Title</h3> 
+  <p>
+  Hi <b>there</b>
+  </p>
+  </div>
+  #+end_export
+  #+begin_export latex
+  \definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Title},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+  Hi \textbf{there}
+  \end{tcolorbox}
+  #+end_export
+  :end:
+
+  #+end_org
+
+  #+RESULTS[5a3c8c8380]:
+  :results:
+  #+begin_export html
+  <div class="osbe-showcase" style="display: flex; flex-wrap: wrap; gap: 1em; margin: 1em 0;"><div style="flex: 1 1 min(14.2em, 45%); min-width: 0;"><div style="font-weight: bold;">We write Org …</div><div style="overflow-x: auto; padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <pre class="src src-org" style="margin: 0; white-space: pre-wrap;"><span style="color: #8a8674">#+begin_box Title
+  </span>Hi <span style="font-weight: bold">*there*</span>
+  <span style="color: #8a8674">#+end_box</span></pre> </div></div><div style="flex: 999 1 20em; min-width: 0;"><div style="font-weight: bold;">… and get this</div><div style="overflow-x: auto; padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Title</h3> 
+  <p>
+  Hi <b>there</b>
+  </p>
+  </div> </div></div></div>
+  #+end_export
+  #+begin_export latex
+  \definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={We write Org …},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+  \begin{verbatim}
+  ,#+begin_box Title
+  Hi *there*
+  ,#+end_box
+  \end{verbatim}
+  \end{tcolorbox}
+  \definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={… and get this},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+  \definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Title},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
+  Hi \textbf{there}
+  \end{tcolorbox}
+  \end{tcolorbox}
+  #+end_export
+  :end:
+
+  A showcase is also a test:
+  + =C-c C-c= within it snapshots what it becomes, in a =#+RESULTS:= drawer, along each of ~org-showcase-backends~.
+  + Each export then checks that it still does. A mismatch warns, or is an error, or neither, as ~org-showcase-check~ says.
+  + ~org-showcase-failures~ checks every showcase of a file, say, in our test suite:
+    #+begin_src emacs-lisp :tangle no
+(ert-deftest manual ()
+  (should-not (org-showcase-failures "org-special-block-extras.org")))
+    #+end_src
+  + ~M-x org-showcase-refresh-buffer~ retakes every snapshot.
+
+  Moreover:
+  + =:showcase live= keeps no snapshot, for what varies by machine, such as a graph.
+  + =:ignore t :showcase t=, on any block, shows its contents as plain Org, or several blocks at once. Escape a line
+    that opens with =*= by a comma.
+  + Other switches apply as ever: =:let= to the source, =:folded= to the whole showing.
+  + The cards are boxes, so =#+property: header-args:box :background-color pink= colors them too.
+
+*** An HTML page: =#+begin_src html :showcase t=
+  :PROPERTIES:
+  :CUSTOM_ID: showcasing-html
+  :END:
+
+  An =html= src block becomes the page its code makes, running; see [[#showcase-an-html-page][HTML pages, running]].
+
+  + =:showcase results= shows the page alone.
+  + Each page is in an ~<iframe>~ of its own, so it cannot touch the document around it. It is as tall as its contents,
+    scrolling only past ~org-showcase-max-height~ pixels.
+  + LaTeX and Markdown, where nothing runs, show only the code.
+
+*** A whole file: =#+begin_showcase FILE=
+  :PROPERTIES:
+  :CUSTOM_ID: showcase-a-whole-file
+  :END:
+
+  For a project's README, say, =C-c C-c= within this block exports =karate.org= to a PDF, and draws =karate.png=: the Org on
+  the left, the PDF's first page on the right. A link to the picture is then put beneath the block.
+
+  #+begin_src org
+,#+begin_showcase karate.org :as latex :file karate.png
++ Stances
+,#+end_showcase
+  #+end_src
+
+  The block itself exports to nothing, so readers see the link's picture alone ---even on GitHub, which runs no Lisp.
+
+  - *Which sections:* the body lists them, each by how its heading starts: =+ Stances= is
+    =* Stances ---Dachi=. Any bullet will do, though a =*= at the start of a line would end the block, as any heading
+    does, so indent it. An empty body shows the file from its beginning. Whatever is too long for the
+    picture fades out.
+  - *Which keywords:* the =#+title:=, and those of the backend, such as =#+latex_class:= for =latex=; else, just those we
+    say, =:keywords "title author"=, or =:keywords nil= for none.
+  - *Never shown:* comments, drawers, and =:noexport:= sections.
+  - *What it becomes:* =:as= is =latex=, by default; else =html=, =beamer=, or any backend with a
+    command =org-AS-export-to-pdf=, or =-to-html=. =:page 2= shows the PDF's second page.
+  - *Captions:* =:write "We write Org …"= and =:get "… and get this"=.
+  - *Out of date?* The stamp's hash is of the block and the file shown. When either changes, an
+    export warns, and =C-c C-c= retakes the picture; an export never draws, since that would export
+    the other file, running its src blocks.
+
+  We need Chrome, or Chromium, to draw; and, for a PDF, LaTeX and =pdftocairo=; see [[#images][Images]].
+
+** Changing how blocks look
+:PROPERTIES:
+:CUSTOM_ID: changing-how-blocks-look
 :END:
 
 Our blocks look like a newspaper by default: dark ink on cream paper, with a double rule atop. To look otherwise, set a
-block's arguments for a whole file, as we would a src block's ---boxes, and so our demos, in pink; folds in pale yellow:
+block's arguments for a whole file, as we would a src block's ---boxes, and so our showcases, in pink; folds in pale yellow:
 
 #+begin_src org :tangle no
 ,#+property: header-args:box     :background-color pink
@@ -3728,12 +4892,82 @@ block's arguments for a whole file, as we would a src block's ---boxes, and so o
 One block's own arguments win over these; as does =:header-args:box:= in the drawer of its heading. For every file, set
 ~org-babel-default-header-args:box~ in our init.
 
+** Markdown export ---What survives GitHub, and how to change it
+  :PROPERTIES:
+  :CUSTOM_ID: markdown-export
+  :END:
+
+  Exporting to Markdown, with =ox-md= or =ox-gfm=, our blocks see =backend= as =html=, since =md=
+  derives from it; ~(org-export-markdown-p)~ tells the two apart. A Markdown renderer, such as
+  GitHub's, keeps only some HTML: it strips every =style=, =class=, =<style>=, and =<font>=, yet
+  keeps =<details>=, =<kbd>=, =<mark>=, =<ins>=, =<abbr title>=, =<img>=, and =$$= maths.
+
+  + Work as-is :: =badge=, =melpa=, =kbd=, =details=, and =solution= export
+    just as they do to HTML, and so render on GitHub ---sans colors.
+
+  + Markdown of their own :: these blocks export to Markdown idioms, rather than HTML.
+    | Block                   | Markdown export                                                   |
+    |-------------------------+-------------------------------------------------------------------|
+    | =note=, =tip=, …        | GitHub's own alert, => [!TIP]=; a custom title is a bold line     |
+    | =box=                   | a quote, opening with its title in bold                           |
+    | =remark=                | a => [!NOTE]= alert, titled by its editor                         |
+    | =highlight=             | =<mark>=, which GitHub shows yellow, whatever the color           |
+    | =spoiler=               | numbered blanks, with the answers folded away beneath             |
+    | =tree=                  | =$$…$$= displays, as GitHub's maths knows no =\[…\]=              |
+    | =:showcase=                 | the source as a code block, then its rendering                    |
+    | =doc=, =tooltip=, =kbd= | =<abbr>= with a plain-text =title=, as there is no tooltipster    |
+    | =math=                  | a fenced math block, its definitions within                       |
+    | =graph=                 | its image, written to its =:file=, else its =#+name:=, else a temporary file; linked |
+
+  + Plain HTML :: every other block emits the HTML it always does, which a given Markdown
+    renderer may not honour; e.g., on GitHub, colors ---=red:𝒳=, =#+begin_color=--- and
+    =parallel='s columns are stripped, leaving plain, stacked text. Then there are =palette=,
+    =#+html_export_style:=, and =toggle-details=, which are HTML-only by design: they
+    dress the page itself, and Markdown has no say over the page.
+
+  Dislike how a block B exports to Markdown? Advise ~org--B-block~ on your own machine; its
+  result is Org, so the export makes of it whatever it does of any Org. By way of example,
+  boxes between horizontal rules:
+  #+begin_src emacs-lisp
+(advice-add 'org--box-block :around
+            (lambda (box backend raw-contents &rest args)
+              "In Markdown, a box is its bold title and text, between rules; elsewhere, as before."
+              (if (org-export-markdown-p)
+                  (format "-----\n*%s*\n\n%s\n-----" (car args) raw-contents)
+                (apply box backend raw-contents args))))
+  #+end_src
+
+** PDF export ---The LaTeX packages our blocks need, loaded for us
+  :PROPERTIES:
+  :CUSTOM_ID: latex-packages
+  :END:
+
+Each block names the LaTeX packages it needs ---a box, ~xcolor~ and ~tcolorbox~; a cited quote,
+~csquotes~--- and a LaTeX export that uses the block, or its link, loads them just before
+=\begin{document}=. So we declare none ourselves; a package we do load, options and all, is left be.
+To see what a block needs, read the ~:latex-head~ of its definition, or evaluate
+~(get 'org--box-block 'org-latex-head)~ ⇒ ~("xcolor" "tcolorbox")~.
+
+A test, [[https://github.com/alhassy/org-special-block-extras/blob/master/tests/org-pdf-export-tests.el][tests/org-pdf-export-tests.el]], keeps this honest: it compiles every example of this manual to a
+PDF, and to beamer slides, declaring no packages at all. It uses LuaLaTeX, which reads Unicode such
+as 𝒳 and ⇒ as is; pdflatex instead needs a ~\newunicodechar~ for each such character. Slides have no
+margins, so there our margin notes, tooltips, and Org's footnotes are beamer's own footnotes.
+
+* Prose, in full ---Boxes, folds, tooltips, columns, and colors :draft:
+:PROPERTIES:
+:CUSTOM_ID:   org-special-block-extras-prose
+:TITLE:       org-special-block-extras: Prose, in full
+:DESCRIPTION: The options of boxes, folds, keystrokes, tooltips, glossaries, columns, callouts, colors, quotations, and highlights.
+:END:
+
+The guide shows each of these [[https://alhassy.com/org-special-block-extras-user-guide][at a glance]]; here are their options.
+
 ** Boxed Text —Calling out super duper info
    :PROPERTIES:
-   :CUSTOM_ID: boxed-text
+   :CUSTOM_ID: boxes-in-full
    :END:
 
-   #+begin_org :ignore t :demo t
+   #+begin_org :ignore t :showcase t
    It can be useful to draw attention to some important text by
    enclosing it in a [[doc:org--box-block][box]].
 
@@ -3917,10 +5151,10 @@ src_latex[:exports code]{\color{blue}} is a nightmare. )
 
 ** Folded Details ---Let the user see stuff only if they're interested
   :PROPERTIES:
-  :CUSTOM_ID: folded-details
+  :CUSTOM_ID: folds-in-full
   :END:
 
-   #+begin_org :ignore t :demo t
+   #+begin_org :ignore t :showcase t
    Sometimes there is a remark or a code snippet that is useful to
    have, but not relevant to the discussion at hand and so we want to
    /fold away such [[doc:org--details-block][details]]/.
@@ -4112,7 +5346,7 @@ attention, and so a tooltip via [[doc:org--tooltip-block][tooltip]] suffices.
 
 ** Nice Keystroke Renditions: kbd:C-h_t
   :PROPERTIES:
-  :CUSTOM_ID: nice-keystroke-renditions
+  :CUSTOM_ID: keystrokes-in-full
   :END:
   
 Anyone who writes /about/ Emacs will likely want to mention keystrokes in an
@@ -4285,15 +5519,16 @@ Let's have some sanity tests...
 #+HTML: </style>
 #+HTML:
 :End:
+
 ** Remark —Inline footnotes, viz HTML tooltips and LaTeX notes in the margin
   :PROPERTIES:
-  :CUSTOM_ID: tooltip
+  :CUSTOM_ID: tooltips-in-full
   :END:
 
 Sometimes you want to remark on [[doc:org--details-block][details]] without drawing too much
 attention, and so a tooltip via [[doc:org--remark-block][remark]] suffices.
   
-   #+begin_org :ignore t :demo t
+   #+begin_org :ignore t :showcase t
    It can be annoying to make readers jump to the bottom of the page to
    read a footnote.  Instead, I prefer to write an /inline [[doc:org--tooltip-block][remark]]/
    containing, say, references or additional explanation.
@@ -4419,7 +5654,7 @@ attention, and so a tooltip via [[doc:org--remark-block][remark]] suffices.
    anonymous =[fn::…]=, a named =[fn:NAME]= defined elsewhere, and a named inline =[fn:NAME: …]=, which
    later =[fn:NAME]= references share.
 
-   #+begin_org :ignore t :demo t
+   #+begin_org :ignore t :showcase t
    The Quran was revealed over 23 years[fn::From 610 to 632 CE, in Mecca then Medina.], and the
    Torah[fn:torah] and the Gospel[fn:injil: /Injil/, given to Jesus.] are honoured in it as earlier
    scriptures; the Gospel[fn:injil] is named in it a dozen times.
@@ -4724,14 +5959,14 @@ from∘to m = {! try it! }
 
 ** Glossaries ---Define a term once, cite it with =doc:𝒳=
   :PROPERTIES:
-  :CUSTOM_ID: glossaries
+  :CUSTOM_ID: glossaries-in-full
   :END:
 
   A =doc:𝒳= link shows the documentation of 𝒳 as a tooltip in HTML, and as a glossary
   reference in LaTeX. Here 𝒳 is an Emacs Lisp function or variable, a word in the English
   dictionary ---via [[https://wordnet.princeton.edu][WordNet]]'s =wn=, should we have it--- or, best of all, a term of our own.
 
-  #+begin_org :ignore t :demo t
+  #+begin_org :ignore t :showcase t
   The ~doc~ link type can be used to show tooltips for Emacs Lisp commands such as
 
                            doc:thread-last
@@ -4889,7 +6124,7 @@ from∘to m = {! try it! }
   =<<<monoid>>>= is a unital semigroup”, Org already links each later “monoid” to its
   definition; in HTML, each such mention is also a tooltip of the defining paragraph.
 
-  #+begin_org :ignore t :demo t
+  #+begin_org :ignore t :showcase t
   Our glossary, listing every term this page cites ---even those cited further below:
 
   #+print_glossary:
@@ -4978,10 +6213,10 @@ from∘to m = {! try it! }
 
 ** Parallel ---/Place ideas side-by-side, possibly with a separator/
   :PROPERTIES:
-  :CUSTOM_ID: parallel
+  :CUSTOM_ID: columns-in-full
   :END:
 
-     #+begin_org :ignore t :demo t
+     #+begin_org :ignore t :showcase t
      Reduce the amount of whitespace noise in your articles by using the
      [[doc:org--parallel-block][parallel]] block to place ideas
      side-by-side ---with up to 𝓃-many columns.
@@ -5250,229 +6485,298 @@ Types are propositions.
   #+end_src
   A deeper subheading is a bold paragraph within its column; =:COLS: 30% 70%= fixes the widths.
 
-** Display maths ---=#+begin_math=, wherein =red:𝒳= colors a symbol
+** Callouts ---Note, tip, important, warning, caution
   :PROPERTIES:
-  :CUSTOM_ID: math
+  :CUSTOM_ID: callouts-in-full
   :END:
 
-  To color a formula, LaTeX ---and MathJax, which typesets it in HTML--- would have us write
-  ={\color{red} x}=; yet our prose colors by =red:x=. A [[doc:org--math-block][math]] block is display maths
-  wherein our links are LaTeX's: =red:ATOM= colors a ={group}=, =\left(…\right)=, a
-  =\command{with}{arguments}=, a word, else one character; =[[red:][a + b]]= colors =a + b=. So too
-  for =color:#ff0066=, =highlight:=, web links, and =tooltip:= and =doc:=, which hover in
-  HTML; as does a footnote, =x[fn::the current element]=, or =x[fn:elt]=, whose =[fn:elt] …= definition
-  sits elsewhere, as in prose ---so one long tip serves many atoms. A tooltip in maths is as one in prose: the
-  same box in HTML, and in LaTeX, a margin note, its number on =x=. Org's emphasis is read when its markers
-  hug their text, as in prose: =*f(a)*= is bold, whereas =a*b*c= and =a = b= are left be.
+  Five blocks, after GitHub's alerts, call out a paragraph with a colored rule down its
+  left under a titled heading; the title defaults to the block's name.
 
-  A line that begins =\def=, =\newcommand=, …, begins a definition, through the line that closes
-  its braces: declared, but not shown ---in LaTeX, in the preamble; in HTML, hidden, whence MathJax
-  knows it page-wide. A line =# …= is a comment. Below, the first block is only definitions, and so
-  shows nothing.
+  #+begin_org :ignore t :showcase t
+  #+begin_tip
+  =C-h k= followed by any key tells us what that key does.
+  #+end_tip
 
-  #+begin_org :ignore t :demo t
-  Hello, in this blog post I'd like to talk about quantifiers.
-
-  # First, I'll define some helpers that I use multiple times; they are declared, not shown.
-  #+begin_math
-  \def\Plus{teal:\bigoplus}
-  \def\plus{\;teal:\oplus\;}
-  \def\f#1{brown:f violet:{(#1)}}
-  \def\xstart{red:a}
-  \def\xend{cyan:b}
-  #+end_math
-
-  Anyhow, let's talk about quantifiers...
-  #+begin_math
-  \Plus_{violet:x = \xstart}^{\xend} \f{x} \; = \; \f{\xstart} \plus \f{a+1} \plus \f{a+2} \plus \cdots \plus \f{\xend}
-  #+end_math
-
-  The above “quantification” means [[teal:Loop sequentially with]]
-  [[brown:loop-bodies f(x)]] [[teal:fused using ⊕]], using [[violet:x as the
-  name of the current element]], [[red:starting at a]] and [[cyan:ending at b]].
+  #+begin_warning Mind the gap
+  =C-x C-c= quits Emacs, unsaved buffers and all ---it asks first, though.
+  #+end_warning
   #+end_org
 
-  #+RESULTS[858b06053a]:
+  #+RESULTS[ecaae07453]:
   :results:
   #+begin_export html
+  <div class="callout" style="border-left: 0.25em solid #1a7f37; padding: 0.5em 1em; margin: 1em 0;">
+  <p style="color: #1a7f37; font-weight: bold; margin: 0;">💡 Tip</p>
   <p>
-  Hello, in this blog post I'd like to talk about quantifiers.
+  <code>C-h k</code> followed by any key tells us what that key does.
   </p>
   
-  <p style="display:none">\[\def\Plus{{\color{teal}\bigoplus}}
-  \def\plus{\;{\color{teal}\oplus}\;}
-  \def\f#1{{\color{brown}f} {\color{violet}{(#1)}}}
-  \def\xstart{{\color{red}a}}
-  \def\xend{{\color{cyan}b}}\]</p>
+  </div>
   
+  <div class="callout" style="border-left: 0.25em solid #9a6700; padding: 0.5em 1em; margin: 1em 0;">
+  <p style="color: #9a6700; font-weight: bold; margin: 0;">⚠️ Mind the gap</p>
   <p>
-  Anyhow, let's talk about quantifiers&hellip;
+  <code>C-x C-c</code> quits Emacs, unsaved buffers and all &mdash;it asks first, though.
   </p>
-  \[
-  \Plus_{{\color{violet}x} = \xstart}^{\xend} \f{x} \; = \; \f{\xstart} \plus \f{a+1} \plus \f{a+2} \plus \cdots \plus \f{\xend}
-  \]
   
-  <p>
-  The above “quantification” means <span style="color:teal;">Loop sequentially with</span>
-  <span style="color:brown;">loop-bodies f(x)</span> <span style="color:teal;">fused using ⊕</span>, using <span style="color:violet;">x as the name of the current element</span>, <span style="color:red;">starting at a</span> and <span style="color:cyan;">ending at b</span>.
-  </p>
+  </div>
   #+end_export
   #+begin_export latex
-  Hello, in this blog post I'd like to talk about quantifiers.
+  \definecolor{osbe-callout}{HTML}{1a7f37}\begin{tcolorbox}[colframe=osbe-callout,colback=osbe-callout!5!white,colbacktitle=osbe-callout!5!white,coltitle=osbe-callout,fonttitle=\bfseries,title={Tip},sharp corners,leftrule=3pt,toprule=0pt,rightrule=0pt,bottomrule=0pt]
+  \texttt{C-h k} followed by any key tells us what that key does.
   
+  \end{tcolorbox}
   
+  \definecolor{osbe-callout}{HTML}{9a6700}\begin{tcolorbox}[colframe=osbe-callout,colback=osbe-callout!5!white,colbacktitle=osbe-callout!5!white,coltitle=osbe-callout,fonttitle=\bfseries,title={Mind the gap},sharp corners,leftrule=3pt,toprule=0pt,rightrule=0pt,bottomrule=0pt]
+  \texttt{C-x C-c} quits Emacs, unsaved buffers and all ---it asks first, though.
   
-  Anyhow, let's talk about quantifiers\ldots{}
-  \[
-  \Plus_{{\color{violet}x} = \xstart}^{\xend} \f{x} \; = \; \f{\xstart} \plus \f{a+1} \plus \f{a+2} \plus \cdots \plus \f{\xend}
-  \]
-  
-  The above “quantification” means \begingroup\color{teal}Loop sequentially with\endgroup\,
-  \begingroup\color{brown}loop-bodies f(x)\endgroup\, \begingroup\color{teal}fused using ⊕\endgroup\,, using \begingroup\color{violet}x as the name of the current element\endgroup\,, \begingroup\color{red}starting at a\endgroup\, and \begingroup\color{cyan}ending at b\endgroup\,.
+  \end{tcolorbox}
   #+end_export
   :end:
 
-  The rest of Org's markup is read as one would hope:
-  + An Org table is a matrix ---a =pmatrix=, or whichever environment =:matrix= names--- whose
-    columns =TAB= aligns for us. As in Org, a line that begins =|= is a table; so we write
-    =\lvert x \rvert= for an absolute value.
-  + A line ending =COLOR:<<NAME>>=, Org's own target, is tagged ---see [[#aligned-equations][aligned equations]]--- and
-    =[[NAME]]= cites it; =:numbered t= numbers the rest. Org's own =#+name: NAME= labels the
-    block's last line, so =[[NAME]]= cites a single equation sans a tag; unnumbered, it is tagged =NAME=.
-  + A description list is a =cases= environment, each term a value and each description its
-    condition ---one of mere words, such as =otherwise=, is prose:
-    #+begin_example
-,#+begin_math
-n! =
-- 1 :: n = 0
-- n · (n-1)! :: otherwise
-,#+end_math
-    #+end_example
-    A line that begins =- x=, sans a =::=, stays maths.
-  + A section link ---=[[*Heading][f]]=, =[[#custom-id][f]]=, or =[[id:ID][f]]=--- links its description
-    to that section, as a graph's node does; sans description, the heading shows.
-  + Lines with an =&= are [[#aligned-equations][aligned]] at it; else, lines that end in =\\= are
-    gathered, each centred on a line of its own. With =:numbered once=, the lines are one equation,
-    with one number: split at their =&=, else gathered.
-  + =:environment= names the environment ourselves, for a layout the lines don't imply: =multline*=
-    for one long equation, broken over lines; =alignat*{2}= for columns of a set width. Sans star, it
-    is numbered, and its =#+name:= labels it.
-  + Inline maths, =$red:x$= or =\(red:x\)=, reads our links and Org's markup just as the block does.
-  + In HTML, MathJax's error /“internal buffer size exceeded; is there a recursive macro call?”/ need not
-    mean recursion: MathJax holds a formula's text in a buffer of 5 × 1024 characters, by default, and gives
-    up when expanding a macro ---say, one our =\def= declares--- would outgrow it. A long calculation suffices.
-    So a page whose longest maths needs more gets twice that, by itself; =org-math-mathjax-max-buffer= fixes
-    the size instead. A macro that truly calls itself, such as =\def\x{\x}=, fails alike, whatever the size.
-  + In Emacs, the block looks as a =#+begin_src latex= block does, with each =red:ATOM= in red, as
-    the maths reads it; =C-c C-c= shows the maths as an image atop the block, until =C-c C-c= again,
-    or an edit; and =C-c '= edits it in =latex-mode=, its hints, tags, and colors shown as in the Org buffer. Org's own =C-c C-x C-l=, and
-    =#+startup: latexpreview=, show math blocks as images too.
-  + With =org-cdlatex-mode=, a math block reads as maths, as =$…$= does: =_= and =^= open braces, =`a=
-    is =\alpha=, and =TAB= expands cdlatex's templates; a hint's prose is prose, save its own =$…$=.
-  + Unicode, such as =∀ x ∈ ℕ=, typesets in HTML as is; in LaTeX, it needs =#+latex_compiler: lualatex=
-    and =#+latex_header: \usepackage{unicode-math}=, else its symbols are dropped ---silently, with only
-    a “Missing character” in the log.
+  The colors, icons, and intended uses live in ~org-callouts~. Since a heading tagged
+  =:note:= is common enough to mean something else entirely, callouts claim neither tags nor
+  link types.
 
-  #+begin_example
-,#+begin_math :numbered t :matrix bmatrix
-R_{teal:\theta} =
-| \cos teal:\theta | -\sin teal:\theta |
-| \sin teal:\theta | \cos teal:\theta  |
-,#+end_math
-  #+end_example
+  Exported to Markdown (=ox-md= or =ox-gfm=), a callout becomes GitHub's own alert,
+  => [!WARNING]=; since alerts are untitled, a custom title becomes its bold first paragraph.
+  See [[#markdown-export][Markdown export]] for what the other blocks become.
 
-** Aligned equations ---=&= in a math block, cited by =[[𝒳]]=
+** Colors ---=red:𝒳=, =[[color:#ff0066][𝒳]]=, and =#+begin_red=
   :PROPERTIES:
-  :CUSTOM_ID: aligned-equations
+  :CUSTOM_ID: colors-in-full
   :END:
 
-  A [[#math][math]] block whose lines have an =&= is LaTeX's =align=: its lines line up at each =&=. As
-  in LaTeX, a line ends in =\\=, unless it ends in a tag =COLOR:<<NAME>>=, which is =NAME= in that
-  color, as =red:x= colors maths; =<<NAME>>= is plain. It is Org's own target, so =NAME= may hold
-  spaces, and a =_= is a subscript: =<<Base Case_1>>= is tagged “Base Case₁”. Its brackets delimit it, so
-  a hint's nested calculation, =\[ … \]=, may hold one too. We cite it as Org cites any
-  named thing: =[[NAME]]= is its number, or name, as LaTeX's =\eqref=
-  shows it; and =[[NAME][these words]]= links the words to it. =C-c C-o= on the link, in Emacs, visits
-  the line; failing that, any =\tag{…NAME…}=. A =NAME= may hold maths, such as =⊑-Definition= or
-  =Distributivity of \meet=, which shows as maths in the tag, and is cited by the very same name. A line
-  may have several names, =blue:<<⊑-Definition>> <<Order>>=: the first is its tag, and the rest are
-  aliases, which cite it just as well ---one equation, one number, many names. With
-  =:numbered t=, the untagged lines are numbered too. Only the block's
-  own =&= counts: one within a ={group}= or a =\begin{cases}…\end{cases}= belongs to it, so a
-  piecewise definition is one equation, unless its line aligns at an =&= of its own. A hint,
-  =X ={ HINT } Y=, aligns its line too ---see [[#equational-proofs][calculational proofs]]. Shorthands
-  are welcome too: the [[#switches-for-every-block][:let switch]] gives them, as below.
+  Each of the 19 colors that HTML and LaTeX's =xcolor= share ---black, blue, brown, cyan, darkgray, gray,
+  green, lightgray, lime, magenta, olive, orange, pink, purple, red, teal, violet, white, and yellow--- is a
+  block, a link, and a tag; =color= takes any other, by name or hex code. In Emacs, too, each such link
+  shows its text in its color, as soon as =org-special-block-extras-mode= is on.
 
-  #+begin_org :ignore t :demo t
-  A ~math~ block aligns its lines at each =&=; a line may end in a colored tag,
-  which a link, =[[Golden Rule]]=, cites. Shorthands, such as =->= below, come from the =:let= switch every block has.
+  For more than a word, use braces, as in Org's own =a_{two words}=: =red:{two *bold* words}=. Moreover, braced links nest; see
+  [[#org-markup-in-links-maths-code-and-titles][Org markup, honoured everywhere]].
 
-  #+begin_math :let (-> "\\Rightarrow" == "\\equiv")
-  p -> q &== \neg p \lor q          blue:<<Implication>>
-  p \land q &== p == q == p \lor q  orange:<<Golden Rule>>
-  #+end_math
+  #+begin_org :ignore t :showcase t
+  #+begin_red
+  Look at my text, it's red!
+  #+end_red
 
-  By [[Golden Rule]], conjunction is defined by equivalence and disjunction.
+  #+begin_pink
+  Look at my text, it's pink!
+  #+end_pink
+
+  #+begin_color cyan
+  Look at my text, it's cyan!
+  #+end_color
+
+  green:Look
+  blue:Here
+  orange:Buddo!
+
+  [[color:#ff0066][Any hex color]], [[color:navy][any color's name]], and [[red:][a described red link]].
   #+end_org
 
-  #+RESULTS[87b87c1db1]:
+  #+RESULTS[ec4385338e]:
   :results:
   #+begin_export html
+  <span style="color:red;">
   <p>
-  A <code>math</code> block aligns its lines at each <code>&amp;</code>; a line may end in a colored tag,
-  which a link, <code>[[Golden Rule]]</code>, cites. Shorthands, such as <code>-&gt;</code> below, come from the <code>:let</code> switch every block has.
+  Look at my text, it's red!
+  </p>
+  </span>
+  
+  <span style="color:pink;">
+  <p>
+  Look at my text, it's pink!
+  </p>
+  </span>
+  
+  <span style="color:cyan;">
+  <p>
+  Look at my text, it's cyan!
+  </p>
+  </span>
+  
+  <p>
+  <span style="color:green;">Look</span>
+  <span style="color:blue;">Here</span>
+  <span style="color:orange;">Buddo</span>!
   </p>
   
-  \begin{align*}
-  p \quad\Rightarrow\quad q &amp;\equiv \neg p \quad\lor\quad q          \tag{$\color{blue}{\text{Implication}}$} \label{Implication} \\
-  p \quad\land\quad q &amp;\equiv p \quad\equiv\quad q \quad\equiv\quad p \quad\lor\quad q  \tag{$\color{orange}{\text{Golden Rule}}$} \label{Golden Rule}
-  \end{align*}
-  
   <p>
-  By \eqref{Golden Rule}, conjunction is defined by equivalence and disjunction.
+  <span style="color:#ff0066;">Any hex color</span>, <span style="color:navy;">any color's name</span>, and <span style="color:red;">a described red link</span>.
   </p>
   #+end_export
   #+begin_export latex
-  A \texttt{math} block aligns its lines at each \texttt{\&}; a line may end in a colored tag,
-  which a link, \texttt{[[Golden Rule]]}, cites. Shorthands, such as \texttt{->} below, come from the \texttt{:let} switch every block has.
+  \begingroup\color{red}
+  Look at my text, it's red!
+  \endgroup\,
   
-  \begin{align*}
-  p \quad\Rightarrow\quad q &\equiv \neg p \quad\lor\quad q          \tag{$\color{blue}{\text{Implication}}$} \label{Implication} \\
-  p \quad\land\quad q &\equiv p \quad\equiv\quad q \quad\equiv\quad p \quad\lor\quad q  \tag{$\color{orange}{\text{Golden Rule}}$} \label{Golden Rule}
-  \end{align*}
+  \begingroup\color{pink}
+  Look at my text, it's pink!
+  \endgroup\,
   
-  By \eqref{Golden Rule}, conjunction is defined by equivalence and disjunction.
+  \begingroup\color{cyan}
+  Look at my text, it's cyan!
+  \endgroup\,
+  
+  \begingroup\color{green}Look\endgroup\,
+  \begingroup\color{blue}Here\endgroup\,
+  \begingroup\color{orange}Buddo\endgroup\,!
+  
+  \definecolor{osbe-color}{HTML}{ff0066}\begingroup\color{osbe-color}Any hex color\endgroup\,, \definecolor{osbe-color}{rgb}{0.000,0.000,0.502}\begingroup\color{osbe-color}any color's name\endgroup\,, and \begingroup\color{red}a described red link\endgroup\,.
   #+end_export
   :end:
 
-  To share shorthands among many blocks, name them once, in a table that need not itself export:
-  #+begin_example
-,#+begin_math :let logic
-p -> q &== \neg p \lor q
-,#+end_math
-
-,* Shorthands :noexport:
-,#+name: logic
-| Variable | Value       |
-|----------+-------------|
-| ->       | \Rightarrow |
-| ==       | \equiv      |
-  #+end_example
-  The rows above the rule are a header, and are skipped; so too is every column past the
-  second, which may then hold notes on each shorthand. A Lisp variable serves too, across
-  documents: =(setq logic '(-> "\\Rightarrow"))= and then =:let logic=.
-
-** Calculational proofs ---=REL{ HINT }= in a math block, folded by =TAB=
+** Quotations, cited ---=#+begin_quote KEY=
   :PROPERTIES:
-  :CUSTOM_ID: equational-proofs
+  :CUSTOM_ID: quotations-in-full
   :END:
 
-  A calculational proof states why each step holds. We write the hint right after the relation,
-  =X ={ HINT } Y=, and it shows on a row of its own, between the two expressions it relates ---as
-  Feijen and Dijkstra set a calculation--- in maroon, within braces as we write it, lest it be
-  mistaken for maths. So too for any relation ---=≤{ … }=, =\equiv{ … }=, or a =:let= shorthand's. The ={= hugs the relation and a space or newline follows it, so LaTeX's own =x ={a}=
-  and =\frac{ a }{ b }= are left be. So that we need not recall the rule, Emacs shows each hint as a
-  comment, by the very reading the export makes; any other ={…}= is LaTeX's own.
+  Org's own quote block, given a bibliography key, cites it, at its pages ---the key given as the
+  main argument, or as =:key=:
+  #+begin_example
+,#+begin_quote zermelo1908 :pages 20-22
+Set theory is that branch of mathematics whose task is to investigate
+the fundamental notions of number, order, and function.
+,#+end_quote
+  #+end_example
+  In LaTeX, and so in beamer, this is csquotes' =\blockcquote[20-22]{zermelo1908}{…}=, cited by
+  our bibliography ---biblatex's ~\addbibresource~, BibTeX's ~\bibliography~, or org-cite---
+  which is ours to give; csquotes itself is loaded for us, unless we load it ourselves. In HTML, it is a =<blockquote>= closed by Org's
+  own citation, =[cite:@zermelo1908, 20-22]=, so =#+print_bibliography:= lists the work; in
+  Markdown, a quote closed likewise. A quote sans arguments is
+  Org's own, as ever.
+
+  The quoted text hugs its braces, =\blockcquote[20-22]{zermelo1908}{Set theory …function.}=, sans
+  the stray spaces LaTeX would read from its newlines; so does the =contents= of any block of ours
+  whose LaTeX wraps it in braces, say =(format "\\textbf{%s}" contents)=.
+
+  An inline quotation needs nothing of ours: Org's own ="to be" [cite:@shakespeare]= serves,
+  smart quotes and all. A section tagged =:quote:= is a quote of its text.
+
+** Highlights ---Color the background, not the text
+  :PROPERTIES:
+  :CUSTOM_ID: highlights-in-full
+  :END:
+
+  Where =red:𝒳= colors text, =[[highlight:pink][𝒳]]= colors its background; the color
+  defaults to yellow, and the link shows so highlighted in Emacs too.
+
+  #+begin_org :ignore t :showcase t
+  Skimming readers see [[highlight:yellow][the one sentence that matters]], and [[highlight:pink][the one to reread]].
+
+  #+begin_highlight #e5f5e5
+  A whole paragraph, gently set apart.
+  #+end_highlight
+  #+end_org
+
+  #+RESULTS[57f4c8c0ae]:
+  :results:
+  #+begin_export html
+  <p>
+  Skimming readers see <span style="background-color:yellow;">the one sentence that matters</span>, and <span style="background-color:pink;">the one to reread</span>.
+  </p>
+  
+  <div style="background-color:#e5f5e5;">
+  <p>
+  A whole paragraph, gently set apart.
+  </p>
+  </div>
+  #+end_export
+  #+begin_export latex
+  Skimming readers see \colorlet{osbe-highlight}{yellow}\colorbox{osbe-highlight}{the one sentence that matters}, and \colorlet{osbe-highlight}{pink}\colorbox{osbe-highlight}{the one to reread}.
+  
+  \definecolor{osbe-highlight}{HTML}{e5f5e5}\colorbox{osbe-highlight}{\parbox{\dimexpr\linewidth-2\fboxsep}{%
+  A whole paragraph, gently set apart.
+  \ifhmode\unskip\fi}}
+  #+end_export
+  :end:
+
+  For the reader who would rather pick the page's background color themself,
+  =[[palette:][Pick a background]]= is a button that unfolds a palette of pale colors,
+  ~org-palette-colors~; clicking one makes it the background ---try it: [[palette:][Pick a background]].
+
+** Markup in titles and code
+  :PROPERTIES:
+  :CUSTOM_ID: markup-in-titles-and-code
+  :END:
+
+*** Titles ---Markup and line breaks in =#+title:=
+  :PROPERTIES:
+  :CUSTOM_ID: titles
+  :END:
+
+  Atop the page, =#+title: Go /Ju/ \\ *Cheat* Sheet= is two lines: “Go /Ju/”, then “*Cheat* Sheet”. The browser's tab, which
+  knows no markup, reads “Go Ju Cheat Sheet”. Titles have other homes, such as an RSS feed, so we may render one ourselves:
+  #+begin_src emacs-lisp :eval never
+(org-title-html       "Go /Ju/ \\\\ *Cheat* Sheet") ;; ⇒ "Go <i>Ju</i> <br> <b>Cheat</b> Sheet"
+(org-title-plain-text "Go /Ju/ \\\\ *Cheat* Sheet") ;; ⇒ "Go Ju Cheat Sheet"
+  #+end_src
+
+*** Code ---Markup within =~code~=, if we opt in
+  :PROPERTIES:
+  :CUSTOM_ID: code-markup
+  :END:
+
+  With =(setq org-code-honours-markup t)=, =~[[teal:][f]](*x*)~= is code whose =f= is teal and whose =x= is bold. For one file
+  and all its readers, start it with:
+  #+begin_example org
+# -*- org-code-honours-markup: t -*-
+  #+end_example
+
+  + It is off by default, as existing documents may quote Org's syntax within =~code~=.
+  + Code between equal signs always shows as typed.
+  + So do =snake_case=, =$HOME=, =\alpha=, =<<x>>=, and =---=, of which code is full; and a link that leads nowhere.
+
+* Calculational proofs ---Why each step holds :draft:
+:PROPERTIES:
+:CUSTOM_ID:   calculational-proofs
+:TITLE:       Calculational proofs: Why each step holds
+:DESCRIPTION: A proof as a chain of expressions, each step with its reason: what the style buys us, and how to write it in Org.
+:END:
+
+Why is the difference of consecutive squares always odd? In prose, we might say: “Expand the first square, notice that the
+$n²$ terms cancel, and what's left is twice something, plus one.” Or, we calculate:
+
+#+begin_math
+  (n + 1)² - n²
+={ Expand the square }
+  n² + 2·n + 1 - n²
+={ Cancel $n²$ }
+  2·n + 1
+#+end_math
+
+Both say the same, yet only the second can be checked a line at a time.
+
+** What the style buys us
+   :PROPERTIES:
+   :CUSTOM_ID: what-the-calculational-style-buys-us
+   :END:
+
+   Dijkstra, Feijen, and van Gasteren set each hint /between/ the two expressions it relates, as $a = \{\text{why}\}\; b$.
+
+   + *No hidden steps.* Every step has a reason, and an empty reason is easy to see.
+   + *No repetition.* A chain $a = b = c$ writes $b$ once, whereas two equations write it twice.
+   + *Transitivity for free.* From $a = b ≤ c < d$ we conclude $a < d$, without saying so.
+   + *Shapes suggest steps.* We ask “which law mentions ⊔ and ≤?”, rather than “what's the trick?”. Symbols do the work.
+   + *Goals shrink in the open.* Starting from the complicated side, each line should be simpler than the last; when it
+     isn't, we see where we went astray.
+
+   It has its costs, too:
+   + A case analysis is no chain; so we calculate each case, or find the law that avoids the cases.
+   + A diagram may say in a glance what ten steps do not.
+   + A reader wants the plot before the steps; so we say, in a sentence, where a long calculation is headed. Or we fold the
+     hints: the steps are then the plot.
+
+** Writing one in Org
+   :PROPERTIES:
+   :CUSTOM_ID: writing-a-calculation-in-org
+   :END:
+
+  In a =#+begin_math= block, =X ={ HINT } Y= is a step. So too for any relation: =≤{ … }=, =\equiv{ … }=, or a =:let=
+  shorthand's. The ={= hugs the relation, and a space or newline follows it, so LaTeX's own =x ={a}= and =\frac{ a }{ b }=
+  are left be.
 
   A step runs from its hint to the next, wherever the newlines fall ---we need not write =\\=, and may
   give each expression and hint a line of its own, in Dijkstra's style, or not.
@@ -5508,6 +6812,11 @@ p \land q =={ Golden Rule } p == q == p \lor q
     #+begin_example
 ,#+property: header-args:math :hints beside
     #+end_example
+
+** Longer proofs
+   :PROPERTIES:
+   :CUSTOM_ID: longer-calculations
+   :END:
 
 #+begin_box "“Programming Comments  ≈  Proof Hints”"
 Let's calculate that $a ⊆ e$...
@@ -5867,7 +7176,7 @@ z
 #+end_src
 #+end_details
 
-*** ★ Everything at once: the geometric series
+** ★ Everything at once: the geometric series
    :PROPERTIES:
    :CUSTOM_ID: calculation-showcase
    :END:
@@ -5934,6 +7243,127 @@ Hence, by [[Geometric]], $\Sn = {1 - r^n \over 1 - r}$ whenever $red:r ≠ 1$.
 ,#+end_math
 #+end_src
 
+* Maths, in full ---=#+begin_math=, and inline maths :draft:
+:PROPERTIES:
+:CUSTOM_ID:   org-special-block-extras-maths
+:TITLE:       org-special-block-extras: Maths, in full
+:DESCRIPTION: Colors, tooltips, matrices, cases, tags, shorthands, and spacing ---Org's own markup, within maths.
+:END:
+
+The guide shows [[#math][a math block]] at a glance; here is all it can do.
+
+** What a math block reads
+   :PROPERTIES:
+   :CUSTOM_ID: what-a-math-block-reads
+   :END:
+
+  To color a formula, LaTeX ---and MathJax, which typesets it in HTML--- would have us write
+  ={\color{red} x}=; yet our prose colors by =red:x=. A [[doc:org--math-block][math]] block is display maths
+  wherein our links are LaTeX's: =red:ATOM= colors a ={group}=, =\left(…\right)=, a
+  =\command{with}{arguments}=, a word, else one character; =[[red:][a + b]]= colors =a + b=. So too
+  for =color:#ff0066=, =highlight:=, web links, and =tooltip:= and =doc:=, which hover in
+  HTML; as does a footnote, =x[fn::the current element]=, or =x[fn:elt]=, whose =[fn:elt] …= definition
+  sits elsewhere, as in prose ---so one long tip serves many atoms. A tooltip in maths is as one in prose: the
+  same box in HTML, and in LaTeX, a margin note, its number on =x=. Org's emphasis is read when its markers
+  hug their text, as in prose: =*f(a)*= is bold, whereas =a*b*c= and =a = b= are left be.
+
+  A line that begins =\def=, =\newcommand=, …, begins a definition, through the line that closes
+  its braces: declared, but not shown ---in LaTeX, in the preamble; in HTML, hidden, whence MathJax
+  knows it page-wide. A line =# …= is a comment.
+
+  The rest of Org's markup is read as one would hope:
+  + An Org table is a matrix ---a =pmatrix=, or whichever environment =:matrix= names--- whose
+    columns =TAB= aligns for us. As in Org, a line that begins =|= is a table; so we write
+    =\lvert x \rvert= for an absolute value.
+  + A line ending =COLOR:<<NAME>>=, Org's own target, is tagged ---see [[#aligned-equations][aligned equations]]--- and
+    =[[NAME]]= cites it; =:numbered t= numbers the rest. Org's own =#+name: NAME= labels the
+    block's last line, so =[[NAME]]= cites a single equation sans a tag; unnumbered, it is tagged =NAME=.
+  + A description list is a =cases= environment, each term a value and each description its
+    condition ---one of mere words, such as =otherwise=, is prose:
+    #+begin_example
+,#+begin_math
+n! =
+- 1 :: n = 0
+- n · (n-1)! :: otherwise
+,#+end_math
+    #+end_example
+    A line that begins =- x=, sans a =::=, stays maths.
+  + A section link ---=[[*Heading][f]]=, =[[#custom-id][f]]=, or =[[id:ID][f]]=--- links its description
+    to that section, as a graph's node does; sans description, the heading shows.
+  + Lines with an =&= are [[#aligned-equations][aligned]] at it; else, lines that end in =\\= are
+    gathered, each centred on a line of its own. With =:numbered once=, the lines are one equation,
+    with one number: split at their =&=, else gathered.
+  + =:environment= names the environment ourselves, for a layout the lines don't imply: =multline*=
+    for one long equation, broken over lines; =alignat*{2}= for columns of a set width. Sans star, it
+    is numbered, and its =#+name:= labels it.
+  + Inline maths, =$red:x$= or =\(red:x\)=, reads our links and Org's markup just as the block does.
+  + In HTML, MathJax's error /“internal buffer size exceeded; is there a recursive macro call?”/ need not
+    mean recursion: MathJax holds a formula's text in a buffer of 5 × 1024 characters, by default, and gives
+    up when expanding a macro ---say, one our =\def= declares--- would outgrow it. A long calculation suffices.
+    So a page whose longest maths needs more gets twice that, by itself; =org-math-mathjax-max-buffer= fixes
+    the size instead. A macro that truly calls itself, such as =\def\x{\x}=, fails alike, whatever the size.
+  + In Emacs, the block looks as a =#+begin_src latex= block does, with each =red:ATOM= in red, as
+    the maths reads it; =C-c C-c= shows the maths as an image atop the block, until =C-c C-c= again,
+    or an edit; and =C-c '= edits it in =latex-mode=, its hints, tags, and colors shown as in the Org buffer. Org's own =C-c C-x C-l=, and
+    =#+startup: latexpreview=, show math blocks as images too.
+  + With =org-cdlatex-mode=, a math block reads as maths, as =$…$= does: =_= and =^= open braces, =`a=
+    is =\alpha=, and =TAB= expands cdlatex's templates; a hint's prose is prose, save its own =$…$=.
+  + Unicode, such as =∀ x ∈ ℕ=, typesets in HTML as is; in LaTeX, it needs =#+latex_compiler: lualatex=
+    and =#+latex_header: \usepackage{unicode-math}=, else its symbols are dropped ---silently, with only
+    a “Missing character” in the log.
+
+  #+begin_example
+,#+begin_math :numbered t :matrix bmatrix
+R_{teal:\theta} =
+| \cos teal:\theta | -\sin teal:\theta |
+| \sin teal:\theta | \cos teal:\theta  |
+,#+end_math
+  #+end_example
+
+** Tags and citations
+   :PROPERTIES:
+   :CUSTOM_ID: tags-and-citations
+   :END:
+
+  A [[#math][math]] block whose lines have an =&= is LaTeX's =align=: its lines line up at each =&=. As
+  in LaTeX, a line ends in =\\=, unless it ends in a tag =COLOR:<<NAME>>=, which is =NAME= in that
+  color, as =red:x= colors maths; =<<NAME>>= is plain. It is Org's own target, so =NAME= may hold
+  spaces, and a =_= is a subscript: =<<Base Case_1>>= is tagged “Base Case₁”. Its brackets delimit it, so
+  a hint's nested calculation, =\[ … \]=, may hold one too. We cite it as Org cites any
+  named thing: =[[NAME]]= is its number, or name, as LaTeX's =\eqref=
+  shows it; and =[[NAME][these words]]= links the words to it. =C-c C-o= on the link, in Emacs, visits
+  the line; failing that, any =\tag{…NAME…}=. A =NAME= may hold maths, such as =⊑-Definition= or
+  =Distributivity of \meet=, which shows as maths in the tag, and is cited by the very same name. A line
+  may have several names, =blue:<<⊑-Definition>> <<Order>>=: the first is its tag, and the rest are
+  aliases, which cite it just as well ---one equation, one number, many names. With
+  =:numbered t=, the untagged lines are numbered too. Only the block's
+  own =&= counts: one within a ={group}= or a =\begin{cases}…\end{cases}= belongs to it, so a
+  piecewise definition is one equation, unless its line aligns at an =&= of its own. A hint,
+  =X ={ HINT } Y=, aligns its line too ---see [[#equational-proofs][calculational proofs]]. Shorthands
+  are welcome too: the [[#switches-for-every-block][:let switch]] gives them, as below.
+
+** Shorthands, shared among blocks
+   :PROPERTIES:
+   :CUSTOM_ID: shorthands-shared-among-blocks
+   :END:
+
+  To share shorthands among many blocks, name them once, in a table that need not itself export:
+  #+begin_example
+,#+begin_math :let logic
+p -> q &== \neg p \lor q
+,#+end_math
+
+,* Shorthands :noexport:
+,#+name: logic
+| Variable | Value       |
+|----------+-------------|
+| ->       | \Rightarrow |
+| ==       | \equiv      |
+  #+end_example
+  The rows above the rule are a header, and are skipped; so too is every column past the
+  second, which may then hold notes on each shorthand. A Lisp variable serves too, across
+  documents: =(setq logic '(-> "\\Rightarrow"))= and then =:let logic=.
+
 ** Spacing ---inline maths, and =∧ ∨ ⇒ ≡=, set apart
   :PROPERTIES:
   :CUSTOM_ID: maths-spacing
@@ -5942,7 +7372,7 @@ Hence, by [[Geometric]], $\Sn = {1 - r^n \over 1 - r}$ whenever $red:r ≠ 1$.
   Notice how the maths stands out in these sentences: we write neither =$\;x\;$= nor =a \quad∧\quad b=, yet
   read each formula apart from its prose, and each conjunction apart from the comparisons it joins.
 
-  #+begin_org :ignore t :demo t
+  #+begin_org :ignore t :showcase t
   We use $x$ as the name of the unknown; the phrase $∀ x • ∃ y • x \,R\, y$ says that relation $R$
   is “total”. A culprit lies in $[l, r]$ when $l ≤ k < r ∧ k \,𝒵\, (k+1)$, whereas a lattice's meet,
   $a∧b$, written tight, stays tight.
@@ -5980,112 +7410,12 @@ Hence, by [[Geometric]], $\Sn = {1 - r^n \over 1 - r}$ whenever $red:r ≠ 1$.
   relation is--- is left be. So too an operator in a hint's prose, or in a sub- or superscript, where TeX
   sets operators tight.
 
-** Graphs ---/Org lists, drawn by Graphviz/
-  :PROPERTIES:
-  :CUSTOM_ID: graphs
-  :END:
-
-  #+begin_org :ignore t :demo live
-  Org lists are already trees, so the ~graph~ block draws them with Graphviz:
-  nesting makes an edge, and a two-column table styles the item above it.
-
-  #+begin_graph :file lambda-calculus.png
-  #+graph:
-  | rankdir | LR |
-
-  #+node:
-  | shape | box |
-
-  + λ-calculus
-    | shape | ellipse |
-    + encodes :: Church encodings
-    + <<combinators>> Combinators
-      + S K I
-  + Lisp
-    + borrows :: [[combinators]]
-      | :edge.style | dotted |
-  #+end_graph
-
-  Press =C-c C-c= inside the block to render it to a PNG; =C-u C-c C-c= shows the dot source instead.
-  #+end_org
-
-  The [[doc:org--graph-block][graph]] block is opt-in, so we load it separately with
-  ~(require 'org-graph-block)~. Rendering needs the =dot= executable from [[https://graphviz.org][Graphviz]]:
-  HTML export embeds an inline SVG, whose tooltips hover as any other's do, whereas other
-  backends receive the dot source. Inside the block, =#+graph:=, =#+node:= and =#+edge:=
-  tables set Graphviz's defaults; =C-h o org--graph-block= documents every option.
-
-  A graph of many boxes, whose arcs mostly run among their members, may read better as
-  [[#images][=#+begin_image d2=]]: D2 draws a box by braces, =Emacs { HTML <- Org -> LaTeX }=, its arcs
-  chained on one line, where a graph's box is an item tagged =:container:= whose members link to
-  each other. D2's syntax is absolutely lovely; a graph is the better fit when its nodes are Org
-  list items already, with links and markup of their own.
-
-  #+begin_org :ignore t :demo live
-  Some lists want a picture rather than a graph: a centre and what orbits it, or a flow of steps.
-  ~#+begin_smartdiagram TITLE :type TYPE~ hands the very same list to LaTeX's smartdiagram package
-  instead of Graphviz:
-
-  #+begin_smartdiagram One Org source, rich HTML and LaTeX :type constellation
-  #+graph:
-  | planet color              | black!75        |
-  | planet font               | \bfseries       |
-  | planet text width         | 3cm             |
-  | satellite size            | 2.8cm           |
-  | satellite text width      | 2.6cm           |
-  | distance planet-satellite | 4.6cm           |
-  | font                      | \small\sffamily |
-
-  + org-special-block-extras \\ define blocks & links
-    | fontcolor | white |
-    + =org-defblock= \\ custom blocks
-    + =org-deflink= \\ custom links
-    + =details= =parallel= \\ =proof= =margin=
-    + =doc:= =kbd:= \\ =badge:= =fortune:=
-    + HTML & LaTeX \\ one Org source
-  #+end_smartdiagram
-
-  Press =C-c C-c= inside the block to render it atop the block; LaTeX export typesets it in place.
-  #+end_org
-
-  The [[doc:org--smartdiagram-block][smartdiagram]] block is a thin facade over [[#images][=#+begin_image latex=]]: the
-  list becomes LaTeX, which that block typesets, or renders, as it would any picture of ours.
-  Its =#+graph:= rows are LaTeX's =\smartdiagramset= keys, and =C-M-i= completes those rather
-  than Graphviz's; rendering needs =pdflatex=, with the smartdiagram package, and =pdftocairo=. Org's own markup ---=#+macro:=, =~code~=, color
-  links, src blocks--- replaces LaTeX's =\newcommand=, =\texttt=, =\textcolor=, and
-  hand-tuned =\hspace='s; [[https://github.com/alhassy/org-special-block-extras/blob/master/graphs-README.org][graphs-README.org]] sets the two side by side.
-
-  A section tagged =:smartdiagram:= is the same diagram, spelt as an outline, as a [[https://github.com/alhassy/org-special-block-extras/blob/master/graphs-README.org#sections-are-graphs-the-graph-tag][:graph:]]
-  section is: its heading is the title, its drawer's =:TYPE:= the type, and its subheadings the items,
-  their drawers' =:COLOR:=, =:FONTCOLOR:=, and =:FONTSIZE:= their rows. Its own text sits above the
-  diagram, its =#+graph:= table included. These two agree:
-  #+begin_src org :tangle no
-,#+begin_smartdiagram From text to value :type flow:horizontal
-+ Read
-+ Expand
-+ Evaluate
-,#+end_smartdiagram
-
-,* From text to value        :smartdiagram:
+* Images, in any language ---Itself where read natively, else a picture :draft:
 :PROPERTIES:
-:TYPE: flow:horizontal
+:CUSTOM_ID:   org-special-block-extras-images
+:TITLE:       org-special-block-extras: Images, in any language
+:DESCRIPTION: LaTeX, HTML, SVG, dot, PlantUML, Mermaid, D2, and p5.js, in every export: what each becomes, and the tools it needs.
 :END:
-,** Read
-,** Expand
-,** Evaluate
-  #+end_src
-  =C-c C-c= within the section's text shows its picture atop the section, as within the block; again,
-  to remove it. On a heading, =C-c C-c= stays Org's, setting tags.
-
-  Class diagrams, state machines, entity-relationship diagrams, mindmaps, and even sequence
-  diagrams are graphs too: tags such as =:inherits:=, =:start:=, and =:one-to-many:= ---templates
-  every graph has, by ~org-defgraph-tag~--- and =#+begin_graph :theme mindmap= draw them; see
-  [[https://github.com/alhassy/org-special-block-extras/blob/master/graphs-README.org#diagrams-we-draw-sequences-classes-states-entities-mindmaps][Diagrams we draw]].
-
-** Images ---LaTeX, HTML, SVG, dot, PlantUML, Mermaid, D2, p5.js: itself where read natively, else a picture
-  :PROPERTIES:
-  :CUSTOM_ID: images
-  :END:
 
   A TikZ picture belongs in a web page as much as in a PDF; an HTML widget, in a PDF as much as
   in a web page. A =#+begin_image LANG= block is its =LANG=, raw, along its own backend; along
@@ -6115,6 +7445,11 @@ Hence, by [[Geometric]], $\Sn = {1 - r^n \over 1 - r}$ whenever $red:r ≠ 1$.
   The SVG and PDF are vector, so they stay crisp at any zoom; the SVG is inlined, as a =data:=
   URI, so a page carries its images along, wherever it is published.
 
+** A preamble of its own
+   :PROPERTIES:
+   :CUSTOM_ID: a-preamble-of-its-own
+   :END:
+
   Above a line of five or more dashes ---Org's horizontal rule--- is the block's own preamble:
   LaTeX's, before =\begin{document}=, or HTML's =<head>=. Along its own backend, a LaTeX
   block's preamble joins the document's; an HTML block's precedes it.
@@ -6127,6 +7462,11 @@ Hence, by [[Geometric]], $\Sn = {1 - r^n \over 1 - r}$ whenever $red:r ≠ 1$.
   #+end_src
   Five dashes, since three alone are LaTeX's em-dash.
 
+** An image as a section
+   :PROPERTIES:
+   :CUSTOM_ID: an-image-as-a-section
+   :END:
+
   A section tagged =:image_LANG:= is a =#+begin_image LANG= block of its text, up to the next heading,
   its drawer holding the block's keyword arguments; and that text shows as =LANG= in our buffer, as
   the block's contents do, sans Org's markup. Plain =:image:= is LaTeX, as the block is by default:
@@ -6137,6 +7477,11 @@ Hence, by [[Geometric]], $\Sn = {1 - r^n \over 1 - r}$ whenever $red:r ≠ 1$.
 :END:
 <button>Click me</button>
   #+end_src
+
+** Rendering, and naming the pictures
+   :PROPERTIES:
+   :CUSTOM_ID: rendering-and-naming-the-pictures
+   :END:
 
   =C-c C-c= within the block renders it, and shows its PNG atop the block; again, to remove it.
   A p5.js sketch, in an Emacs built with xwidgets, is shown running instead.
@@ -6159,6 +7504,11 @@ Hence, by [[Geometric]], $\Sn = {1 - r^n \over 1 - r}$ whenever $red:r ≠ 1$.
   + =:resolution 300= sharpens its PNG; by default, ~org-image-block-png-resolution~, 144.
   + ~org-image-block-shell-escape~ compiles LaTeX with =-shell-escape=, as =minted= needs; it is
     off by default, since it lets a document's LaTeX run any shell command.
+
+** A word on each language
+   :PROPERTIES:
+   :CUSTOM_ID: a-word-on-each-language
+   :END:
 
   Each language becomes a PDF, cropped, whence =pdftocairo= makes the SVG and PNG:
   + LaTeX, by =pdflatex= ---else the document's =#+latex_compiler:=--- and the =standalone=
@@ -6242,6 +7592,11 @@ function draw() {
     For what else a sketch can do, see [[https://p5js.org/examples/][p5.js's examples]].
   None of SVG, dot, PlantUML, Mermaid, or D2 has a preamble, so a line of dashes in one is an error.
 
+** Installing the tools
+   :PROPERTIES:
+   :CUSTOM_ID: installing-the-tools
+   :END:
+
   =C-c C-c=, and export, need each language's tools; a missing one is an error saying how to
   install it. On macOS, by [[https://brew.sh][Homebrew]]:
   | Language | Its tools                | Installed by                                                    |
@@ -6256,7 +7611,12 @@ function draw() {
   | =mermaid= | =mmdc=, for LaTeX alone  | =npm install -g @mermaid-js/mermaid-cli=                         |
   | =d2=      | =d2=, =rsvg-convert=     | =brew install d2 librsvg=                                        |
 
-  *Why not Babel's own =ob-dot=, =ob-plantuml=, or =ob-mermaid=?* They render a src block to its
+** Why not ob-dot, ob-plantuml, or ob-mermaid?
+   :PROPERTIES:
+   :CUSTOM_ID: why-not-ob-dot-ob-plantuml-or-ob-mermaid
+   :END:
+
+  Babel's own render a src block to its
   =:file= on =C-c C-c=, and =:exports results= shows it; that is the core of the job, and they do
   it well. An image block adds three things:
   1. *A format per backend:* an SVG, inlined, in HTML; a PDF, vector, in LaTeX; a PNG elsewhere.
@@ -6269,10 +7629,14 @@ function draw() {
   A new language, such as Mermaid, is one entry of ~org-image-block-languages~: a function
   writing the block as a PDF.
 
-** Switches for every block and section: =:when=, =:let=, =:folded=, …
-  :PROPERTIES:
-  :CUSTOM_ID: switches-for-every-block
-  :END:
+* Switches, in full ---Header arguments for every block and section :draft:
+:PROPERTIES:
+:CUSTOM_ID:   org-special-block-extras-switches
+:TITLE:       org-special-block-extras: Switches, in full
+:DESCRIPTION: :when, :let, :folded, :tab, :tile, :within, and kin: header arguments that every block and section understands.
+:END:
+
+The guide shows [[#switches-for-every-block][a few switches]] at work; here is each of them.
 
   Just as every src block understands =:exports= and =:results=, every block understands these
   header arguments ---ours, those made with ~org-defblock~, Org's own src, example, quote, verse,
@@ -6290,7 +7654,7 @@ function draw() {
   | =:centered t=    | The result, centered horizontally; e.g., =:boxed "Hello world" :centered t= centers the box |
   | =:folded TITLE=  | The result, folded within [[doc:org--details-block][details]] titled =TITLE=; =t= for the block's name |
   | =:verbatim t=    | The block as written, sans its switches, shown as Org source                  |
-  | =:demo t=        | That source, then what it exports to; and a test that it still does; see [[#demos][Demos]] |
+  | =:showcase t=        | That source, then what it exports to; and a test that it still does; see [[#showcases][Showcases]] |
   | =:backend B=     | Nothing at all, unless we export along =B=, or one of a list such as =(html latex)=, or a backend deriving from one |
   | =:tags T=        | Nothing at all, when the tag =T=, or one of a list, is among =#+exclude_tags:=; see [[#two-editions][Two editions]] |
   | =:within B=      | The result, within the block =B=, or =(B ARG :KEY VAL …)=, or within each of a list of them, outermost first |
@@ -6300,90 +7664,31 @@ function draw() {
   | =:tab T=         | The result as the tab =T= of the tabset that adjacent =:tab= blocks make, in HTML; =t= for a src block's language |
   | =:parallel N%=   | The result as one column, its share =N%= of the row that adjacent =:parallel= blocks make; =t= is 100%, as is a plain 1 |
   | =:tile "[\n] [N%] T"= | The result as the tile =T=, its share =N%=, 100% by default, of the row that adjacent =:tile= blocks make; a leading newline opens a new row |
-  | =:live t=        | The result, an =html= src block, then the page its code makes, running, in HTML |
   | =:highlight L=   | The lines =L=, such as ="2,4-6"=, or coderef labels, such as =(loop)=, lit up, in HTML |
   | =:log t=         | The result, as ever; and what it transpiles to, in the buffer =*Org Block Log*=; or in the file =:log FILE= |
-
-  #+begin_org :ignore t :demo t
-  #+begin_box Exercise :let (N 7)
-  What do the first N odd numbers sum to?
-  #+end_box
-
-  #+begin_box Answer :let (N 7 SUM (* N N)) :folded "Peek at the answer"
-  The first N odd numbers sum to N × N, which is SUM.
-  #+end_box
-
-  #+begin_remark :noexport t
-  Ask the class for a proof by induction next week.
-  #+end_remark
-
-  #+begin_parallel :when (eq backend 'html) :boxed "On the web only"
-  Columns suit wide screens.
-  #+columnbreak:
-  Print gets one column.
-  #+end_parallel
-  #+end_org
-
-  #+RESULTS[6de787e368]:
-  :results:
-  #+begin_export html
-  <div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Exercise</h3> 
-  <p>
-  What do the first 7 odd numbers sum to?
-  </p>
-  </div>
-  
-  <details class="code-details" style="padding: 1em; background-color: #fffdf8; border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;">
-  <summary><strong><font face="Courier" size="3" color="#1a1a1a">Peek at the answer</font></strong></summary>
-  <div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>Answer</h3> 
-  <p>
-  The first 7 odd numbers sum to 7 × 7, which is 49.
-  </p>
-  </div>
-  
-  </details>
-  
-  
-  
-  <div style="padding: 1em;background-color: #fffdf8;border: 1px solid #ddd;border-top: 3px double #444;font-size: 0.9em;"> <h3>On the web only</h3> 
-  <div style="column-count: 2;">
-  <p>
-  Columns suit wide screens.
-  </p>
-  <p>
-  Print gets one column.
-  </p>
-  </div>
-  </div>
-  #+end_export
-  #+begin_export latex
-  \definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Exercise},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
-  What do the first 7 odd numbers sum to?
-  \end{tcolorbox}
-  
-  \definecolor{osbe-bg}{HTML}{fffdf8}\definecolor{osbe-fg}{HTML}{1a1a1a}\begin{quote}
-  \begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={Peek at the answer},sharp corners,boxrule=0.4pt]
-  \definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}{HTML}{444444}\definecolor{osbe-box-title}{HTML}{eee8da}\begin{tcolorbox}[title={Answer},colback=osbe-box-back,colframe=osbe-box-frame,colbacktitle=osbe-box-title,coltitle=black, fonttitle=\bfseries,subtitle style={boxrule=0.4pt, colback=osbe-box-title}]
-  The first 7 odd numbers sum to 7 × 7, which is 49.
-  \end{tcolorbox}
-  
-  \end{tcolorbox}
-  \end{quote}
-  #+end_export
-  :end:
 
   A src block's =:folded t= is titled by its language, and its code is still exported by Org,
   as ever. Switches apply before Babel runs, so a src block's =:let= changes the code it runs,
   =:noexport= keeps it from running at all, and =:folded= folds away its results too. Other
-  switches then apply to a =:verbatim= or =:demo= showing; e.g., =:demo t :folded t= folds away
+  switches then apply to a =:verbatim= or =:showcase= showing; e.g., =:showcase t :folded t= folds away
   a block's source and rendering alike.
 
   Moreover, =:C-c_C-c ACTION= gives a block an action in Emacs: pressing =C-c C-c= within it
   calls =ACTION= when it names a function, else evaluates it as a Lisp form; see [[#c-c-c-c-for-your-own-blocks][C-c C-c for
   your own blocks]].
 
+** Inherited switches
+   :PROPERTIES:
+   :CUSTOM_ID: inherited-switches
+   :END:
+
   Switches are inherited as a src block's header-args are; e.g., =:header-args:red: :let (N 3)=
   in a heading's drawer gives every =red= block of its subtree that =:let=.
+
+** Sections take every switch, too
+   :PROPERTIES:
+   :CUSTOM_ID: sections-take-every-switch-too
+   :END:
 
   A section and a block are two ways to say the same thing; so a section takes every switch too,
   as a property of its own. By way of example, the following section appears in the PDF alone,
@@ -6405,9 +7710,8 @@ Recall that p -> q.
     titled by the heading, adjacent sections' =:tab= make one tabset, and their =:parallel= or
     =:tile= one row.
   + =:filename= sits atop the contents; =:permalink= puts its 🔗 beside the heading; and =:log=
-    logs the section's rendering. Only =:highlight= has nothing to do, as a section has no lines; and
-    =:live= is an error, as a section is no =html= block.
-  + =:verbatim t= shows the section as written, heading included, as Org source; and =:demo t=
+    logs the section's rendering. Only =:highlight= has nothing to do, as a section has no lines.
+  + =:verbatim t= shows the section as written, heading included, as Org source; and =:showcase t=
     shows that beside its rendering, =C-c C-c= within the section taking its snapshot.
   + =:ignore t= bypasses the section's own behaviour: its tags that an ~org-deftag~ defines, such
     as =:details_Hint:=.
@@ -6415,12 +7719,17 @@ Recall that p -> q.
     =C-c C-c= has nothing to do; so a table or checkbox in it keeps its own.
   A value that is not wholly Lisp is a string, as in =:folded: Peek at the answer=.
 
+** A block keeps its own keywords
+   :PROPERTIES:
+   :CUSTOM_ID: a-block-keeps-its-own-keywords
+   :END:
+
   A block that declares a keyword of the same name keeps it for itself; e.g., a block with
   its own =folded= argument receives =:folded= as usual. Since =:when=, =:let= and =:C-c_C-c=
   run Lisp written in the document, Emacs asks once before running each distinct form;
   ~org-defblock-evaluate-switches~ may instead allow them freely, or never.
 
-*** Two editions of one document: =:tags=
+** Two editions of one document: =:tags=
   :PROPERTIES:
   :CUSTOM_ID: two-editions
   :END:
@@ -6459,7 +7768,10 @@ Most students guess =2N=; ask for a counterexample.
   In similar spirit, =:backend html= is =:when (eq backend 'html)=, save that it also
   matches a backend deriving from =html=, such as Markdown or a blog's own.
 
-*** Wrap a block in others: =:within=
+** Wrap a block in others: =:within=
+   :PROPERTIES:
+   :CUSTOM_ID: wrap-a-block-in-others-within
+   :END:
 
   =:folded T= and =:boxed T= wrap a block in a [[doc:org--details-block][details]] and a [[doc:org--box-block][box]]; =:within= wraps it in any
   block, with any arguments, as written on its =#+begin_= line:
@@ -6475,7 +7787,10 @@ Most students guess =2N=; ask for a counterexample.
 
   Why not =:wrap=? Babel has it already, for a block's results; see [[#why-not-babel-names][Why not Babel's names?]]
 
-*** Code: =:filename=, =:copy=, =:highlight=, =:tab=, =:parallel=, =:tile=, =:live=
+** Code: =:filename=, =:copy=, =:highlight=, =:tab=, =:parallel=, =:tile=
+   :PROPERTIES:
+   :CUSTOM_ID: code-filename-copy-highlight-tab-parallel-tile
+   :END:
 
   Literate configurations name the file each block tangles to; =:filename t= shows it atop
   the block, from its =:tangle=, as inherited. Then =#+PROPERTY: header-args:emacs-lisp
@@ -6569,27 +7884,19 @@ sum(range(1, 11))
   column taller than a page overflows it; so we keep tall blocks out of rows, there. In Markdown,
   each =:parallel= block appears in turn, and each =:tile= block is a [[doc:org--box-block][box]] of its own.
 
-  An =html= src block marked =:live t= is followed by the page its code makes, ready to be clicked
-  on and typed in. By way of example, =#+begin_src html :live t :tangle no= gives us:
-  #+begin_src html :live t :tangle no
-<button onclick="count.textContent++">Click me!</button> Clicks: <b id="count">0</b>
-  #+end_src
-  Whereas =:demo= shows what a block /exports/ to, which for an =html= block is its code again. Each
-  page is in an ~<iframe>~ of its own, so two pages may use the same ids, and neither can touch the
-  document around it. It is as tall as its contents, scrolling only past ~org-live-max-height~ pixels;
-  it loads once a reader scrolls near it; and its links open in a new tab. With =:exports results=,
-  we see the page alone. LaTeX and Markdown show only the code.
-
-*** What does a block transpile to?: =:log=
+** What does a block transpile to?: =:log=
+   :PROPERTIES:
+   :CUSTOM_ID: what-does-a-block-transpile-to-log
+   :END:
 
   Every block becomes HTML, or LaTeX, in place of what it holds. To see that rendering apart
   from the page ---when debugging a block of our own, say--- we mark it =:log t=: each export
   then appends the block's rendering to the buffer =*Org Block Log*=, its other switches
   applied; =:log FILE= writes it to =FILE= instead. Moreover, =C-c C-c= within a =:log=
-  block shows its rendering at once, along each of ~org-demo-backends~, sans exporting
+  block shows its rendering at once, along each of ~org-showcase-backends~, sans exporting
   the document; save within a src block, whose =C-c C-c= stays Babel's.
 
-*** Why not Babel's names?: =:var=, =:wrap=, =:results=
+** Why not Babel's names?: =:var=, =:wrap=, =:results=
   :PROPERTIES:
   :CUSTOM_ID: why-not-babel-names
   :END:
@@ -6625,434 +7932,6 @@ print(x)
   | ~:let N=3 WHO="Jasim" SUM=(* N N)~ | ≡ ~:let (N 3 WHO "Jasim" SUM (* N N))~ |
   Each value is Lisp, as in the list, and the pairs run up to the next =:KEY=, as Babel's do. A
   variable has no ~=~, so an operator such as ~==~ needs the list: ~:let (== "\\equiv")~.
-
-** Demos ---a block, then what it exports to, and a test that it still does
-  :PROPERTIES:
-  :CUSTOM_ID: demos
-  :END:
-
-  Any block marked =:demo t= exports as a [[#showcases][showcase]] does: /We write Org …/, the block as written sans its
-  switches, then /… and get this/, what it renders to. Pressing =C-c C-c= within it snapshots
-  that rendering, along HTML and LaTeX ---~org-demo-backends~--- in a =#+RESULTS:= drawer just
-  after it, as Babel does a src block's results:
-
-  #+begin_src org
-,#+begin_box Title :demo t
-Hi *there*
-,#+end_box
-
-,#+RESULTS[96978da579]:
-:results:
-,#+begin_export html
-<div style="padding: 1em;background-color: #CCFFCC; …"> <h3>Title</h3> <p> Hi <b>there</b> </p> </div>
-,#+end_export
-,#+begin_export latex
-… \begin{tcolorbox}[title={Title}, …] Hi \textbf{there} \end{tcolorbox}
-,#+end_export
-:end:
-  #+end_src
-
-  So a demo is three things at once:
-
-  1. *A demonstration,* in the docs: the source, then its rendering; the snapshot is what is
-     shown, so a reader sees what we saw, whatever build of ours renders the page.
-  2. *A test in the small,* upon export: the block is rendered afresh and compared, sans
-     whitespace and case, to its snapshot; a mismatch is a warning, or an error, or nothing,
-     as ~org-demo-check~ says. The hash, =[96978da579]=, tells the two failures apart: a
-     source changed since its snapshot, or a rendering that changed for the same source
-     ---a regression, or an intended change, which another =C-c C-c= records.
-  3. *A test suite in the large:* ~org-demo-failures~ checks every demo of a file, along every
-     snapshotted backend; this manual's own are an ERT test,
-     #+begin_src emacs-lisp :tangle no
-(ert-deftest manual ()
-  (should-not (org-demo-failures "org-special-block-extras.org")))
-     #+end_src
-
-  ~M-x org-demo-refresh-buffer~ snapshots them all; =C-u C-c C-c= leaves =C-c C-c= to the
-  block's own action, if any.
-
-  A /live/ demo, =:demo live=, keeps no snapshot: its rendering varies by machine, say, so it renders afresh
-  each export and checks nothing; so =C-c C-c= in it is the block's own, such as a graph's.
-
-  The two panels are boxes, so a file's =#+property: header-args:box :background-color pink= colors them too.
-
-  Its other switches apply as ever: =:let= to its source, =:folded= to the whole showing.
-  With =:ignore t=, the block is bypassed, so the source is just its contents ---the way to
-  demonstrate plain Org, or several blocks at once; as in an example block, a line opening
-  with =*= or =#+= may be escaped by a comma, so a demo may hold headings.
-
-  #+begin_org :ignore t :demo t
-  /italics/ and [[stutter:2][twice]]
-  #+end_org
-
-  #+RESULTS[ddb8532eb6]:
-  :results:
-  #+begin_export html
-  <p>
-  <i>italics</i> and twicetwice
-  </p>
-  #+end_export
-  #+begin_export latex
-  \emph{italics} and twicetwice
-  #+end_export
-  :end:
-
-** Showcases ---a whole Org file, beside the document it becomes
-  :PROPERTIES:
-  :CUSTOM_ID: showcases
-  :END:
-
-  A [[#demos][demo]] shows a block beside what it exports to; a showcase shows a whole /file/ so, as one picture
-  ---say, for a project's README. Pressing =C-c C-c= within
-
-  #+begin_src org
-,#+begin_showcase karate.org :as latex :file karate.png
-+ Stances
-,#+end_showcase
-  #+end_src
-
-  exports =karate.org= to a PDF and draws =karate.png=: on the left, parts of the file, colored as
-  Org is; on the right, the PDF's first page. A link to it is then put beneath the block:
-
-  #+begin_src org
-# Picture 3f1c0a92be, of the showcase above; C-c C-c there retakes it.
-[[file:karate.png]]
-  #+end_src
-
-  The block itself exports to nothing, so readers see the link's picture alone, along every backend
-  ---and on GitHub, which runs no Lisp. We may dress the link up, as =[[https://…][file:karate.png]]=
-  or with an =#+attr_html:= line; =C-c C-c= keeps it so.
-
-  - *Which sections:* the body lists them, each by how its heading starts: =+ Stances= is
-    =* Stances ---Dachi=. Any bullet will do, though a =*= at the start of a line would end the block, as any heading
-    does, so indent it. An empty body shows the file from its beginning. Whatever is too long for the
-    picture fades out.
-  - *Which keywords:* the =#+title:=, and those of the backend, such as =#+latex_class:= for =latex=; else, just those we
-    say, =:keywords "title author"=, or =:keywords nil= for none.
-  - *Never shown:* comments, drawers, and =:noexport:= sections.
-  - *What it becomes:* =:as= is =latex=, by default; else =html=, =beamer=, or any backend with a
-    command =org-AS-export-to-pdf=, or =-to-html=. =:page 2= shows the PDF's second page.
-  - *Captions:* =:write "We write Org …"= and =:get "… and get this"=.
-  - *Out of date?* The stamp's hash is of the block and the file shown. When either changes, an
-    export warns, and =C-c C-c= retakes the picture; an export never draws, since that would export
-    the other file, running its src blocks.
-
-  We need Chrome, or Chromium, to draw; and, for a PDF, LaTeX and =pdftocairo=; see [[#images][Images]].
-
-** Callouts ---Note, tip, important, warning, caution
-  :PROPERTIES:
-  :CUSTOM_ID: callouts
-  :END:
-
-  Five blocks, after GitHub's alerts, call out a paragraph with a colored rule down its
-  left under a titled heading; the title defaults to the block's name.
-
-  #+begin_org :ignore t :demo t
-  #+begin_tip
-  =C-h k= followed by any key tells us what that key does.
-  #+end_tip
-
-  #+begin_warning Mind the gap
-  =C-x C-c= quits Emacs, unsaved buffers and all ---it asks first, though.
-  #+end_warning
-  #+end_org
-
-  #+RESULTS[ecaae07453]:
-  :results:
-  #+begin_export html
-  <div class="callout" style="border-left: 0.25em solid #1a7f37; padding: 0.5em 1em; margin: 1em 0;">
-  <p style="color: #1a7f37; font-weight: bold; margin: 0;">💡 Tip</p>
-  <p>
-  <code>C-h k</code> followed by any key tells us what that key does.
-  </p>
-  
-  </div>
-  
-  <div class="callout" style="border-left: 0.25em solid #9a6700; padding: 0.5em 1em; margin: 1em 0;">
-  <p style="color: #9a6700; font-weight: bold; margin: 0;">⚠️ Mind the gap</p>
-  <p>
-  <code>C-x C-c</code> quits Emacs, unsaved buffers and all &mdash;it asks first, though.
-  </p>
-  
-  </div>
-  #+end_export
-  #+begin_export latex
-  \definecolor{osbe-callout}{HTML}{1a7f37}\begin{tcolorbox}[colframe=osbe-callout,colback=osbe-callout!5!white,colbacktitle=osbe-callout!5!white,coltitle=osbe-callout,fonttitle=\bfseries,title={Tip},sharp corners,leftrule=3pt,toprule=0pt,rightrule=0pt,bottomrule=0pt]
-  \texttt{C-h k} followed by any key tells us what that key does.
-  
-  \end{tcolorbox}
-  
-  \definecolor{osbe-callout}{HTML}{9a6700}\begin{tcolorbox}[colframe=osbe-callout,colback=osbe-callout!5!white,colbacktitle=osbe-callout!5!white,coltitle=osbe-callout,fonttitle=\bfseries,title={Mind the gap},sharp corners,leftrule=3pt,toprule=0pt,rightrule=0pt,bottomrule=0pt]
-  \texttt{C-x C-c} quits Emacs, unsaved buffers and all ---it asks first, though.
-  
-  \end{tcolorbox}
-  #+end_export
-  :end:
-
-  The colors, icons, and intended uses live in ~org-callouts~. Since a heading tagged
-  =:note:= is common enough to mean something else entirely, callouts claim neither tags nor
-  link types.
-
-  Exported to Markdown (=ox-md= or =ox-gfm=), a callout becomes GitHub's own alert,
-  => [!WARNING]=; since alerts are untitled, a custom title becomes its bold first paragraph.
-  See [[#markdown-export][Markdown export]] for what the other blocks become.
-
-** Colors ---=red:𝒳=, =[[color:#ff0066][𝒳]]=, and =#+begin_red=
-  :PROPERTIES:
-  :CUSTOM_ID: colours-links
-  :END:
-
-  Each of the 19 colors that HTML and LaTeX's =xcolor= share ---black, blue, brown, cyan, darkgray, gray,
-  green, lightgray, lime, magenta, olive, orange, pink, purple, red, teal, violet, white, and yellow--- is a
-  block, a link, and a tag; =color= takes any other, by name or hex code. In Emacs, too, each such link
-  shows its text in its color, as soon as =org-special-block-extras-mode= is on.
-
-  For more than a word, use braces, as in Org's own =a_{two words}=: =red:{two *bold* words}= is
-  =[[red:][two *bold* words]]=, tersely. Better yet, *braced links nest*, which Org's =[[...][...]]= cannot:
-  =red:{a blue:{b} c}= has a blue =b= amid red. This works in prose, in every block, and in maths, =$red:{x + blue:{y}}$=.
-
-  #+begin_org :ignore t :demo t
-  #+begin_red
-  Look at my text, it's red!
-  #+end_red
-
-  #+begin_pink
-  Look at my text, it's pink!
-  #+end_pink
-
-  #+begin_color cyan
-  Look at my text, it's cyan!
-  #+end_color
-
-  green:Look
-  blue:Here
-  orange:Buddo!
-
-  [[color:#ff0066][Any hex color]], [[color:navy][any color's name]], and [[red:][a described red link]].
-  #+end_org
-
-  #+RESULTS[ec4385338e]:
-  :results:
-  #+begin_export html
-  <span style="color:red;">
-  <p>
-  Look at my text, it's red!
-  </p>
-  </span>
-  
-  <span style="color:pink;">
-  <p>
-  Look at my text, it's pink!
-  </p>
-  </span>
-  
-  <span style="color:cyan;">
-  <p>
-  Look at my text, it's cyan!
-  </p>
-  </span>
-  
-  <p>
-  <span style="color:green;">Look</span>
-  <span style="color:blue;">Here</span>
-  <span style="color:orange;">Buddo</span>!
-  </p>
-  
-  <p>
-  <span style="color:#ff0066;">Any hex color</span>, <span style="color:navy;">any color's name</span>, and <span style="color:red;">a described red link</span>.
-  </p>
-  #+end_export
-  #+begin_export latex
-  \begingroup\color{red}
-  Look at my text, it's red!
-  \endgroup\,
-  
-  \begingroup\color{pink}
-  Look at my text, it's pink!
-  \endgroup\,
-  
-  \begingroup\color{cyan}
-  Look at my text, it's cyan!
-  \endgroup\,
-  
-  \begingroup\color{green}Look\endgroup\,
-  \begingroup\color{blue}Here\endgroup\,
-  \begingroup\color{orange}Buddo\endgroup\,!
-  
-  \definecolor{osbe-color}{HTML}{ff0066}\begingroup\color{osbe-color}Any hex color\endgroup\,, \definecolor{osbe-color}{rgb}{0.000,0.000,0.502}\begingroup\color{osbe-color}any color's name\endgroup\,, and \begingroup\color{red}a described red link\endgroup\,.
-  #+end_export
-  :end:
-
-** Quotations, cited ---=#+begin_quote KEY=
-  :PROPERTIES:
-  :CUSTOM_ID: quote-citations
-  :END:
-
-  Org's own quote block, given a bibliography key, cites it, at its pages ---the key given as the
-  main argument, or as =:key=:
-  #+begin_example
-,#+begin_quote zermelo1908 :pages 20-22
-Set theory is that branch of mathematics whose task is to investigate
-the fundamental notions of number, order, and function.
-,#+end_quote
-  #+end_example
-  In LaTeX, and so in beamer, this is csquotes' =\blockcquote[20-22]{zermelo1908}{…}=, cited by
-  our bibliography ---biblatex's ~\addbibresource~, BibTeX's ~\bibliography~, or org-cite---
-  which is ours to give; csquotes itself is loaded for us, unless we load it ourselves. In HTML, it is a =<blockquote>= closed by Org's
-  own citation, =[cite:@zermelo1908, 20-22]=, so =#+print_bibliography:= lists the work; in
-  Markdown, a quote closed likewise. A quote sans arguments is
-  Org's own, as ever.
-
-  The quoted text hugs its braces, =\blockcquote[20-22]{zermelo1908}{Set theory …function.}=, sans
-  the stray spaces LaTeX would read from its newlines; so does the =contents= of any block of ours
-  whose LaTeX wraps it in braces, say =(format "\\textbf{%s}" contents)=.
-
-  An inline quotation needs nothing of ours: Org's own ="to be" [cite:@shakespeare]= serves,
-  smart quotes and all. A section tagged =:quote:= is a quote of its text.
-
-** Highlights ---Color the background, not the text
-  :PROPERTIES:
-  :CUSTOM_ID: highlights
-  :END:
-
-  Where =red:𝒳= colors text, =[[highlight:pink][𝒳]]= colors its background; the color
-  defaults to yellow, and the link shows so highlighted in Emacs too.
-
-  #+begin_org :ignore t :demo t
-  Skimming readers see [[highlight:yellow][the one sentence that matters]], and [[highlight:pink][the one to reread]].
-
-  #+begin_highlight #e5f5e5
-  A whole paragraph, gently set apart.
-  #+end_highlight
-  #+end_org
-
-  #+RESULTS[57f4c8c0ae]:
-  :results:
-  #+begin_export html
-  <p>
-  Skimming readers see <span style="background-color:yellow;">the one sentence that matters</span>, and <span style="background-color:pink;">the one to reread</span>.
-  </p>
-  
-  <div style="background-color:#e5f5e5;">
-  <p>
-  A whole paragraph, gently set apart.
-  </p>
-  </div>
-  #+end_export
-  #+begin_export latex
-  Skimming readers see \colorlet{osbe-highlight}{yellow}\colorbox{osbe-highlight}{the one sentence that matters}, and \colorlet{osbe-highlight}{pink}\colorbox{osbe-highlight}{the one to reread}.
-  
-  \definecolor{osbe-highlight}{HTML}{e5f5e5}\colorbox{osbe-highlight}{\parbox{\dimexpr\linewidth-2\fboxsep}{%
-  A whole paragraph, gently set apart.
-  \ifhmode\unskip\fi}}
-  #+end_export
-  :end:
-
-  For the reader who would rather pick the page's background color themself,
-  =[[palette:][Pick a background]]= is a button that unfolds a palette of pale colors,
-  ~org-palette-colors~; clicking one makes it the background ---try it: [[palette:][Pick a background]].
-
-** Titles ---Markup and line breaks in =#+title:=
-:PROPERTIES:
-:CUSTOM_ID: titles
-:END:
-
-By way of example, consider a title with emphasis and a line break:
-#+begin_example org
-,#+title: Go /Ju/ \\ *Cheat* Sheet
-#+end_example
-
-| Where                | With this package           | Without it                   |
-|----------------------+-----------------------------+------------------------------|
-| Atop the HTML page   | Go /Ju/, then *Cheat* Sheet below | Go /Ju/, a literal =\\=, *Cheat* Sheet |
-| The browser's tab    | =Go Ju Cheat Sheet=         | =Go /Ju/ \\ *Cheat* Sheet=   |
-
-Titles have other homes, such as an index of articles or an RSS feed. For those, ~org-title-html~ and ~org-title-plain-text~ render a title as
-HTML, or as text sans markup:
-#+begin_src emacs-lisp :eval never
-(org-title-html       "Go /Ju/ \\\\ *Cheat* Sheet") ;; ⇒ "Go <i>Ju</i> <br> <b>Cheat</b> Sheet"
-(org-title-plain-text "Go /Ju/ \\\\ *Cheat* Sheet") ;; ⇒ "Go Ju Cheat Sheet"
-#+end_src
-
-** Code ---Markup within =~code~=, if we opt in
-:PROPERTIES:
-:CUSTOM_ID: code-markup
-:END:
-
-By way of example, once we opt in, =~[[teal:][f]](*x*)~= renders as code whose =f= is teal and whose =x= is bold; whereas code between equal signs
-always shows as typed. This is off by default, as existing documents may quote Org's syntax within =~code~=.
-
-#+begin_src emacs-lisp :eval never
-(setq org-code-honours-markup t)
-#+end_src
-
-Or, for one file and all its readers, start it with:
-#+begin_example org
-# -*- org-code-honours-markup: t -*-
-#+end_example
-
-Honoured are emphasis, links, and =@@html: …@@= snippets. Code with a link that leads nowhere, such as =[[name]]=, shows as typed. All else stays as typed, since code is full of it: =snake_case=, =$HOME=, =\alpha=, =<<x>>=, and =---=.
-
-** Markdown export ---What survives GitHub, and how to change it
-  :PROPERTIES:
-  :CUSTOM_ID: markdown-export
-  :END:
-
-  Exporting to Markdown, with =ox-md= or =ox-gfm=, our blocks see =backend= as =html=, since =md=
-  derives from it; ~(org-export-markdown-p)~ tells the two apart. A Markdown renderer, such as
-  GitHub's, keeps only some HTML: it strips every =style=, =class=, =<style>=, and =<font>=, yet
-  keeps =<details>=, =<kbd>=, =<mark>=, =<ins>=, =<abbr title>=, =<img>=, and =$$= maths.
-
-  + Work as-is :: =badge=, =melpa=, =kbd=, =details=, and =solution= export
-    just as they do to HTML, and so render on GitHub ---sans colors.
-
-  + Markdown of their own :: these blocks export to Markdown idioms, rather than HTML.
-    | Block                   | Markdown export                                                   |
-    |-------------------------+-------------------------------------------------------------------|
-    | =note=, =tip=, …        | GitHub's own alert, => [!TIP]=; a custom title is a bold line     |
-    | =box=                   | a quote, opening with its title in bold                           |
-    | =remark=                | a => [!NOTE]= alert, titled by its editor                         |
-    | =highlight=             | =<mark>=, which GitHub shows yellow, whatever the color           |
-    | =spoiler=               | numbered blanks, with the answers folded away beneath             |
-    | =tree=                  | =$$…$$= displays, as GitHub's maths knows no =\[…\]=              |
-    | =:demo=                 | the source as a code block, then its rendering                    |
-    | =doc=, =tooltip=, =kbd= | =<abbr>= with a plain-text =title=, as there is no tooltipster    |
-    | =math=                  | a fenced math block, its definitions within                       |
-    | =graph=                 | its image, written to its =:file=, else its =#+name:=, else a temporary file; linked |
-
-  + Plain HTML :: every other block emits the HTML it always does, which a given Markdown
-    renderer may not honour; e.g., on GitHub, colors ---=red:𝒳=, =#+begin_color=--- and
-    =parallel='s columns are stripped, leaving plain, stacked text. Then there are =palette=,
-    =#+html_export_style:=, and =toggle-details=, which are HTML-only by design: they
-    dress the page itself, and Markdown has no say over the page.
-
-  Dislike how a block B exports to Markdown? Advise ~org--B-block~ on your own machine; its
-  result is Org, so the export makes of it whatever it does of any Org. By way of example,
-  boxes between horizontal rules:
-  #+begin_src emacs-lisp
-(advice-add 'org--box-block :around
-            (lambda (box backend raw-contents &rest args)
-              "In Markdown, a box is its bold title and text, between rules; elsewhere, as before."
-              (if (org-export-markdown-p)
-                  (format "-----\n*%s*\n\n%s\n-----" (car args) raw-contents)
-                (apply box backend raw-contents args))))
-  #+end_src
-
-** PDF export ---The LaTeX packages our blocks need, loaded for us
-  :PROPERTIES:
-  :CUSTOM_ID: latex-packages
-  :END:
-
-Each block names the LaTeX packages it needs ---a box, ~xcolor~ and ~tcolorbox~; a cited quote,
-~csquotes~--- and a LaTeX export that uses the block, or its link, loads them just before
-=\begin{document}=. So we declare none ourselves; a package we do load, options and all, is left be.
-To see what a block needs, read the ~:latex-head~ of its definition, or evaluate
-~(get 'org--box-block 'org-latex-head)~ ⇒ ~("xcolor" "tcolorbox")~.
-
-A test, [[https://github.com/alhassy/org-special-block-extras/blob/master/tests/org-pdf-export-tests.el][tests/org-pdf-export-tests.el]], keeps this honest: it compiles every example of this manual to a
-PDF, and to beamer slides, declaring no packages at all. It uses LuaLaTeX, which reads Unicode such
-as 𝒳 and ⇒ as is; pdflatex instead needs a ~\newunicodechar~ for each such character. Slides have no
-margins, so there our margin notes, tooltips, and Org's footnotes are beamer's own footnotes.
 
 * Make your own blocks and links ---A developer's guide
   :PROPERTIES:
@@ -8358,7 +9237,7 @@ The =:permalink= switch gives a block, or a section, a permalink sans writing =<
 + A =#+PROPERTY: header-args:box :permalink t= gives every titled box one, as with any other switch.
 
 #+html: <br>
-#+begin_org :ignore t :demo t
+#+begin_org :ignore t :showcase t
 <<example-location>> (Click the icon and see the URL has changed!)
 #+end_org
 
@@ -8419,7 +9298,7 @@ the brand on your jeans or other reliable product. --- [[https://github.com/dwyl
 :End:
 
 # :style sequential
-#+begin_org :ignore t :demo t
+#+begin_org :ignore t :showcase t
 What are badges?
 
 badge:Let_me_google_that|for_you!|orange|https://lmgtfy.app/?q=badge+shields.io&iie=1|Elixir
@@ -8916,7 +9795,7 @@ Here are some examples.
    :CUSTOM_ID: example-colours
    :END:
 
-#+begin_org :ignore t :demo t
+#+begin_org :ignore t :showcase t
 + badge:|red|red badge:|critical|critical
 + badge:|blue|blue badge:|informational|informational
 + badge:|brightgreen|brightgreen badge:|success|success
@@ -9945,7 +10824,7 @@ Let =𝒞= be any of the following: =black=, =blue=, =brown=, =cyan=, =darkgray=
 | Badges                 | [[doc:org-make-badge][badge]]            |            |
 | Equational proofs      | [[doc:org--math-block][math]]             |            |
 
-Other fun stuff: [[doc:org--solution-block][solution]], [[#demos][:demo]], [[doc:org--stutter-block][stutter]], [[doc:org--rename-block][rename]], [[doc:org--spoiler-block][spoiler]], [[doc:org--tree-block][tree]] :grin:
+Other fun stuff: [[doc:org--solution-block][solution]], [[#showcases][:showcase]], [[doc:org--stutter-block][stutter]], [[doc:org--rename-block][rename]], [[doc:org--spoiler-block][spoiler]], [[doc:org--tree-block][tree]] :grin:
 
 There are also the social badge links:
 =reddit-subscribe-to=, =github-followers=, =github-forks=, =github-stars=, =github-watchers=, =melpa-downloads=, and =tweet=.

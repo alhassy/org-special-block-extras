@@ -86,10 +86,10 @@ By (Symmetry).
 
            ")
 
-(define-org-export-test "a demo is its source as code, then its rendering, each under a bold label, in Markdown" [markdown demo]
+(define-org-export-test "a showcase is its source as code, then its rendering, each under a bold label, in Markdown" [markdown showcase]
   :input "
           #+options: toc:nil
-          #+begin_org :ignore t :demo t
+          #+begin_org :ignore t :showcase t
           *bold*
           #+end_org"
   :to md

@@ -71,26 +71,26 @@ HTML or LaTeX required.
 <a href="https://www.buymeacoffee.com/alhassy"><img src="https://img.shields.io/badge/-buy_me_a%C2%A0coffee-gray?logo=buy-me-a-coffee"></a>
 <a href="https://youtu.be/BQdNhtJSbqk"><img src="https://img.shields.io/badge/EmacsConf-2020-informational?logo=youtube"></a>
 
-📖 **[The guide to every block and link type](https://alhassy.com/org-special-block-extras-blocks-and-links)**
-shows, for each, the Org we write, what it exports to, and the Lisp behind it. Start there.
+📖 **[The guide to every block and link type](https://alhassy.com/org-special-block-extras-user-guide)**
+shows, for each, the Org we write, beside what it exports to. Start there.
 
 ## 🧱 Ready-to-Use Custom Blocks
 
-Each block is demoed in [the guide](https://alhassy.com/org-special-block-extras-blocks-and-links).
+Each block is demoed in [the guide](https://alhassy.com/org-special-block-extras-user-guide).
 
 | Block                         | Use Case                                                                                      |
 |-------------------------------|-----------------------------------------------------------------------------------------------|
-| [`math`](https://alhassy.com/org-special-block-extras-blocks-and-links#math) | Display maths wherein `red:𝒳` colors a symbol, Org tables are matrices, and `<<X>>` tags an equation; [calculational proofs](https://alhassy.com/org-special-block-extras-blocks-and-links#equational-proofs), with foldable hints. |
+| [`math`](https://alhassy.com/org-special-block-extras-user-guide#math) | Display maths wherein `red:𝒳` colors a symbol, Org tables are matrices, and `<<X>>` tags an equation; [calculational proofs](https://alhassy.com/org-special-block-extras-user-guide#equational-proofs), with foldable hints. |
 | [`graph`](https://alhassy.com/org-special-block-extras-graphs) | Draw nested Org lists as Graphviz diagrams ---`C-c C-c` renders a PNG in place. |
 | [`smartdiagram`](https://alhassy.com/org-special-block-extras-graphs) | Typeset an Org list as LaTeX's smartdiagram ---a planet amid satellites, a flow, bubbles--- as `image latex` would. |
-| [`image LANG`](https://alhassy.com/org-special-block-extras-blocks-and-links#images) | LaTeX, HTML, SVG, dot, PlantUML, Mermaid, D2, or a [p5.js](https://p5js.org) sketch: itself where read natively, else a picture ---a TikZ drawing in a web page, an HTML widget in a PDF. `C-c C-c` shows it in place; a p5.js sketch, running. |
-| [`showcase FILE`](https://alhassy.com/org-special-block-extras-blocks-and-links#showcases) | A picture of a whole Org file, beside a page of the PDF or web page it becomes; for a README, say. `C-c C-c` draws it, and an export warns when it is out of date. |
-| [`details`](https://alhassy.com/org-special-block-extras-blocks-and-links#folded-details) | Foldable sections ---perfect for hiding spoilers, proofs, or long explanations. |
-| [`parallel`](https://alhassy.com/org-special-block-extras-blocks-and-links#parallel) | Display content in multiple columns ---great for comparisons or saving space. |
-| [`box`](https://alhassy.com/org-special-block-extras-blocks-and-links#boxed-text) | Emphasize content with nicely styled borders ---great for callouts or side notes. |
-| [`note`, `tip`, `warning`, …](https://alhassy.com/org-special-block-extras-blocks-and-links#callouts) | GitHub-style callouts ---a colored rule and a titled heading. |
-| [`highlight`](https://alhassy.com/org-special-block-extras-blocks-and-links#highlights) | Color a paragraph's background, rather than its text. |
-| [`quote KEY`](https://alhassy.com/org-special-block-extras-blocks-and-links#quote-citations) | Quotations, cited by an `org-cite` key. |
+| [`image LANG`](https://alhassy.com/org-special-block-extras-user-guide#images) | LaTeX, HTML, SVG, dot, PlantUML, Mermaid, D2, or a [p5.js](https://p5js.org) sketch: itself where read natively, else a picture ---a TikZ drawing in a web page, an HTML widget in a PDF. `C-c C-c` shows it in place; a p5.js sketch, running. |
+| [`showcase FILE`](https://alhassy.com/org-special-block-extras-user-guide#showcases) | A picture of a whole Org file, beside a page of the PDF or web page it becomes; for a README, say. `C-c C-c` draws it, and an export warns when it is out of date. |
+| [`details`](https://alhassy.com/org-special-block-extras-user-guide#folded-details) | Foldable sections ---perfect for hiding spoilers, proofs, or long explanations. |
+| [`parallel`](https://alhassy.com/org-special-block-extras-user-guide#parallel) | Display content in multiple columns ---great for comparisons or saving space. |
+| [`box`](https://alhassy.com/org-special-block-extras-user-guide#boxed-text) | Emphasize content with nicely styled borders ---great for callouts or side notes. |
+| [`note`, `tip`, `warning`, …](https://alhassy.com/org-special-block-extras-user-guide#callouts) | GitHub-style callouts ---a colored rule and a titled heading. |
+| [`highlight`](https://alhassy.com/org-special-block-extras-user-guide#highlights) | Color a paragraph's background, rather than its text. |
+| [`quote KEY`](https://alhassy.com/org-special-block-extras-user-guide#quote-citations) | Quotations, cited by an `org-cite` key. |
 | [`documentation`](https://alhassy.com/tooltips-for-glossaries-dictionaries-and-documentation) | Define a glossary term once; cite it anywhere with `doc:`, and print a glossary with `#+print_glossary:`. |
 | [`remark`](https://alhassy.com/editor-comments) | Editorial comments, shown in color; `org-hide-editor-comments` hides them all from the export. |
 | `margin`                      | Subtle explanatory tooltips or side remarks ---delightful for scholarly writing.               |
@@ -98,7 +98,7 @@ Each block is demoed in [the guide](https://alhassy.com/org-special-block-extras
 | `tree`                        | Display proof trees and logical derivations ---fantastic for formal logic.                    |
 | `solution`                    | Reveal answers in stages ---perfect for educational content.                                  |
 | `stutter`                     | Repeat content multiple times ---e.g., for emphasis or stylistic flair.                       |
-| [`org-demo`](https://alhassy.com/org-special-block-extras-blocks-and-links#demos) | Show Org markup alongside its rendered result ---ideal for tutorials. |
+| [`:showcase t`](https://alhassy.com/org-special-block-extras-user-guide#showcases) | On any block, show its source beside what it becomes, and test that it still does ---ideal for tutorials. |
 
 **🎛 Switch any block**: `:when (eq backend 'html)`, `:noexport t`, `:let (N 7)`, `:boxed "Title"`, `:folded t`,
 `:verbatim t`, and `:C-c_C-c ACTION` work on every block ---ours, yours, or Org's own `src` and `quote` blocks.
@@ -110,7 +110,7 @@ e.g., this section is only in the HTML export:
 :when: (eq backend 'html)
 :END:
 ```
-See [switches](https://alhassy.com/org-special-block-extras-blocks-and-links#switches-for-every-block).
+See [switches](https://alhassy.com/org-special-block-extras-user-guide#switches-for-every-block).
 
 **🗂 Every block is a section**: each `#+begin_NAME` is also a heading tag `:NAME:`, the heading its title
 and the drawer its keyword arguments. So these two agree:
@@ -146,7 +146,7 @@ Types are propositions.
 |------------------------|----------------------------------------------------------------------------------------------|
 | [`doc:label`](https://alhassy.com/tooltips-for-glossaries-dictionaries-and-documentation) | Glossary tooltips ---from our own `documentation` blocks, else Emacs Help; e.g., <abbr title="The Common Lisp ‘loop’ macro. Valid clauses include: for, repeat, while, collect, sum, …">cl-loop</abbr>. |
 | `tooltip:`             | An ad-hoc tooltip: `[[tooltip:odd][An integer 2i - 1]]` shows *odd*, and hovers the rest.     |
-| [`kbd:`](https://alhassy.com/org-special-block-extras-blocks-and-links#nice-keystroke-renditions) | Stylized keybindings with tooltips ---e.g., `kbd:C-x_C-e`; in Emacs, 〔C-x C-e〕, click to run. |
+| [`kbd:`](https://alhassy.com/org-special-block-extras-user-guide#nice-keystroke-renditions) | Stylized keybindings with tooltips ---e.g., `kbd:C-x_C-e`; in Emacs, 〔C-x C-e〕, click to run. |
 | [`color:` or `red:`](https://alhassy.com/colours) | Inline text coloring ---supports both names and hex codes.                       |
 | `highlight:`           | Color the background instead ---so highlighted in Emacs too.                                 |
 | [`badge:`](https://alhassy.com/badge-links) | Embed project badges ---e.g., GitHub stars, Reddit subs, versioning.                     |
@@ -200,7 +200,7 @@ Or use `M-x org-special-block-extras-mode` to turn it on or off. Graphs need [Gr
 
 All articles on the package live under [#org-special-block-extras](https://alhassy.com/tag-org-special-block-extras.html):
 - [Write Once, Export Everywhere](https://alhassy.com/org-special-block-extras) ---the package at a glance.
-- [The block and link types](https://alhassy.com/org-special-block-extras-blocks-and-links) ---the guide.
+- [A user's guide](https://alhassy.com/org-special-block-extras-user-guide) ---every block and link type.
 - [A minimal working example](https://alhassy.com/org-special-block-extras-mwe) ---the one above, live.
 - [Org lists, drawn as Graphviz graphs](https://alhassy.com/org-special-block-extras-graphs) ---the `graph` block, a feature at a time.
 - [Make your own blocks and links](https://alhassy.com/org-special-block-extras-developers-guide) ---the developer's guide.

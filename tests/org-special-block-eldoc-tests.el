@@ -89,7 +89,7 @@ hi
         (should (equal browsed "https://example.com/shy"))))))
 
 (deftest "a :manual of #ANCHOR is that section of our manual; and every block and link we ship has a :manual"
-  (should (string-suffix-p "org-special-block-extras-blocks-and-links#math"
+  (should (string-suffix-p "org-special-block-extras-user-guide#math"
                            (get-text-property 0 'help-echo (car (last (split-string (org--hover-footer 'org--math-block)
                                                                                     " · "))))))
   (let ((ours (expand-file-name "lisp/" "~/org-special-block-extras/")))

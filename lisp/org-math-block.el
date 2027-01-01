@@ -43,7 +43,7 @@
 (require 'org-math-hints)
 (require 'org-math-refs)
 
-(declare-function org-demo--sites "org-demo")
+(declare-function org--showcase-sites "org-showcase-switch")
 (declare-function org--block-action-call "org-ctrl-c-ctrl-c-for-special-block")
 
 ;;;; The block
@@ -89,10 +89,10 @@ definitions, \\def; or blocks within.  A plain display, such as “x = y”, is 
 (defun org--math-displays-as-blocks (_backend)
   "Rewrites each display in prose, \\=\\[…\\], on lines of its own, as a math block when it needs one: its rows,
 tags, hints, and definitions, as `org--math-display-needs-block-p' says.  E.g., “\\=\\[ x & ≡ & y   teal:<<def>> \\]”
-becomes an align* whose row [[def]] cites.  A display within a math block, a hint's nested one, or within a demo,
+becomes an align* whose row [[def]] cites.  A display within a math block, a hint's nested one, or within a showcase,
 whose source shows as written, is left be."
   (when (save-excursion (goto-char (point-min)) (re-search-forward "^[ \t]*\\\\\\[" nil t))
-    (let ((demos 'unread) displays)
+    (let ((showcases 'unread) displays)
       (save-excursion
         (goto-char (point-min))
         (while (re-search-forward "^[ \t]*\\(\\\\\\[\\)" nil t)
@@ -107,8 +107,8 @@ whose source shows as written, is left be."
                               (= open (org-element-property :begin fragment))
                               (= close (+ open (length (org-element-property :value fragment))))))
                        (not (save-excursion (goto-char open) (org--math-block-contents-start)))
-                       ;; Last, as reading the demos parses the buffer.
-                       (not (org--span-at open (if (eq demos 'unread) (setq demos (org-demo--sites t)) demos))))
+                       ;; Last, as reading the showcases parses the buffer.
+                       (not (org--span-at open (if (eq showcases 'unread) (setq showcases (org--showcase-sites t)) showcases))))
               (push (list open close (current-indentation)) displays)
               (goto-char close)))))
       ;; Last first, so the earlier positions stay put.

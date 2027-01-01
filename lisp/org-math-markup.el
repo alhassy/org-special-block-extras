@@ -661,7 +661,7 @@ MathJax's default; else OUTPUT itself.  By way of example, a page whose longest 
   "Returns HTML OUTPUT whose math blocks' hidden definitions, each “<p style=\"display:none\">\\[…\\]</p>”, open its
 body, in their order; else OUTPUT itself.  MathJax reads a page top to bottom, so a \\def declared by a math block
 is then known to every formula, even one above it, such as an inline $x \\𝓩 y$ in a paragraph or tile before it.
-A body-only export, such as a demo's, has no <body>, so is left be; its page's export hoists them."
+A body-only export, such as a showcase's, has no <body>, so is left be; its page's export hoists them."
   (if (not (org-export-derived-backend-p backend 'html)) output
     (let ((hidden "<p style=\"display:none\">\\\\\\[\\(?:.\\|\n\\)*?\\\\\\]</p>\n?")
           (body (string-match "<body[^>]*>\n?" output)))

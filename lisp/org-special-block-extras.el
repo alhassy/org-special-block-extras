@@ -51,7 +51,7 @@
 ;;
 ;; - Definers: `org-defblock', `org-deflink', and `org-deftag', each declared as a `cl-defun' is.
 ;; - Switches that every block understands ---ours, yours, or Org's own src and quote blocks---:
-;;   `:folded', `:when', `:let', `:boxed', `:demo', and more; see `org-block-switches'.
+;;   `:folded', `:when', `:let', `:boxed', `:showcase', and more; see `org-block-switches'.
 ;; - Blocks: `details', `box', callouts such as `note' and `warning', `parallel' columns, `margin' notes,
 ;;   `spoiler', `solution', `remark', `quote', `image', proof trees, and `math' with calculational proofs.
 ;; - Links: colors such as `red:', tooltips by `doc:', `kbd:', `badge:', and permalinks for Org's <<targets>>.
@@ -107,7 +107,7 @@
 (require 'org-math-block)
 (require 'org-quote-block)
 (require 'org-solution-block)
-(require 'org-demo)
+(require 'org-showcase-switch)
 (require 'org-file-blocks)
 (require 'org-display-switches)
 (require 'org-image-block)
@@ -271,7 +271,7 @@ its own, each beside the gist of what it does; e.g., \":folded TITLE      The re
                    collect (format "  %-17s %s" (format "%s %s" key (if (equal arg "_") "t" (upcase (string-remove-prefix "_" arg))))
                                    (car (split-string (documentation switch t) "\n")))))))
 
-(defcustom org-special-block-extras-manual "https://alhassy.com/org-special-block-extras-blocks-and-links"
+(defcustom org-special-block-extras-manual "https://alhassy.com/org-special-block-extras-user-guide"
   "The manual of our blocks and links, whose sections a block's, or link's, `:manual' of #ANCHOR names; see
 `org--hover-footer'."
   :type 'string)
@@ -279,7 +279,7 @@ its own, each beside the gist of what it does; e.g., \":folded TITLE      The re
 (defun org--hover-footer (symbol)
   "SYMBOL ↦ the buttons that close eldoc's word on it: “Docs”, describing SYMBOL; and, given its `:manual', “See the
 manual”, browsing there.  E.g., for `org--math-block', “Docs · See the manual”, the latter leading to
-https://alhassy.com/org-special-block-extras-blocks-and-links#math."
+https://alhassy.com/org-special-block-extras-user-guide#math."
   (let ((manual (-some--> (get symbol 'org-manual)
                   (if (string-prefix-p "#" it) (concat org-special-block-extras-manual it) it)))
         (button (lambda (label action help) (make-text-button (copy-sequence label) nil
@@ -391,7 +391,7 @@ A doc buffer, for a completion popup's documentation pane, holds the block's sig
     (org-export-before-parsing-functions org--math-cite -20)
     ;; A display needing a math block's rows, tags, or hints is one, ere its tags are read.
     (org-export-before-processing-functions org--math-displays-as-blocks -35 -65)
-    ;; Ere `org--rewrite-demos', first of all, so a demo's [[NAME]] cites a math block beside it.
+    ;; Ere `org--rewrite-showcases', first of all, so a showcase's [[NAME]] cites a math block beside it.
     (org-export-before-processing-functions org--math-ref-names-record -30 -72)
     (org-execute-file-search-functions org--math-ref-follow)
     ;; Switches on any block not of ours ---src, quote, any #+begin_𝒳---, before our own blocks are rewritten;
@@ -399,8 +399,8 @@ A doc buffer, for a completion popup's documentation pane, holds the block's sig
     (org-export-before-processing-functions org--rewrite-any-block-switches 0 -10)
     ;; Switches on sections, by property drawer, ere those of the blocks within: a heading's :let reaches them.
     (org-export-before-processing-functions org--rewrite-heading-switches -5 -15)
-    ;; Demos before all else: each renders its block as written, in a document of its own; see `org-demo'.
-    (org-export-before-processing-functions org--rewrite-demos -20 -70)
+    ;; Showcases before all else: each renders its block as written, in a document of its own; see `org-showcase'.
+    (org-export-before-processing-functions org--rewrite-showcases -20 -70)
     (org-export-before-processing-functions org--html-export-style-setup)
     ;; A showcase draws only upon C-c C-c, so an export tells of a picture out of date.
     (org-export-before-processing-functions org-showcase--check)
@@ -458,7 +458,7 @@ processing, on the buffer as written, runs again there for the text of #+INCLUDE
     (org-element-link-parser :around org--parse-braced-link)
     ;; So is red:c, though Org wants two characters.
     (org-link-make-regexps :after org--link-one-character-too)
-    (org-element--parse-objects :filter-args org--braced-links-nest)
+    (org-element--parse-objects :around org--links-nest)
     ;; ~f *x*~ has a bold x, for those who opt in.
     (org-html-code :around org--code-honour-in-html)
     (org-latex-code :around org--code-honour-in-latex)

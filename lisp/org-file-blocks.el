@@ -44,7 +44,7 @@
 (require 'org-deflink)
 (require 'org-block-export)
 (require 'org-defblock-tag)
-(require 'org-demo)
+(require 'org-showcase-switch)
 (require 'org-parallel-block)
 
 (defvar-local org--file-blocks nil
@@ -147,10 +147,10 @@ BLOCK inherits the file's #+property: lines.  It is an error if it does not show
          (mark (if (eq backend 'md) org--file-blocks-mark
                  (format "#+begin_export %s\n%s\n#+end_export" backend org--file-blocks-mark)))
          (properties (mapconcat (lambda (it) (format "#+property: %s\n" it)) (cdar (org-collect-keywords '("PROPERTY"))) ""))
-         (rendered (org-demo--export (format "%s\n#+begin_%s\n%s\n#+end_%s\n" properties block mark name) backend)))
+         (rendered (org--showcase-export (format "%s\n#+begin_%s\n%s\n#+end_%s\n" properties block mark name) backend)))
     (unless (and (length= (split-string rendered org--file-blocks-mark) 2) (not (string-match-p "begin.export" rendered)))
       (user-error "“#+%s:” atop a blank line is of the whole file, which that block does not show whole" name))
-    (pcase-let ((`(,latex ,html) org-demo--heads))
+    (pcase-let ((`(,latex ,html) org--showcase-heads))
       (dolist (it (reverse latex)) (cl-pushnew it org--latex-head-used :test #'equal))
       (dolist (it (reverse html)) (org-html-head-require it)))
     (when (eq backend 'latex) (setq rendered (org--file-blocks-breakable rendered)))

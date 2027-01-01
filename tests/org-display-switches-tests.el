@@ -1,4 +1,4 @@
-;;; org-display-switches-tests.el --- How a block is shown: :filename, :copy, :tab, :parallel, :tile, :live, :highlight  -*- lexical-binding: t; -*-
+;;; org-display-switches-tests.el --- How a block is shown: :filename, :copy, :tab, :parallel, :tile, :showcase, :highlight  -*- lexical-binding: t; -*-
 
 (unless (fboundp 'define-org-export-test)
   (load-file (expand-file-name "~/org-special-block-extras/tests/org-test-utils.el")))
@@ -238,34 +238,35 @@ for (int i = 0; i != 10; i++)   (ref:loop)
       (let ((html (org-export-as 'html)))
         (should (string-match-p "function CodeHighlightOn" html))))))
 
-;;; :live
+;;; :showcase, of an html block
 
-(deftest "an html block's :live t shows its code, then a sandboxed <iframe> running that very code" [switches live]
-  (let ((html (org-export-string "#+begin_src html :live t\n<b id=\"x\">1 &lt; 2</b>\n,* Hi\n#+end_src")))
-    (should (string-match "<pre class=\"src src-html\"\\(?:.\\|\n\\)*<iframe class=\"osbe-live\"[^>]* sandbox=\"\\([^\"]*\\)\"[^>]* srcdoc=\"\\([^\"]*\\)\"" html))
+(deftest "an html block's :showcase t shows its code, then a sandboxed <iframe> running that very code" [switches showcase]
+  (let ((html (org-export-string "#+begin_src html :showcase t\n<b id=\"x\">1 &lt; 2</b>\n,* Hi\n#+end_src")))
+    (should (string-match "<pre class=\"src src-html\"\\(?:.\\|\n\\)*<iframe class=\"osbe-page\"[^>]* sandbox=\"\\([^\"]*\\)\"[^>]* srcdoc=\"\\([^\"]*\\)\"" html))
     (let ((sandbox (match-string 1 html)) (page (match-string 2 html)))
       (should (string-search "allow-scripts" sandbox))
       (should-not (string-search "allow-same-origin" sandbox))
       (should (string-prefix-p "<b id=\"x\">1 &lt; 2</b>\n* Hi"
                                (s-replace-all '(("&lt;" . "<") ("&gt;" . ">") ("&quot;" . "\"") ("&apos;" . "'") ("&amp;" . "&")) page))))))
 
-(deftest "a :live block is only its code outside HTML, and without :live there is no page" [switches live]
+(deftest "a :live block is only its code outside HTML, and without :showcase there is no page" [switches showcase]
   (dolist (backend '(latex md))
-    (let ((out (org-export-string "#+begin_src html :live t\n<b>Hi</b>\n#+end_src" backend)))
+    (let ((out (org-export-string "#+begin_src html :showcase t\n<b>Hi</b>\n#+end_src" backend)))
       (should (string-search "Hi" out))
       (should-not (string-search "iframe" out))))
   (should-not (string-search "iframe" (org-export-string "#+begin_src html\n<b>Hi</b>\n#+end_src"))))
 
-(deftest "a :live block shows its page alone for :exports results, and nothing for :exports none" [switches live]
+(deftest "an html block's :showcase is its page alone for :exports results, or :showcase results, and nothing for :exports none" [switches showcase]
   (let ((org-confirm-babel-evaluate nil))
-    (let ((html (org-export-string "#+begin_src html :live t :exports results\n<b>Hi</b>\n#+end_src")))
-      (should (string-search "osbe-live" html))
-      (should-not (string-search "src-html" html)))
-    (should-not (string-search "osbe-live" (org-export-string "#+begin_src html :live t :exports none\n<b>Hi</b>\n#+end_src")))))
+    (dolist (header '(":showcase t :exports results" ":showcase results"))
+      (let ((html (org-export-string (format "#+begin_src html %s\n<b>Hi</b>\n#+end_src" header))))
+        (should (string-search "osbe-page" html))
+        (should-not (string-search "src-html" html))))
+    (should-not (string-search "osbe-page" (org-export-string "#+begin_src html :showcase t :exports none\n<b>Hi</b>\n#+end_src")))))
 
-(deftest "only an html src block may be :live" [switches live]
-  (dolist (block '("src shell" "red" "example"))
-    (should-error (org-export-string (format "#+begin_%s :live t\nHi\n#+end_%s" block (car (split-string block)))) :type 'user-error)))
+(deftest "an html block's :showcase t is captioned as any showcase is, and keeps its file name" [switches showcase]
+  (let ((html (org-export-string "#+begin_src html :showcase t :tangle a.html :filename t\n<b>Hi</b>\n#+end_src")))
+    (should (string-match-p "We write HTML …\\(?:.\\|\n\\)*a\\.html\\(?:.\\|\n\\)*src-html\\(?:.\\|\n\\)*… and get this\\(?:.\\|\n\\)*osbe-page" html))))
 
 ;;; :log
 
@@ -284,7 +285,7 @@ for (int i = 0; i != 10; i++)   (ref:loop)
                (should (string-match-p "\\\\color{red}" (with-temp-buffer (insert-file-contents file) (buffer-string)))))
       (delete-file file))))
 
-(org-deftest "C-c C-c within a :log block shows what it transpiles to, along each of `org-demo-backends'" [switches log]
+(org-deftest "C-c C-c within a :log block shows what it transpiles to, along each of `org-showcase-backends'" [switches log]
   :text "
 #+begin_box Lemma :log t
 Hi

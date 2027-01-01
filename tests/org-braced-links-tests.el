@@ -22,7 +22,19 @@
   (let ((html (org-braced-test--html "red:{roses, blue:{violets are}, [[https://o.org][Org]]}")))
     (should (string-search "<span style=\"color:blue;\">violets are</span>" html))
     (should (string-search "<a href=\"https://o.org\">Org</a></span>" html)))
-  (should (string-search ">at red:abc y</a>" (org-braced-test--html "[[file:x.org][at red:abc y]]"))))
+  (should (string-search ">at [[file:y.org][y</a>" (org-braced-test--html "[[file:x.org][at [[file:y.org][y]] z]]"))))
+
+(deftest "any link's words honour Org's markup, maths, and colors; yet not links that lead elsewhere" [braced-links]
+  (pcase-dolist (`(,words . ,html)
+                 '(("at red:abc y"         . "at <span style=\"color:red;\">abc</span> y")
+                   ("blue:{a *b*} c"       . "<span style=\"color:blue;\">a <b>b</b></span> c")
+                   ("red:{a blue:b}"       . "<span style=\"color:red;\">a <span style=\"color:blue;\">b</span></span>")
+                   ("*a* /b/ =c= d^2"      . "<b>a</b> <i>b</i> <code>c</code> d<sup>2</sup>")
+                   ("$red:x$"              . "\\({\\color{red}x}\\)")
+                   ("kbd:C-x doc:map o.org" . "kbd:C-x doc:map o.org")))
+    (should (equal (org-braced-test--html (format "[[https://o.org][%s]]" words))
+                   (format "<a href=\"https://o.org\">%s</a>" html))))
+  (should (equal (org-braced-test--html "[[red:][a blue:b c]]") (org-braced-test--html "red:{a blue:b c}"))))
 
 (deftest "what is no braced link stays as Org has it: unclosed, escaped, another's type, code, and maths" [braced-links]
   (dolist (org '("red:{two words" "nored:{two words}" "file:{a}" "=red:{two words}=" "red: {two words}"))

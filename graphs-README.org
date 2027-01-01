@@ -12,7 +12,7 @@
 
 Every construct of a ~#+begin_graph~ block, on one page ---itself a graph. Hover a node for how it reads, and
 click it for its section below:
-#+begin_org :ignore t :demo live
+#+begin_org :ignore t :showcase live
 #+macro: tint lightyellow
 
 #+begin_graph =#+begin_graph=, at a glance ---hover a node for how, click it for more :direction right
@@ -125,7 +125,7 @@ digraph { "-" -> "+"; "-" -> 4; "+" -> "*"; "+" -> 3; "*" -> 1; "*" -> 2; }
 
 Every arc there restates what an outline's indentation already says. So we write the outline, and let
 the outline /be/ the graph. Each demo in this README shows what we write, then what we get:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + -
   + +
     + *
@@ -157,7 +157,7 @@ Graphviz must be on our ~PATH~: ~dot -V~ should work in a terminal.
 
 The fun part is how quickly a picture grows. Start with the seven tokens as a flat list, one item each,
 and press ~C-c C-c~ anywhere in the block: seven lonely nodes.
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + 1
 + *
 + 2
@@ -181,7 +181,7 @@ A bare arc says “related”, and little else. Explaining how our expression be
 arc to say /how/: the source text is /lexed/ into tokens, which are /parsed/ into a tree. Org's description
 list, ~- TERM :: DEFINITION~, already attaches a word to an item; in a graph, that word sits on the arc
 into the item. Read left to right, the line /is/ the arc ---source, then /lexed into/, then tokens:
-#+begin_graph :direction right :demo live
+#+begin_graph :direction right :showcase live
 + ="1 * 2 + 3 - 4"=
   + lexed into :: tokens
     + parsed into :: syntax tree
@@ -191,7 +191,7 @@ into the item. Read left to right, the line /is/ the arc ---source, then /lexed 
 
 Two arcs between the same nodes are just two items. A parser both /consumes/ its tokens and /peeks/ at the
 next one, unconsumed; two arcs, one stream:
-#+begin_graph :direction right :demo live
+#+begin_graph :direction right :showcase live
 + parser
   + consumes :: token stream
   + /peeks at/ :: token stream
@@ -211,7 +211,7 @@ A tree gives each node one parent; grammars are not so tidy. An ~expr~ is made o
 /up/ the tree, so it must reach a node declared elsewhere. Org already names places and points at them:
 ~<<expr>>~ is a place we can link to, and =[[expr]]= points there. In a graph, the target is the node's
 id, and the link is an arc to it. Moreover, ~C-c C-o~ on the link jumps to its node:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + <<expr>> expression
   + term
     + factor [[expr][( … )]]
@@ -231,7 +231,7 @@ id, and the link is an arc to it. Moreover, ~C-c C-o~ on the link jumps to its n
 An inline link is quick, but its arc has nowhere to keep a style of its own. So the arc graduates to a
 child item that is nothing but a link: a /reference/ to its target. Nesting makes the arc, and a
 description term labels it, exactly as for any other child:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + <<expr>> expression
   + term
     + factor
@@ -253,7 +253,7 @@ When one node is mentioned everywhere, bracketing each mention is a chore. A gra
 in rule after rule. In Org, a radio target ~<<<NUMBER>>>~ stays visible, and every mention of “NUMBER”
 elsewhere becomes a link to it, sans brackets. In a graph, the radio target is a node, and every item
 mentioning it ---in whatever case--- has an arc to it:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + <<<NUMBER>>>, a run of digits
 + <<<PLUS>>>, the + sign
 + factor → NUMBER
@@ -269,7 +269,7 @@ Org's semantics exactly: a casual “number”, as in the last item, draws an ar
 Links make us name things, and a name wants to be short where a label wants to be clear. So every node
 has an /id/, which arcs and links name, and a /label/, which is drawn. By default both are the item's
 text, so these three items, spelling it out more and more, all declare one and the same node:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + expr
 
 + <<expr>> expr
@@ -280,7 +280,7 @@ text, so these three items, spelling it out more and more, all declare one and t
 
 When the two should differ, we set either one apart: a ~<<target>>~ gives the id, and a ~| label |~ row
 gives the label:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + <<expr>> Expression
   + <<term>> Term
     + factor
@@ -306,7 +306,7 @@ item styles that item: one syntax, from a single node up to the whole graph.
 
 In a parse tree, the leaves are tokens, straight from the lexer; we tint them, so they read apart from the
 grammar's rules:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + term
   + factor
     + NUMBER 1
@@ -339,7 +339,7 @@ the picture, rather than silently vanishing.
 An arc is drawn from parent to child, so the child's table is where it is styled: an ~:edge.KEY~ row there
 is attribute ~KEY~ of the arc into the item. Every attribute is its own row, exactly like a node's. Peeking
 consumes nothing, so its arc should look tentative:
-#+begin_graph :direction right :demo live
+#+begin_graph :direction right :showcase live
 + parser
   + consumes :: token stream
     | :edge.penwidth | 2 |
@@ -350,7 +350,7 @@ consumes nothing, so its arc should look tentative:
 
 A reference is styled just the same; this is why an inline link graduates to one. The recursion back to
 ~expr~ is the arc that makes our grammar interesting, so we paint it:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + <<expr>> expression
   + term
     + factor
@@ -367,7 +367,7 @@ A reference is styled just the same; this is why an inline link graduates to one
 
 Small graphs deserve no preamble at all. So the header line takes the graph's title and any graph
 attribute; a parse tree laid out left to right, every node a circle, every arc grey:
-#+begin_graph How 1 * 2 + 3 - 4 parses :direction right :node.shape circle :edge.color grey :demo live
+#+begin_graph How 1 * 2 + 3 - 4 parses :direction right :node.shape circle :edge.color grey :showcase live
 + -
   + +
     + *
@@ -388,7 +388,7 @@ attribute; a parse tree laid out left to right, every node a circle, every arc g
   ~:fontname Helvetica,Arial~. A value with spaces does: ~:fontname "Helvetica Neue"~.
 - ~:file~, ~:direction~, ~:theme~, ~:wrap~, ~:notes~, ~:unflatten~, ~:unknown-tags~,
   and ~:C-c_C-c~ belong to the block itself, never to Graphviz; each is met below. So do the Babel habits
-  ~:exports~ and ~:results~, which the block ignores; and ~:demo~, which every block of this package
+  ~:exports~ and ~:results~, which the block ignores; and ~:showcase~, which every block of this package
   understands.
 
 ** When the preamble outgrows the line
@@ -397,7 +397,7 @@ A real graph's settings outgrow one line. Then ~#+graph:~, ~#+node:~, and ~#+edg
 every node, every arc ---by ~KEY=VALUE~ pairs, as Graphviz's own ~edge [fontsize=10 color=gray]~ writes
 them, a value with spaces in double quotes, beside any ~:tags:~--- and they override the header. A drawer
 of any name, ~:SETTINGS:~ or ~:PALETTE:~, folds them away with ~TAB~, along with ~#+name:~ lines:
-#+begin_graph A compiler's front end :demo live
+#+begin_graph A compiler's front end :showcase live
 :SETTINGS:
 #+graph: rankdir=LR fontname=Helvetica
 #+node: style=rounded fontname=Helvetica
@@ -430,7 +430,7 @@ known before the program runs, so its whole subtree collapses to ~2~. We want th
 properties are inherited: a ~:PROPERTIES:~ drawer on a heading reaches its subheadings. So it is with an
 item's ~#+node:~ and ~#+edge:~ lines: they style every node and arc beneath the item, while the item
 itself keeps its own ~| key | value |~ rows:
-#+begin_graph Constant folding :demo live
+#+begin_graph Constant folding :showcase live
 + -
   + +
     + *
@@ -453,7 +453,7 @@ properties drawer is not one of its subheadings'. Graphviz scopes such defaults 
 Every graph wears a theme, beneath all its own attributes: by default ~creamsicle~, after D2's theme 101,
 Orange Creamsicle ---cream boxes, orange containers lightening as they nest, dark brown lines, and italic
 arc labels. ~:theme NAME~ picks another of ~org-graph-themes~, and ~:theme nil~ wears Graphviz's own look:
-#+begin_graph :theme nil :demo live
+#+begin_graph :theme nil :showcase live
 + Org
   + exports to :: HTML
 #+end_graph
@@ -472,7 +472,7 @@ A parse tree repeats itself: every token the same tint, every rule the same outl
 at each leaf is how styles drift apart. So we name them once: a ~#+name:~ line is a reusable bundle of
 ~KEY=VALUE~ pairs ---as [[*When the preamble outgrows the line][#+edge: lines]] take them--- and a tag applies it. On a headline,
 ~:work:urgent:~ classifies the entry; on an item, tags classify the node:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 #+name: token fillcolor=lightblue
 #+name: rule style=bold
 
@@ -505,7 +505,7 @@ template could apply to; in a link's description, or a description term, a tag s
 | ~#+node: :token:~                        | every node; likewise ~#+edge:~ and ~#+graph:~                 |
 | ~#+name: keyword :token:~                | the template ~keyword~, which inherits ~token~                |
 
-#+begin_graph :demo live
+#+begin_graph :showcase live
 #+name: recursion color=red style=dashed
 #+name: keyword fontname=Courier
 #+node: :keyword:
@@ -529,7 +529,7 @@ Some looks are wanted so often that every graph has them, sans a ~#+name:~:
 | ~:database:~ ~:note:~ ~:folder:~ ~:component:~ ~:tab:~                      | a node drawn as a cylinder, a dog-eared page, a folder, a UML component, a tab |
 | ~:circle:~ ~:diamond:~ ~:hexagon:~ ~:star:~ ~:oval:~ ~:rectangle:~ ~:text:~ | a node so shaped; ~:text:~ is its label alone, sans outline                    |
 | ~:person:~ ~:actor:~                                                        | a stick figure, in the node's color, above its label                           |
-#+begin_graph :direction right :demo live
+#+begin_graph :direction right :showcase live
 + Musa :person:
   + writes :: Org :large:green:
     + exports to :dashed:bidirectional: :: HTML :blue:
@@ -549,7 +549,7 @@ org-modern draws tags. So a typo stands out: ~:hott:~ differs in color from ~:ho
 A template inherits others by the tags on its name's line, as an item does: ~#+name: keyword :token:~ is a
 ~token~, set in Courier. Its own rows win over those it inherits, as an item's explicit rows win over its
 tags':
-#+begin_graph :demo live
+#+begin_graph :showcase live
 #+name: token fillcolor=lightblue
 #+name: keyword :token: fontname=Courier
 
@@ -566,7 +566,7 @@ tags':
 As with Babel's named tables, a ~#+name:~ table anywhere in the buffer, outside any graph, is a template
 every graph in the buffer may use; so a house style is named once per file rather than once per graph.
 A graph's own template of the same name wins, and a template inside one graph stays that graph's own:
-#+begin_org :ignore t :demo live
+#+begin_org :ignore t :showcase live
 #+name: token fillcolor=lightblue
 
 #+begin_graph Lexing
@@ -583,7 +583,7 @@ Tags are trailing ~:word:~ groups, exactly as on a headline; inside graph blocks
 face, so they do not read as part of the label. Colons anywhere else are just text. A label that needs a
 trailing ~:word:~ of its own ---Smalltalk's ~at:put:~ selector, say--- puts it in ~=verbatim=~, or in a
 ~| label |~ row:
-#+begin_graph Colons that are just text :demo live
+#+begin_graph Colons that are just text :showcase live
 #+name: faint style=dotted
 
 + Python's xs[1:2]
@@ -601,7 +601,7 @@ no template.
 While prototyping, we want shapes before names. So a tag naming no template gets a made-up one ---a
 color, a shape, a font--- the same at every use, so the tags read at a glance. A legend entry gives each
 its meaning; when the design settles, ~#+name:~ tables replace the made-up templates, one tag at a time:
-#+begin_graph Prototype first, name later :demo live
+#+begin_graph Prototype first, name later :showcase live
 + Legend :container:
   - a grammar rule :rule:
   - a token        :token:
@@ -623,7 +623,7 @@ A reader meeting blue boxes and red dashes asks what they mean. A legend answers
 templates. Within a container titled ~Legend~, an item ~- MEANING :T:~ is a legend entry ---a sample styled
 by template ~T~, captioned ~MEANING~--- rather than a node; it reads as prose, a caption tagged with what it
 explains:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 #+name: token fillcolor=lightblue
 #+name: recursion color=red style=dashed
 
@@ -668,7 +668,7 @@ A checkbox says how far along a thing is; so a graph of tasks is just a checklis
 compiler is half built. ~[X]~, ~[-]~, and ~[ ]~ apply the templates ~checked~, ~partial~, and ~unchecked~,
 as a ~:checked:~ tag would; and ~C-c C-c~ on a checkbox toggles it, as Org's own does, then renders the
 graph:
-#+begin_graph Our calculator, so far :demo live
+#+begin_graph Our calculator, so far :showcase live
 #+name: unchecked style=dashed
 
 + [-] compiler
@@ -687,7 +687,7 @@ nothing.
 Templates name whole bundles of rows; sometimes we want to name one value. A palette repeats itself, and
 Org's ~#+macro:~ names a value once, so ~{{{name}}}~ uses it ---in a table, an item, a container's title,
 anywhere in the block:
-#+begin_org :ignore t :demo live
+#+begin_org :ignore t :showcase live
 #+macro: token-color #a6e3a1
 
 #+begin_graph Tokens, in one color
@@ -712,7 +712,7 @@ Again, Org already has the syntax.
 
 =*bold*=, =/italic/=, =_underline_=, =+strike+=, ~=code=~, and =~pre~= in an item's text make its label an
 HTML-like one, while its id stays the plain text:
-#+begin_graph :direction right :demo live
+#+begin_graph :direction right :showcase live
 + *expr* is =term= /op/ =term=
   + _left_ operand :: =term=
   + +ambiguous+ :: /fixed by precedence/
@@ -727,7 +727,7 @@ monospace. A record's cells keep their markup too. Names such as ~a_b~, ~C++~, a
 Org's entities are their characters, and braced sub- and superscripts are Graphviz's own; as under Org's
 ~#+options: ^:{}~, an unbraced ~a_b~ stays text, so ~snake_case~ ids are safe. For whatever Org has no
 markup for, a =@@dot:…@@= export snippet is raw label HTML; a snippet for any other backend vanishes:
-#+begin_graph :direction right :demo live
+#+begin_graph :direction right :showcase live
 + x^{2} \to pow(x, 2)
 + parse : String \to Tree \times String
 + token_stream
@@ -747,7 +747,7 @@ markup for, a =@@dot:…@@= export snippet is raw label HTML; a snippet for any 
 A long label makes a wide node, and a wide node a sprawling graph. In Org, a ~\\~ ending a line is a hard
 line break; in a graph, it breaks the node's label. Since a label seldom wants a literal ~\\~, it may sit
 mid-line too, so a two-line node stays one terse line:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + parser
   + reports :: Unexpected token =)= \\ at line 3, column 7
   + *Recursive descent* \\
@@ -763,7 +763,7 @@ record's cell.
 Breaking every long label by hand is tedious, though. ~#+begin_graph :wrap N~ fills node and arc labels to
 lines of ~N~ characters, so long item text needs no ~\\~ at all; a label already broken by ~\\~ stays as
 written:
-#+begin_graph :wrap 20 :direction right :demo live
+#+begin_graph :wrap 20 :direction right :showcase live
 + A parser turns a flat stream of tokens into a tree
   + by repeatedly asking which grammar rule the next token can begin :: recursive descent
 #+end_graph
@@ -778,7 +778,7 @@ nodes below to read them.
 
 A footnote is an aside we read when we want it; so is a tooltip. An inline footnote leaves the label and
 becomes the node's ~tooltip~ ---shown on hover in an HTML export, and in Emacs too:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + -
   + +
   + 4 [fn::A NUMBER token: lexeme "4", line 1, column 13.]
@@ -793,7 +793,7 @@ A footnote is awkward for more than a line. An item's text is its first paragrap
 paragraph after it is a note, the tooltip of whatever its item's line describes: a node, or ---under a
 reference--- an arc. ~#+begin_note :edge~, sitting in an item, describes the
 arc into the item instead; it is the one place we need the block:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + parser [fn::Recursive descent.]
 
   One function per grammar rule;
@@ -815,7 +815,7 @@ The blank line matters: without it, the second paragraph continues the first, an
 Tooltips need a hover, and a PNG pasted into an email has none. ~#+begin_graph :notes inline~ shows every
 note beneath its label instead, in a smaller font, its markup kept and its lines filled to ~:wrap~ ---else
 40--- characters:
-#+begin_graph How a parser works :notes inline :wrap 28 :direction right :demo live
+#+begin_graph How a parser works :notes inline :wrap 28 :direction right :showcase live
 + parser [fn::Recursive descent.]
 
   One function per grammar rule; each calls the others, as the rules /mention/ each other.
@@ -838,7 +838,7 @@ A link to anything but a node keeps its Org meaning. A web or file link makes th
 HTML export, its description staying in the label; a description-less link to an image draws that image.
 So a graph of parsing techniques doubles as a reading list, and a typing judgement may appear as a
 picture of the rules it follows:
-#+begin_graph :direction right :demo live
+#+begin_graph :direction right :showcase live
 + parsing
   + [[https://en.wikipedia.org/wiki/Recursive_descent_parser][Recursive descent]]
   + [[https://en.wikipedia.org/wiki/LR_parser][LR]] parsing
@@ -857,7 +857,7 @@ fixed ~width~ and ~height~, fits each picture to its node.
 A link to a section, =[[*Heading]]=, is a URL too ---not an arc, since nodes are named without a star.
 In an HTML export it leads to that section's anchor, which only Org knows; and in Emacs, a click on the
 rendered node opens the section. So a graph may be a map of its own document; click a node below:
-#+begin_org :ignore t :demo live
+#+begin_org :ignore t :showcase live
 #+begin_graph This document :direction right
 + [[#lexing][Lexing]]
   + [[#parsing]]
@@ -890,7 +890,7 @@ Look again at our parse tree: ~1 * 2 + 3 - 4~ subtracts ~4~ from the rest, never
 nothing in an unordered list promises Graphviz will draw ~4~ on the right. Org's ~+ - *~ bullets say
 “these things”; ~1. 2. 3.~ say “first, second, third”. So ordered children sit side by side, on one rank,
 in the order written ---Graphviz no longer reshuffles them to save a crossing:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + -
   1. +
      1. *
@@ -905,7 +905,7 @@ in the order written ---Graphviz no longer reshuffles them to save a crossing:
 
 Nodes with no common parent share a rank when each wears a tag naming their group, ~:@X:~, as Org's
 ~@home~ tags name a context. Every token is a leaf, so we line them all up, as the lexer emitted them:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + -
   + +
     + *
@@ -932,7 +932,7 @@ Some nodes belong together ---a compiler's front end, say--- and a box around th
 ~:container:~ is such a box: its children are its /members/, inside it, rather than the targets of its
 arcs. Indentation says what is in the box, as D2's braces do, and an item folds with ~TAB~, as ever. Its
 table styles the box, and its ~#+node:~ and ~#+edge:~ set defaults within it:
-#+begin_graph :direction right :demo live
+#+begin_graph :direction right :showcase live
 + compiler
   + Front end :container:
     | bgcolor | lightgrey |
@@ -958,7 +958,7 @@ table styles the box, and its ~#+node:~ and ~#+edge:~ set defaults within it:
 
 Containers nest, each in the one around it. Unknown tags such as ~:Prophet:~ get made-up templates, as in
 [[*Prototype first, name later][Prototype first, name later]]:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + Islam :container:
   + Christianity :container:
     + Jesus :Prophet:
@@ -974,7 +974,7 @@ A node may also join a container by a tag: ~:container_TITLE:~ puts it in the bo
 spaces, so ~:container_Holy_Land:~ is ~Holy Land~. A ~+ TITLE :container:~ item is the same box, so the
 tag adds a node to it from anywhere in the graph; else the tags alone make the box. Several
 tags of other kinds color the node in stripes, as above:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + Moses :Prophet:Judaism:Christianity:Islam:
 + Jesus :Prophet:Christianity:Islam:container_Gospels:
 + Mohammad :Prophet:Islam:
@@ -990,7 +990,7 @@ item's table is its label, laid out exactly as written ---unless it is the ~| ke
 [[*A node's table, and two kinds of keys][a node's table]]. A cell's =[[link]]= is an arc from that cell, its
 /port/, named by its text; a ~<<target>>~ makes any cell a port; and an arc reaches a port by
 ~record::port~ ---just as Org's =[[file:notes.org::target]]= reaches into a file:
-#+begin_graph Our expression, as an AST :demo live
+#+begin_graph Our expression, as an AST :showcase live
 + minus
   | left [[plus]] | - | right [[4]] |
 + plus
@@ -1009,7 +1009,7 @@ Org tables have no merged cells, so two markers stand in for them: ~^~ continues
 empty cell continues the cell to its left ---or, in the first column, the one above. Together they draw
 any layout that Graphviz's old ~{ }~ nesting could. A grammar rule with three alternatives spans its name
 over three rows; a token's heading spans its two fields:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + expr
   | expr \\ ::= | term =+= expr |
   | ^           | term =-= expr |
@@ -1024,7 +1024,7 @@ Hlines and column cookies mean what they mean to Org. An hline draws a rule betw
 any hline draws one outer border rather than a box around every cell ---so a UML class is just the table
 we would write anyway. A row of ~<l>~, ~<c>~, and ~<r>~ cookies aligns its columns, and cells keep their
 markup:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + Parser
   | <l>                  |
   | *Parser*             |
@@ -1058,7 +1058,7 @@ markup:
 Every graph so far flows top to bottom; a mind map grows outward from its centre. Graphviz's ~layout~
 attribute picks its engine, so the header line turns a tree into a mind map: ~twopi~ places ~root~ in the
 middle and each generation on a ring around it. With ~:wrap~, long labels stay compact:
-#+begin_graph Parsing, radially :layout twopi :root Parsing :wrap 12 :node.style rounded :demo live
+#+begin_graph Parsing, radially :layout twopi :root Parsing :wrap 12 :node.style rounded :showcase live
 #+edge: :undirected:
 + Parsing
   + Top-down
@@ -1080,7 +1080,7 @@ Sans ~:root~, ~twopi~ picks a centre itself. ~neato~, ~fdp~, and ~circo~ suit gr
 
 A node with many children lays them out in one wide row: a ribbon, too wide for the page. Our lexer knows
 nine kinds of token:
-#+begin_graph Token kinds :demo live
+#+begin_graph Token kinds :showcase live
 + token
   + NUMBER
   + IDENT
@@ -1095,7 +1095,7 @@ nine kinds of token:
 
 ~:unflatten N~ passes the dot through Graphviz's own ~unflatten -l N~, which staggers those leaves over ~N~
 ranks, so the graph is a block rather than a ribbon:
-#+begin_graph Token kinds :unflatten 3 :demo live
+#+begin_graph Token kinds :unflatten 3 :showcase live
 + token
   + NUMBER
   + IDENT
@@ -1135,7 +1135,7 @@ Its pairs read as a ~#+name: hot color=red penwidth=2~ line does.
 A class is the table we would write anyway, as in [[*Records: a table of fields][Records]]; its relations are references, each link
 tagged with its kind. The arrow points at what is inherited, implemented, or depended on; a diamond sits at the
 owner's end:
-#+begin_graph :direction up :demo live
+#+begin_graph :direction up :showcase live
 + Animal
   | <l>               |
   | *Animal*          |
@@ -1164,7 +1164,7 @@ owner's end:
 A state machine is an outline of what follows what; the description term is the event, or the guard,
 that takes us along the arc. A ~:start:~, ~:final:~, or ~:choice:~ item of tags alone is a node of its
 own, apart from every other; a composite state is a [[*Containers draw boxes][container]]:
-#+begin_graph :direction right :demo live
+#+begin_graph :direction right :showcase live
 + :start:
   + Idle :state:
     + coin :: Paid :state:
@@ -1180,7 +1180,7 @@ own, apart from every other; a composite state is a [[*Containers draw boxes][co
 Each relationship is a description term, its cardinality a tag on that term, read from the parent's end
 to the child's: a customer places /many/ orders, each order placed by /one/ customer. Graphviz draws the
 crow's foot for “many” and the bar for “one”:
-#+begin_graph :direction right :demo live
+#+begin_graph :direction right :showcase live
 + Customer
   + places :one-to-many: :: Order
     + contains :one-to-many: :: Line item
@@ -1194,7 +1194,7 @@ An Org outline already is a mindmap; ~:theme mindmap~ merely draws it so: arrowl
 centre, the rest radiating out by Graphviz's ~twopi~ layout, every node a rounded box filled by its depth,
 from the theme's ~:node-colors~. Any ~layout=twopi~ graph sans a ~root~ radiates from its first item, themed
 or not. The header's own attributes still win; e.g., ~:ranksep 2~ spreads it out:
-#+begin_graph :theme mindmap :demo live
+#+begin_graph :theme mindmap :showcase live
 + Org mode
   + Outlines
     + Folding
@@ -1212,7 +1212,7 @@ or not. The header's own attributes still win; e.g., ~:ranksep 2~ spreads it out
 A mindmap may instead grow one way, as a tree: ~:layout dot :direction right~ overrides the radial layout,
 ~:splines curved~ softens its arcs, and ~:wrap 40~ keeps long thoughts narrow. Each depth keeps its color,
 and a label's Org markup is shown as markup:
-#+begin_graph :theme mindmap :layout dot :direction right :splines curved :wrap 40 :demo live
+#+begin_graph :theme mindmap :layout dot :direction right :splines curved :wrap 40 :showcase live
 + Projects
   + Defined as:
     + Anything that can
@@ -1249,7 +1249,7 @@ No template draws a sequence diagram, yet ranks and templates do. Each actor's l
 straight. An ~:@X:~ tag puts the moments of one instant side by side, and a message is a reference
 from one moment to another. Graphviz orders a rank's nodes by its arcs' direction, so every message hangs
 off the left lifeline, and a ~reply~ template turns its arrow back:
-#+begin_graph Ordering a latte :labelloc t :demo live
+#+begin_graph Ordering a latte :labelloc t :showcase live
 #+name: actor style=rounded
 
 #+name: moment
@@ -1280,7 +1280,7 @@ off the left lifeline, and a ~reply~ template turns its arrow back:
 
 The ~moment~ template styles the arc /into/ each point, by its ~:edge.KEY~ rows, being a node's template;
 ~reply~ styles an arc itself, being a description term's, so its keys are plain. For a long conversation,
-~#+begin_image mermaid~ or ~plantuml~ says it more tersely; see [[https://alhassy.com/org-special-block-extras-blocks-and-links#images][Images]].
+~#+begin_image mermaid~ or ~plantuml~ says it more tersely; see [[https://alhassy.com/org-special-block-extras-user-guide#images][Images]].
 
 * Graphs in their document
 
@@ -1337,7 +1337,7 @@ Here is a block:
 #+end_src
 
 And here is the very same graph, as a section; both draw the same dot, and so the same picture:
-#+begin_org :ignore t :demo live
+#+begin_org :ignore t :showcase live
 ,* Our grammar :graph:
 :PROPERTIES:
 :DIRECTION: right
@@ -1390,7 +1390,7 @@ Every left cell is a block's spelling; the right, what a section says instead.
 
 A section's body may hold a list, read exactly as a block's body is. So the sections need only go as deep
 as is comfortable, and leaves stay terse:
-#+begin_org :ignore t :demo live
+#+begin_org :ignore t :showcase live
 ,* Lineage :graph:
 ,** λ-calculus
 ,*** inspired :: Lisp
@@ -1420,7 +1420,7 @@ satellites, a flow of boxes, a column of terms and their descriptions--- that su
 graph. ~#+begin_smartdiagram TITLE :type TYPE~ hands the very same list to smartdiagram instead: it is a
 thin facade over ~#+begin_image latex~, so LaTeX export typesets it in place, any other backend shows its
 image, and ~C-c C-c~ renders it atop the block. Our compiler's pipeline is a flow:
-#+begin_smartdiagram From text to value :type flow:horizontal :demo live
+#+begin_smartdiagram From text to value :type flow:horizontal :showcase live
 + characters
 + tokens
 + syntax tree
@@ -1438,6 +1438,8 @@ image, and ~C-c C-c~ renders it atop the block. Our compiler's pipeline is a flo
 - The title sits above the diagram; prose before the list, between the two; prose after it, beneath.
 - ~:file~, ~:resolution~, and ~:as-image~ are ~#+begin_image~'s: they name its images, sharpen its PNG,
   and make it an image along LaTeX too.
+- A section tagged ~:smartdiagram:~ is the same diagram, spelt as an outline, as a [[*Sections are graphs: the :graph: tag][:graph:]] section is: its
+  heading is the title, its drawer's ~:TYPE:~ the type, and its subheadings the items.
 - ~C-M-i~ and eldoc know which block they are in: in a ~#+begin_smartdiagram~, they offer
   smartdiagram's keys, with their defaults, rather than Graphviz's.
 - Graphviz's own syntax ---~#+node:~, ~#+edge:~, links between items, records--- draws nothing
@@ -1448,7 +1450,7 @@ image, and ~C-c C-c~ renders it atop the block. Our compiler's pipeline is a flo
 Why bother, when LaTeX could draw it directly? Here is a richer diagram, one that began life as a
 ~#+begin_src latex-as-png~ block, via [[https://github.com/alhassy/ob-latex-as-png][ob-latex-as-png]]: a constellation of how one syntax,
 ~(key map)~, replaces many. Its ~#+graph:~ rows, macro, and color links are where the LaTeX went:
-#+begin_org :ignore t :demo live
+#+begin_org :ignore t :showcase live
 #+macro: replaces \\ [[color:gray][replaces]] \\ [[color:gray][=$1=]]
 
 #+begin_smartdiagram One syntax =(key map)= \\ where =key= is =number=, =:keyword=, ='symbol=, or ="string"=! :type constellation
@@ -1586,7 +1588,7 @@ Graphviz has 177 attributes, and nobody remembers them. So the block helps as we
 7. Big graphs make big PNGs; ~(setq org-image-actual-width 700)~ keeps them on screen. In an HTML export,
    a graph shrinks to the page's width by itself, and a click toggles its full size.
 
-8. In a ~:demo live~ graph, as throughout this README, ~C-c C-c~ still renders the graph: a live demo keeps
+8. In a ~:showcase live~ graph, as throughout this README, ~C-c C-c~ still renders the graph: a live demo keeps
    no snapshot to take.
 
 9. A tag is a link to its template: clicking it, or ~C-c C-o~ on it, jumps to its ~#+name:~ line ---the
@@ -1656,7 +1658,7 @@ that taste; the examples above avoid them, but they are fully supported.
 
 An inline link's arc is styled by ~:edge[T].KEY~, naming the arc by where it goes; its tags,
 =[[T][L :S:]]=, apply a template to it. A row with no =[[T]]= link in the item's text is an error:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + <<expr>> expression
   + term
     + factor [[expr][( … )]]
@@ -1666,7 +1668,7 @@ An inline link's arc is styled by ~:edge[T].KEY~, naming the arc by where it goe
 
 A ~| shape | cluster |~ row makes an item a container, as the ~:container:~ tag does. Its children are then its
 members rather than arc targets, so arcs out of them are inline links, styled as above:
-#+begin_graph :direction right :demo live
+#+begin_graph :direction right :showcase live
 + compiler
   + Front end
     | shape | cluster |
@@ -1684,7 +1686,7 @@ and change things. Each fits the page; click one to see it full size.
 A decision tree is a tree whose nodes come in kinds: decisions we make (boxes), chances we take (circles),
 and outcomes (bare text), with each chance's arcs labelled by how likely it is. Templates name the kinds,
 description terms label the arcs, and an item's ~#+edge:~ dashes every arc of chance beneath it:
-#+begin_graph Should our package go lexical? :direction right :demo live
+#+begin_graph Should our package go lexical? :direction right :showcase live
 #+name: decision shape=box
 #+name: chance shape=circle label="" width=0.3
 #+name: outcome shape=plaintext
@@ -1706,7 +1708,7 @@ connective, such as “is an aid for”, sits on its arc, as a description term;
 shares one, an ~#+edge:~ line beneath the item says it once, and a child's own term still wins. Ordered
 steps are numbered arcs; ~:smart_kind:~ marks the three kinds of note; and =[[Fleeting]]= arcs back to a
 note met earlier:
-#+begin_graph How to Take Smart Notes ---Sönke Ahrens :direction right :wrap 24 :demo live
+#+begin_graph How to Take Smart Notes ---Sönke Ahrens :direction right :wrap 24 :showcase live
 #+graph: fontname=Helvetica
 #+node: style="rounded,filled" fillcolor=white fontname=Helvetica
 #+edge: :undirected: fontname=Helvetica fontsize=10 fontcolor=gray30 color=gray60
@@ -1757,7 +1759,7 @@ note met earlier:
 
 Records are the place to play: change a ~<<port>>~, add a ~^~, and press ~C-c C-c~. A multi-word port is
 reached by its words, and a reference's ~:edge.KEY~ rows style the arc into it:
-#+begin_graph :demo live
+#+begin_graph :showcase live
 + struct3
   | hello \\ world | b |                        |   | g | h |
   | ^              | c | <<x marks the spot>> d | e | ^ | ^ |
@@ -1790,7 +1792,7 @@ graph.
 Now everything at once: ~#+graph:~, ~#+node:~, and ~#+edge:~ tables; ~:@X:~ alignments; arc templates by
 tags, sampled in a legend; containers; and labels broken by ~\\~. Its palette is Catppuccin's; the colors
 it repeats are named once, by Org's own macros:
-#+begin_org :ignore t :demo live
+#+begin_org :ignore t :showcase live
 #+macro: yellow #f9e2af
 #+macro: mauve #cba6f7
 #+macro: surface #45475a
@@ -1909,7 +1911,7 @@ it repeats are named once, by Org's own macros:
 The graph above, as it was first written, before templates and legends existed: every arc styled by its
 own ~:edge.KEY~ rows, every color spelled out, its settings folded in a ~:SETTINGS:~ drawer, and a legend
 of plain-text nodes. Comparing the two is demonstrative of what each feature saves.
-#+begin_graph :file images/lambda-to-emacs.png :demo live
+#+begin_graph :file images/lambda-to-emacs.png :showcase live
 :SETTINGS:
 #+graph:
 | rankdir  | TB                            |
