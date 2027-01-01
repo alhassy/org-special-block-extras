@@ -7913,10 +7913,10 @@ See [[https://alhassy.com/org-special-block-extras-reference#make-your-own-links
 :PROPERTIES:
 :CUSTOM_ID:   org-special-block-extras-practice-problems
 :TITLE:       org-special-block-extras: Practice problems
-:DESCRIPTION: A quick, hands-on tutorial: make six blocks of our own, in a few lines of Lisp each. Hints and solutions included.
+:DESCRIPTION: A quick, hands-on tutorial: make six blocks and a tag of our own, in a few lines of Lisp each. Hints and solutions included.
 :END:
 
-This is the quick, hands-on tutorial: we make one block together, then you make five. If
+This is the quick, hands-on tutorial: we make one block together, then you make five, and a tag. If
 you'd rather have everything explained first, at a slower pace, that's [[https://alhassy.com/org-special-block-extras-developers-guide][the developer's guide]], which is next in this series.
 
 #+begin_tip What we need
@@ -7980,7 +7980,7 @@ Try it: paste the left side into your Org file, press kbd:C-c_C-c on the Lisp, t
 That's all there is to it. Your turn!
 
 #+begin_tip Already taken?
-Our package already has these blocks, all but =rename=. Yours takes its place until you restart Emacs, so break what you like.
+Our package already has these blocks, all but =rename=. Yours takes the place of ours until you restart Emacs, so break what you like.
 #+end_tip
 
 ** Stutter
@@ -8178,6 +8178,123 @@ There's a flaw in this one: put a grey spoiler and a pink one on the same page. 
 Both call their style =hide=, so the last one wins, and all are pink. Instead, name the style after the color, as in =hide-pink=.
 #+end_details
 #+end_solution
+
+** Disabled sections
+:PROPERTIES:
+:CUSTOM_ID: disabled-sections
+:END:
+
+*Problem:* Our Emacs configuration has many a section that we no longer use, yet can't part with. Readers should see
+that they're there, without wading through them. So make a tag, =:disabled:=, which folds a section's text away beneath
+its heading. That is, from this:
+
+#+begin_example org
+,* Music in Emacs :disabled:
+We used to play our music from within Emacs.
+
+,* Twitter in Emacs :disabled_lightblue:
+We used to tweet from there, too.
+
+,* Writing in Emacs
+This one, we still do.
+#+end_example
+
+We should get three headings: the text of the first is folded away, in pink; that of the second, in light blue; and that
+of the third is as ever.
+
+A tag is a function too: it takes a section, and doc:org-deftag makes one. Our Lisp runs where the heading was, with the
+heading taken away and the section's text right below; whatever we doc:insert shows up there.
+
+#+begin_details Hints
+1. Start small: =(org-deftag disabled (&context heading) "…" (insert heading "\n"))= puts the heading back, and so changes nothing but the tag.
+2. We needn't write any HTML, as a fold is already a block: =#+begin_details Title :background-color pink=. Insert its first line after the heading.
+3. Where does the section's text end? At the next heading: doc:org-next-visible-heading takes us there, to insert =#+end_details=.
+4. The color is an argument, as with our blocks: =(&optional (color "pink") &context heading)=. What follows an underscore in the tag, as in
+   =:disabled_lightblue:=, is its value.
+#+end_details
+
+#+begin_solution
+#+begin_org :ignore t :showcase t
+#+begin_src emacs-lisp :exports results :results none
+(org-deftag disabled (&optional (color "pink") &context heading)
+  "Fold a section's text away beneath its heading, on COLOR."
+  (insert heading "\n"
+          "#+begin_details We no longer use this :background-color " color "\n")
+  (org-next-visible-heading 1)
+  (insert "\n#+end_details\n"))
+#+end_src
+
+,* Music in Emacs :disabled:
+We used to play our music from within Emacs.
+
+,* Twitter in Emacs :disabled_lightblue:
+We used to tweet from there, too.
+
+,* Writing in Emacs
+This one, we still do.
+#+end_org
+
+#+RESULTS[76d101cdd6]:
+:results:
+#+begin_export html
+<div id="outline-container-org0000001" class="outline-2">
+<h2 id="org0000001">Music in Emacs</h2>
+<div class="outline-text-2" id="text-org0000001">
+<details class="code-details" style="padding: 1em; background-color: pink; border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;">
+<summary><strong><font face="Courier" size="3" color="#1a1a1a">We no longer use this</font></strong></summary>
+<p>
+We used to play our music from within Emacs.
+</p>
+
+</details>
+</div>
+</div>
+<div id="outline-container-org0000004" class="outline-2">
+<h2 id="org0000004">Twitter in Emacs</h2>
+<div class="outline-text-2" id="text-org0000004">
+<details class="code-details" style="padding: 1em; background-color: lightblue; border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;">
+<summary><strong><font face="Courier" size="3" color="#1a1a1a">We no longer use this</font></strong></summary>
+<p>
+We used to tweet from there, too.
+</p>
+
+</details>
+</div>
+</div>
+<div id="outline-container-org0000007" class="outline-2">
+<h2 id="org0000007">Writing in Emacs</h2>
+<div class="outline-text-2" id="text-org0000007">
+<p>
+This one, we still do.
+</p>
+</div>
+</div>
+#+end_export
+#+begin_export latex
+\section*{Music in Emacs}
+\label{sec:org0000001}
+\colorlet{osbe-bg}{pink}\definecolor{osbe-fg}{HTML}{1a1a1a}\begin{quote}
+\begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={We no longer use this},sharp corners,boxrule=0.4pt]
+We used to play our music from within Emacs.
+
+\end{tcolorbox}
+\end{quote}
+\section*{Twitter in Emacs}
+\label{sec:org0000004}
+\definecolor{osbe-bg}{rgb}{0.678,0.847,0.902}\definecolor{osbe-fg}{HTML}{1a1a1a}\begin{quote}
+\begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={We no longer use this},sharp corners,boxrule=0.4pt]
+We used to tweet from there, too.
+
+\end{tcolorbox}
+\end{quote}
+\section*{Writing in Emacs}
+\label{sec:org0000007}
+This one, we still do.
+#+end_export
+:end:
+#+end_solution
+
+To fold a section without a word as to why, there's no need of a tag of our own: [[https://alhassy.com/org-special-block-extras-user-guide#switch-sections][=:details:= does so]].
 
 ** Draw a proof tree
 :PROPERTIES:
