@@ -5369,7 +5369,7 @@ p -> q &== \neg p \lor q
 
   A calculational proof states why each step holds. We write the hint right after the relation,
   =X ={ HINT } Y=, and it shows on a row of its own, between the two expressions it relates ---as
-  Feijen and Dijkstra set a calculation--- in maroon, after a bracket that opens it, lest it be
+  Feijen and Dijkstra set a calculation--- in maroon, within braces as we write it, lest it be
   mistaken for maths. So too for any relation ---=≤{ … }=, =\equiv{ … }=, or a =:let= shorthand's. The ={= hugs the relation and a space or newline follows it, so LaTeX's own =x ={a}=
   and =\frac{ a }{ b }= are left be. So that we need not recall the rule, Emacs shows each hint as a
   comment, by the very reading the export makes; any other ={…}= is LaTeX's own.
@@ -5396,12 +5396,13 @@ p \land q =={ Golden Rule } p == q == p \lor q
   + A line =# …= is a comment, even within a hint: say, an alternative reason, kept in the source
     yet absent from the export.
   + =:hints= says how hints show:
-    | =:hints between=                                   | On a row of their own, maroon and bracketed: the default.      |
+    | =:hints between=                                   | On a row of their own, in maroon braces: the default.           |
     | =:hints beside=                                    | At their step's end, plain, as their column sets them apart.   |
     | =:hints none=                                      | Hidden from the export; the steps remain, a compact chain.     |
-    | =:hints (beside "{\color{teal} \langle %s \rangle}")= | A layout, then a format of our own, LaTeX whose =%s= is the hint. |
+    | =:hints (between "[" "")=                          | A layout, then what's left and right of the hint, if anything. |
+    | =:hints (beside "{\\color{teal} \\langle %s \\rangle}")= | A layout, then a format of our own, LaTeX whose =%s= is the hint, each backslash doubled. |
     | =:hints (between folded)=                          | Folded, so a page's reader clicks to see each ---a puzzle!     |
-    A format may join =folded=, as in =(between "{\color{teal} %s}" folded)=. LaTeX, sans clicks, shows
+    A format may join =folded=, as in =(between "{\\color{teal} %s}" folded)=. LaTeX, sans clicks, shows
     folded hints in full. Hints beside read well when the expressions are narrow; to have them so
     throughout a file, we say it once, as for any block's [[#switches-for-every-block][header arguments]]:
     #+begin_example
@@ -5409,77 +5410,78 @@ p \land q =={ Golden Rule } p == q == p \lor q
     #+end_example
 
 #+begin_box "“Programming Comments  ≈  Proof Hints”" :background-color blue
-Let's prove that $x ≤ z$...
-#+begin_parallel
+Let's calculate that $a ⊆ e$...
+
+#+begin_parallel 50% 50%
 *Source:*
 #+begin_src org :tangle no
 ,#+begin_math
-  x
-={ Explanation of why $x \;=\; y$.
-   Actually, let me explain:
-   \[   x
-      ={ hint 1 } x′
-      ={ hint 2 } y \]
-   Words may follow a nested calculation.
- }
-  y
-≤{ Explanation of why $y \;\leq\; z$
-   # Explain it more; this comment is absent from the export ;-)
- }
-  z
+  a
+={ reason for the equality }
+  b
+⊆{ reason for the inclusion }
+  c
+={ reason for the equality }
+  d
+={ final justification }
+  e
 ,#+end_math
 #+end_src
-#+html: <p>
+
+#+columnbreak:
 *Result:*
 #+begin_math
-  x
-={ Explanation of why $x \;=\; y$.
-   Actually, let me explain:
-   \[   x
-      ={ hint 1 } x′
-      ={ hint 2 } y \]
-   Words may follow a nested calculation.
- }
-  y
-≤{ Explanation of why $y \;\leq\; z$
-   # Explain it more; this comment is absent from the export ;-)
- }
-  z
+  a
+={ reason for the equality }
+  b
+⊆{ reason for the inclusion }
+  c
+={ reason for the equality }
+  d
+={ final justification }
+  e
 #+end_math
 #+end_parallel
 
 --------------------------------------------------------------------------------
 
-Let's calculate that $a ⊆ e$...
-
-#+begin_parallel
+Let's prove that $x ≤ z$, with a bracket left of each hint, and nothing right of it...
+#+begin_parallel 50% 50%
 *Source:*
 #+begin_src org :tangle no
-,#+begin_math
-  a
-={ reason for the equality }
-  b
-⊆{ reason for the inclusion }
-  c
-={ reason for the equality }
-  d
-={ final justification }
-  e
+,#+begin_math :hints (between "[" "")
+  x
+={ Explanation of why $x \;=\; y$.
+   Actually, let me explain:
+   \[   x
+      ={ hint 1 } x′
+      ={ hint 2 } y \]
+   Words may follow a nested calculation.
+ }
+  y
+≤{ Explanation of why $y \;\leq\; z$
+   # Explain it more; this comment is absent from the export ;-)
+ }
+  z
 ,#+end_math
 #+end_src
 
-#+html: <br><p><br>
+#+columnbreak:
 *Result:*
-#+begin_math
-  a
-={ reason for the equality }
-  b
-⊆{ reason for the inclusion }
-  c
-={ reason for the equality }
-  d
-={ final justification }
-  e
+#+begin_math :hints (between "[" "")
+  x
+={ Explanation of why $x \;=\; y$.
+   Actually, let me explain:
+   \[   x
+      ={ hint 1 } x′
+      ={ hint 2 } y \]
+   Words may follow a nested calculation.
+ }
+  y
+≤{ Explanation of why $y \;\leq\; z$
+   # Explain it more; this comment is absent from the export ;-)
+ }
+  z
 #+end_math
 #+end_parallel
 #+end_box

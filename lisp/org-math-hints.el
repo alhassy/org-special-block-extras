@@ -21,7 +21,7 @@
 ;;     ={ Golden Rule }
 ;;       p ≡ q ≡ p ∨ q
 ;;
-;; sets “Golden Rule” between the two expressions, maroon and bracketed; :hints beside sets it at its step's end.  A
+;; sets “Golden Rule” between the two expressions, in maroon braces; :hints beside sets it at its step's end.  A
 ;; hint may span lines, and nest a calculation, \[ … \].  In Emacs, a hint shows as a comment, TAB folds it, C-TAB
 ;; folds them all, and M-q fills it alone; in HTML, a click folds it.  See `org--math-hints'.
 ;;
@@ -103,7 +103,7 @@ we write the line breaks between rows; see `org--math-hint-rows'."
     (while (and rows (or (equal (car rows) "") (consp (car rows)))) (pop rows))
     (setq rows (reverse rows))
     ;; Beside its step, a hint's first line is level with the step's; between steps, its row is its own, so it is centred,
-    ;; whence a \\left[ about it, which grows alike above and below, fits it.
+    ;; whence a \\left\\lbrace about it, which grows alike above and below, fits it.
     (if (cdr rows)
         (format "\\begin{array}%s{@{}l@{}} %s \\end{array}" (if between "" "[t]")
                 ;; Each row but the last closes with \\\\; a space marker widens the one before it, to \\\\[2ex].
@@ -185,7 +185,7 @@ A link within it is followed instead.</p></template>
   .osbe-hint.osbe-folded .osbe-hint-fold { display: inline-block; }
 </style>
 <script>
-  // A click on a math block's hint folds it to [⋯], or unfolds it, as TAB does in Emacs; a shift-click folds every
+  // A click on a math block's hint folds it to {⋯}, or unfolds it, as TAB does in Emacs; a shift-click folds every
   // hint of its proof, unless all are folded, whence it unfolds them, as C-TAB does.  A click on a link within a hint,
   // such as a [[NAME]] citing a tag, follows it instead.
   document.addEventListener('click', (event) => {
@@ -204,24 +204,25 @@ A link within it is followed instead.</p></template>
 A hint's markup is long, and MathJax holds a formula's text in a buffer of bounded size, so a calculation of many
 hints would else outgrow it; see `org-math-mathjax-max-buffer'.  Each expands to the markup that
 `org--math-hint-html-head''s script and style act on: \\osbeHint{BODY}{FOLD}, or \\osbeHintFolded, a hint;
-\\osbeBetween{BODY}, a maroon bracket's hint, and \\osbeBetweenFold or \\osbeBesideFold, the fold of one."
+\\osbeBetween{BODY}, a hint in maroon braces, and \\osbeBetweenFold or \\osbeBesideFold, the fold of one."
   (let ((maroon (org--math-color "#800000")))
     (list "\\def\\osbeHint#1#2{\\class{tooltip osbe-tip-hint osbe-hint}{\\class{osbe-hint-body}{#1}\\class{osbe-hint-fold}{#2}}}"
           "\\def\\osbeHintFolded#1#2{\\class{tooltip osbe-tip-hint osbe-hint osbe-folded}{\\class{osbe-hint-body}{#1}\\class{osbe-hint-fold}{#2}}}"
-          (format "\\def\\osbeBetween#1{{\\color%s \\left[ #1 \\right.}}" maroon)
-          (format "\\def\\osbeBetweenFold{{\\color%s [\\,\\cdots\\,]}}" maroon)
-          "\\def\\osbeBesideFold{[\\,\\cdots\\,]}")))
+          (format "\\def\\osbeBetween#1{{\\color%s \\left\\lbrace #1 \\right\\rbrace}}" maroon)
+          (format "\\def\\osbeBetweenFold{{\\color%s \\lbrace\\,\\cdots\\,\\rbrace}}" maroon)
+          "\\def\\osbeBesideFold{\\lbrace\\,\\cdots\\,\\rbrace}")))
 
 (defun org--math-hint-styled (hint between)
   "(HINT, BETWEEN) ↦ HINT as `org--math-hint-format' says; else, as the layout has it: a hint BETWEEN expressions is
-maroon, after a bracket that opens it, lest it be mistaken for maths; a hint beside its step is plain, as its column
-sets it apart already.  E.g., between, “\\text{h}” ↦ “{\\color[RGB]{128,0,0} \\left[ \\text{h}
-\\right.}”.  A format of none shows no hint.  In HTML, a click on the hint folds it; see `org--math-hint-html-head'."
+maroon, within braces as we write it, lest it be mistaken for maths; a hint beside its step is plain, as its column
+sets it apart already.  E.g., between, “\\text{h}” ↦ “{\\color[RGB]{128,0,0} \\left\\lbrace \\text{h}
+\\right\\rbrace}”.  A format of none shows no hint.  In HTML, a click on the hint folds it; see
+`org--math-hint-html-head'."
   (let ((format (format "%s" (or org--math-hint-format
-                                 (if between (format "{\\color%s \\left[ %%s \\right.}" (org--math-color "#800000")) "%s")))))
+                                 (if between (org--math-hint-delimited "{" "}") "%s")))))
     (cond ((equal format "none") "")
-          ;; In HTML, a click folds the hint to [⋯], as TAB folds it to {…} in Emacs; its tooltip says so.  The whole
-          ;; hint folds, its format too, whose tall bracket would else keep its room.  The fold is closed, as folded code
+          ;; In HTML, a click folds the hint to {⋯}, as TAB folds it to {…} in Emacs; its tooltip says so.  The whole
+          ;; hint folds, its format too, whose tall braces would else keep its room.  The fold is closed, as folded code
           ;; is shown, its ⋯ level with the relation; in the hint's color, or a format of our own about a lone ⋯.  The
           ;; page's head, which serves these, the block asks for: we are within a temporary buffer, whose buffer-local
           ;; requests are lost.
@@ -428,14 +429,23 @@ its lines align at its first word."
 
 ;;;; The :hints switch
 
+(defun org--math-hint-delimited (left right)
+  "Returns the format of a maroon hint between LEFT and RIGHT, each a delimiter as tall as the hint, or empty for none.
+E.g., “[” and “” ↦ “{\\color[RGB]{128,0,0} \\left[ %s \\right.}”."
+  ;; Braces by name, as GitHub's Markdown reads a \\{ in maths as a mere {, which groups.
+  (cl-flet ((delimiter (it) (pcase it ("" ".") ("{" "\\lbrace") ("}" "\\rbrace") (_ it))))
+    (format "{\\color%s \\left%s %%s \\right%s}" (org--math-color "#800000") (delimiter left) (delimiter right))))
+
 (defun org--math-hints-switch (hints)
   "HINTS, a math block's :hints, ↦ (LAYOUT FORMAT FOLDED): between, beside, or none, as LAYOUT, its FORMAT as the layout
-has it; or a list of LAYOUT, then a FORMAT string, or folded, or both.  E.g., none ↦ (beside \"none\" nil), as hidden
-hints leave a compact chain of steps; (between folded) ↦ (between nil t)."
+has it; or a list of LAYOUT, then a FORMAT string, or two, LEFT and RIGHT of the hint, as `org--math-hint-delimited'
+reads them; or folded; or both.  E.g., none ↦ (beside \"none\" nil), as hidden hints leave a compact chain of steps;
+(between folded) ↦ (between nil t)."
   (let ((layout (if (consp hints) (car hints) hints))
         (rest (and (consp hints) (cdr hints))))
     (if (eq layout 'none) (list 'beside "none" nil)
-      (list layout (-first #'stringp rest) (and (memq 'folded rest) t)))))
+      (pcase-let ((`(,left ,right) (-filter #'stringp rest)))
+        (list layout (if right (org--math-hint-delimited left right) left) (and (memq 'folded rest) t))))))
 
 (provide 'org-math-hints)
 ;;; org-math-hints.el ends here

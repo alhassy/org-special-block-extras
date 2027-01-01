@@ -202,7 +202,7 @@ body
   (let ((specs (org--block-arg-specs "math")))
     (should (equal (nth 1 (assq :hints specs)) 'between))
     (should (string-prefix-p "How each hint shows" (nth 2 (assq :hints specs))))
-    (should (member '("(between folded)" "between, as [⋯] until clicked, in HTML") (nth 3 (assq :hints specs))))
+    (should (member '("(between folded)" "between, as {⋯} until clicked, in HTML") (nth 3 (assq :hints specs))))
     (should (string-prefix-p "The result within a `details'" (nth 2 (assq :folded specs))))
     (should (member '("\"Peek inside\"" "a title of your own") (nth 3 (assq :folded specs))))))
 
@@ -225,7 +225,7 @@ x
       (should (string-match-p "How each hint shows.*Default: between" (cdr (assoc ":hints" keys))))
       (should (string-match-p "The result within a `box'" (cdr (assoc ":boxed" keys))))
       (should (equal value-prompt ":hints value (default between): "))
-      (should (string-match-p "beside, as \\[⋯\\] until clicked" (cdr (assoc "(beside folded)" values)))))))
+      (should (string-match-p "beside, as {⋯} until clicked" (cdr (assoc "(beside folded)" values)))))))
 
 (deftest "eldoc lists a block's own arguments, beside their gists; a graph's, those its header line takes" [eldoc insert-arg]
   (should (member "  :hints between    How each hint shows: between, or beside, its step, or not at all; folded, or in a format of your own"

@@ -791,10 +791,10 @@ b && \\text{inmost} \\end{aligned} \\end{aligned}
 #+begin_export latex
 \\begin{align*}
 & x
-\\\\ = & \\quad {\\color[RGB]{128,0,0} \\left[ \\text{why x is y} \\right.} \\notag \\\\ & y
+\\\\ = & \\quad {\\color[RGB]{128,0,0} \\left\\lbrace \\text{why x is y} \\right\\rbrace} \\notag \\\\ & y
 \\tag{$\\color{blue}{\\text{Step}}$} \\label{Step} \\\\
-≤ & \\quad {\\color[RGB]{128,0,0} \\left[ \\begin{array}{@{}l@{}} \\text{why y is below z,} \\\\
-\\text{over lines} \\end{array} \\right.} \\notag \\\\ & z
+≤ & \\quad {\\color[RGB]{128,0,0} \\left\\lbrace \\begin{array}{@{}l@{}} \\text{why y is below z,} \\\\
+\\text{over lines} \\end{array} \\right\\rbrace} \\notag \\\\ & z
 \\end{align*}
 #+end_export")
 
@@ -803,12 +803,12 @@ b && \\text{inmost} \\end{aligned} \\end{aligned}
     (should (string-match-p (regexp-quote "\\osbeHint{\\text{h}}{\\osbeBesideFold}") html))
     (should (string-match-p (regexp-quote "\\def\\osbeHint#1#2{\\class{tooltip osbe-tip-hint osbe-hint}{\\class{osbe-hint-body}{#1}\\class{osbe-hint-fold}{#2}}}")
                             html))
-    (should (string-match-p (regexp-quote "\\def\\osbeBesideFold{[\\,\\cdots\\,]}") html)))
-  ;; Between expressions, the fold is a closed bracket in the hint's maroon, not the open bracket of a tall hint.
+    (should (string-match-p (regexp-quote "\\def\\osbeBesideFold{\\lbrace\\,\\cdots\\,\\rbrace}") html)))
+  ;; Between expressions, the fold is in the hint's maroon, its braces of a line's height, not a tall hint's.
   (let ((html (let ((org--math-hint-macros-defined nil)) (org--math-block 'html "x ={ h } y" nil))))
     (should (string-match-p (regexp-quote "\\osbeHint{\\osbeBetween{\\text{h}}}{\\osbeBetweenFold}") html))
-    (should (string-match-p (regexp-quote "\\def\\osbeBetween#1{{\\color[RGB]{128,0,0} \\left[ #1 \\right.}}") html))
-    (should (string-match-p (regexp-quote "\\def\\osbeBetweenFold{{\\color[RGB]{128,0,0} [\\,\\cdots\\,]}}") html)))
+    (should (string-match-p (regexp-quote "\\def\\osbeBetween#1{{\\color[RGB]{128,0,0} \\left\\lbrace #1 \\right\\rbrace}}") html))
+    (should (string-match-p (regexp-quote "\\def\\osbeBetweenFold{{\\color[RGB]{128,0,0} \\lbrace\\,\\cdots\\,\\rbrace}}") html)))
   (should-not (string-match-p "class" (org--math-block 'latex "x ={ h } y" nil))))
 
 (deftest "a page defines its hints' macros once, in its first block with hints, before their first use"
@@ -842,13 +842,18 @@ b && \\text{inmost} \\end{aligned} \\end{aligned}
   (should (equal (org--math-color "#800000") "[RGB]{128,0,0}"))
   (should (equal (org--math-color "teal") "{teal}")))
 
-(deftest "a math block's :hints sets them between its expressions, maroon and bracketed; or beside, plain; or none"
-  (should (string-match-p (regexp-quote "= & \\quad {\\color[RGB]{128,0,0} \\left[ \\text{h} \\right.}")
+(deftest "a math block's :hints sets them between its expressions, in maroon braces; or beside, plain; or none"
+  (should (string-match-p (regexp-quote "= & \\quad {\\color[RGB]{128,0,0} \\left\\lbrace \\text{h} \\right\\rbrace}")
                           (org--math-block 'latex "x ={ h } y" nil)))
   (should (string-match-p (regexp-quote "&& \\text{h}\n") (org--math-block 'latex "x ={ h } y" nil :hints 'beside)))
   ;; A list gives the layout a format of our own, its %s the hint; a color is LaTeX's, within it.
   (should (string-match-p (regexp-quote "&& {\\color{teal} \\langle \\text{h} \\rangle}")
                           (org--math-block 'latex "x ={ h } y" nil :hints '(beside "{\\color{teal} \\langle %s \\rangle}"))))
+  ;; Two strings are what's left and right of the hint, in the layout's maroon; an empty one is nothing.
+  (should (string-match-p (regexp-quote "= & \\quad {\\color[RGB]{128,0,0} \\left[ \\text{h} \\right.}")
+                          (org--math-block 'latex "x ={ h } y" nil :hints '(between "[" ""))))
+  (should (equal (org--math-hints-switch '(between "{" "}" folded))
+                 '(between "{\\color[RGB]{128,0,0} \\left\\lbrace %s \\right\\rbrace}" t)))
   ;; none hides hints from the export; their steps remain, as a compact chain.
   (let ((hidden (org--math-block 'latex "x ={ h } y" nil :hints 'none)))
     (should-not (string-match-p "\\\\text{h}" hidden))
@@ -1422,7 +1427,7 @@ See [[Second]].")))
   ;; We write the line breaks between a hint's rows, so its spaces are ours to place.
   (should (equal (org--math-hint "so … \\\\[2ex]\n\\[ a ={ b } c \\] \\\\[5ex]\nthen" t)
                  (concat "\\begin{array}{@{}l@{}} \\text{so …} \\\\[2ex] "
-                         "\\begin{aligned}[t] & a \\\\ = & \\quad {\\color[RGB]{128,0,0} \\left[ \\text{b} \\right.} \\\\ & c \\end{aligned} \\\\[5ex] "
+                         "\\begin{aligned}[t] & a \\\\ = & \\quad {\\color[RGB]{128,0,0} \\left\\lbrace \\text{b} \\right\\rbrace} \\\\ & c \\end{aligned} \\\\[5ex] "
                          "\\text{then} \\end{array}")))
   ;; A line of only the space widens the line break above it; at either end, it separates nothing.
   (should (equal (org--math-hint "one\n\\\\[1ex]\ntwo\n\\\\[3ex]" t)

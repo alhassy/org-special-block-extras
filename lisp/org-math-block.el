@@ -191,7 +191,7 @@ Then [[Fold]] cites the equation, as (Fold) in teal; [[Fold][these words]] link 
 
 A calculational proof, each step's hint in teal, beside it, folded until clicked:
 
-  #+begin_math :hints (beside \"{\\color{teal} %s}\" folded)
+  #+begin_math :hints (beside \"{\\\\color{teal} %s}\" folded)
   \\def\\odd#1{(2 #1 - 1)}
     \\sum_{i=1}^{n+1} \\odd{i}
   ={ Peel off the last term }
@@ -217,11 +217,12 @@ Two numbered lines, aligned at their &s: an Org table, as a bracketed matrix; an
 HEADER ARGUMENTS
 
   :hints        How each hint shows ---one of
-                  between  between the expressions it relates, maroon, after a bracket opening it; the default;
+                  between  between the expressions it relates, maroon, within braces; the default;
                   beside   at its step's end, plain, its column setting it apart;
                   none     not at all.
                 Or a list: that LAYOUT, then a FORMAT, LaTeX whose %s is the hint, or folded, or both; e.g.,
-                (between folded).  Folded hints start as [⋯] in HTML, each shown by a click, as a puzzle;
+                (between folded).  In place of a FORMAT, two strings are what's left and right of each hint, as tall
+                as it is, as in (between \"[\" \"\").  Folded hints start as {⋯} in HTML, each shown by a click, a puzzle;
                 LaTeX, sans clicks, shows them all.  For a whole file: #+property: header-args:math :hints beside
   :numbered     t numbers each line; once numbers the lines as one equation, split at their &s.
   :matrix       The environment of each Org table; pmatrix by default.
@@ -382,10 +383,11 @@ By [[Geometric]], $\\Sn = {1 - r^n \\over 1 - r}$ whenever $red:r ≠ 1$.")
            ("between" "between the expressions it relates, maroon; the default")
            ("beside" "at its step's end, plain")
            ("none" "not at all")
-           ("(between folded)" "between, as [⋯] until clicked, in HTML")
-           ("(beside folded)" "beside, as [⋯] until clicked, in HTML")
-           ("(beside \"{\\color{teal} %s}\")" "beside, in teal; LaTeX whose %s is the hint")
-           ("(beside \"{\\color{teal} %s}\" folded)" "beside, in teal, folded"))
+           ("(between folded)" "between, as {⋯} until clicked, in HTML")
+           ("(beside folded)" "beside, as {⋯} until clicked, in HTML")
+           ("(between \"[\" \"\")" "between, with [ on its left, and nothing on its right")
+           ("(beside \"{\\\\color{teal} %s}\")" "beside, in teal; LaTeX whose %s is the hint")
+           ("(beside \"{\\\\color{teal} %s}\" folded)" "beside, in teal, folded"))
    (:numbered "Numbers the lines"
               ("t" "each line")
               ("once" "the lines as one equation, split at their &s"))
