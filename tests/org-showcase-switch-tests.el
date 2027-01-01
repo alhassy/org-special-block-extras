@@ -268,3 +268,11 @@ By [[splits][it]].
 (deftest "a showcase's numbered gensyms are symbols still, as macros expanding a handler first called within it need" [showcase]
   (using (org-defblock gensym-check (&context raw-contents) (format "symbol? %s" (symbolp (gensym))))
     (should (string-search "symbol? t" (org--showcase-export "#+begin_gensym-check\n#+end_gensym-check" 'html)))))
+
+(deftest "a showcase brought by an #+include: shows its footnotes' labels as written"
+  (let ((file (make-temp-file "showcase" nil ".org" "#+begin_org :ignore t :showcase t\nHi[fn:a].\n\n[fn:a] A note.\n#+end_org\n")))
+    (unwind-protect
+        (let ((html (org-export-string-as (format "#+include: %s" file) 'html t)))
+          (should (string-search "[fn:a]" html))
+          (should-not (string-match-p "fn:-[0-9]" html)))
+      (delete-file file))))

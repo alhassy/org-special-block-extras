@@ -138,16 +138,16 @@ variable, and nothing may precede `&optional' or `&key'.  Options such as `:tag 
 
 (defun org--defblock-link-form (name docstring link)
   "(NAME, DOCSTRING, LINK option) ↦ the `org-deflink' form whose NAME: links render as NAME blocks.
-  [[NAME:LABEL][DESCRIPTION]]  ≈  #+begin_NAME LABEL ⋯ DESCRIPTION ⋯ #+end_NAME
+  [[NAME:LABEL :key value][DESCRIPTION]]  ≈  #+begin_NAME LABEL :key value ⋯ DESCRIPTION ⋯ #+end_NAME
 LINK is t, or a display vector such as [:face …]; see `org-defblock'."
-  `(org-deflink ,name (label &optional description backend)
-                ,(format "%s\n\nAs a link, [[%s:LABEL][DESCRIPTION]] ≈ #+begin_%s LABEL ⋯ DESCRIPTION ⋯ #+end_%s."
+  `(org-deflink ,name (label &optional description backend &rest args)
+                ,(format "%s\n\nAs a link, [[%s:LABEL :KEY VALUE][DESCRIPTION]] ≈ #+begin_%s LABEL :KEY VALUE ⋯ DESCRIPTION ⋯ #+end_%s."
                          (or docstring "") name name name)
                 ,(vconcat `[:help-echo (format "%s:%s\n\n%s" ',name label ,(or docstring ""))]
                           (and (vectorp link) link))
                 (org--defblock-link-text
-                 (,(intern (format "org--%s-block" name)) backend (or description label) label
-                  :contents-occur-as-link-description (if description t 'bare))
+                 (apply #',(intern (format "org--%s-block" name)) backend (or description label) label
+                        :contents-occur-as-link-description (if description t 'bare) args)
                  backend)))
 
 (defun org--defblock-link-text (rendering backend)
@@ -322,15 +322,6 @@ export: a colon starts a link only when a word follows it at once."
       (if (string-match "\\`<p>[ \t\n]*\\(\\(?:.\\|\n\\)*?\\)[ \t\n]*</p>\\'" exported)
           (match-string 1 exported)
         exported))))
-
-(defun org--block-refuse-unknown-keys (name handler-args known)
-  "(NAME, HANDLER-ARGS, KNOWN) ↦ nil when each key of the plist HANDLER-ARGS is KNOWN; else an error naming the rest."
-  (-when-let (unknown (cl-loop for key in handler-args by #'cddr
-                               unless (memq key (cons :contents-occur-as-link-description known))
-                               collect key))
-    (error "‘%s’ block: unknown header argument%s %s; it takes %s" name
-           (if (cdr unknown) "s" "") (mapconcat #'symbol-name unknown " ")
-           (if known (mapconcat #'symbol-name known " ") "no header arguments"))))
 
 ;;;; The docstring C-h f shows
 

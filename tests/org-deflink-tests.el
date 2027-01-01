@@ -121,3 +121,35 @@
 
 (provide 'org-deflink-tests)
 ;;; org-deflink-tests.el ends here
+
+;;;; Named arguments
+
+(deftest "a link's label may hold its block's arguments, as the block's own #+begin_ line does"
+  (should (equal (org--box-link "Title :background-color pink" "Words" 'html)
+                 (org--box-block 'html "Words" "Title" :background-color 'pink :contents-occur-as-link-description t)))
+  (should-not (equal (org--box-link "Title :background-color pink" "Words" 'html)
+                     (org--box-link "Title" "Words" 'html))))
+
+(deftest "org-deflink's &key arguments are read from the label, each falling back to its default"
+  (unwind-protect
+      (progn
+        (eval '(org-deflink test-keys (label &optional description backend &key (end "!") color)
+                 "Shouts." :face (list :foreground color) :export (format "%s%s%s" (or description label) end (or color ""))) t)
+        (should (equal (org--test-keys-link "hi" nil 'html) "hi!"))
+        (should (equal (org--test-keys-link "hi :end ?!" nil 'html) "hi?!"))
+        (should (equal (org--test-keys-link "hi there :color #ff0066 :end \"? ?\"" "yo" 'html) "yo? ?#ff0066"))
+        ;; A :word we don't declare is the label's own; once the arguments open, it is a mistake.
+        (should (equal (org--test-keys-link "mind :the gap" nil 'html) "mind :the gap!"))
+        (should-error (org--test-keys-link "hi :end ? :colour red" nil 'html))
+        ;; Within Emacs, too.
+        (should (equal (funcall (org-link-get-parameter "test-keys" :face) "hi :color red") '(:foreground red)))
+        (defvar org-babel-default-header-args:test-keys)
+        (let ((org-babel-default-header-args:test-keys '((:end . "…"))))
+          (should (equal (org--test-keys-link "hi" nil 'html) "hi…"))))
+    (setq org-link-parameters (assoc-delete-all "test-keys" org-link-parameters))))
+
+(deftest "a link's label is split at the first key it takes"
+  (should (equal (org--link-arguments "Why not? :color red :n 2" '(:color :n)) '("Why not?" :color red :n 2)))
+  (should (equal (org--link-arguments ":copy :title Mind the gap" '(:copy :title)) '("" :copy t :title "Mind the gap")))
+  (should (equal (org--link-arguments "see :x" '(:color)) '("see :x")))
+  (should (equal (org--link-arguments nil '(:color)) '(nil))))

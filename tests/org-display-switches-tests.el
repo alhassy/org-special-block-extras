@@ -249,7 +249,7 @@ for (int i = 0; i != 10; i++)   (ref:loop)
       (should (string-prefix-p "<b id=\"x\">1 &lt; 2</b>\n* Hi"
                                (s-replace-all '(("&lt;" . "<") ("&gt;" . ">") ("&quot;" . "\"") ("&apos;" . "'") ("&amp;" . "&")) page))))))
 
-(deftest "a :live block is only its code outside HTML, and without :showcase there is no page" [switches showcase]
+(deftest "a :showcase html block is only its code outside HTML, and without :showcase there is no page" [switches showcase]
   (dolist (backend '(latex md))
     (let ((out (org-export-string "#+begin_src html :showcase t\n<b>Hi</b>\n#+end_src" backend)))
       (should (string-search "Hi" out))

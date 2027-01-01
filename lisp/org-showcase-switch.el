@@ -97,10 +97,13 @@ An html src block isn't: it becomes a page, not Org's rendering of it; see `org-
 (defun org--showcase-source (site backend)
   "(SITE, BACKEND) ↦ its block as written sans switches; for :ignore, just its contents.
 Any :let applies to the contents, for BACKEND; commas escaping their lines are dropped, as in an example block;
-and so are the snapshots of inner showcases, which are our bookkeeping, not what the writer wrote."
+and so are the snapshots of inner showcases, which are our bookkeeping, not what the writer wrote.
+In similar spirit, [fn:-0-note] is [fn:note] again: an #+INCLUDE: so numbers the footnotes of each file it brings."
   (pcase-let* ((`(,_ ,_ ,_ ,name ,header ,switches) site)
                (contents (let ((case-fold-search t))
-                           (replace-regexp-in-string org--showcase-snapshot-regexp "" (org--block-switch-site-contents site))))
+                           (->> (org--block-switch-site-contents site)
+                                (replace-regexp-in-string org--showcase-snapshot-regexp "")
+                                (replace-regexp-in-string "\\[fn:-[0-9]+-" "[fn:"))))
                (contents (-if-let (bindings (plist-get switches :let)) (org--block-let bindings contents backend) contents)))
     (org-unescape-code-in-string
      (cond ((plist-get switches :ignore) contents)

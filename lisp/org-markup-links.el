@@ -62,11 +62,13 @@ it in HTML; PATH joins the glossary that #+print_glossary: lists, as a doc: link
 (defun org--markup-other-link (type path desc)
   "Returns the meaning of a TYPE link of ours, to PATH and described by DESC, that `org-markup-links' does not list: its
 words, DESC else PATH, prose both, leading where its HTML export does, if anywhere, as melpa:dash does.
-A PATH of parts, as badge:stars|42|green has, shows its first two."
-  (let ((html (unless (get (intern (format "org--%s-block" type)) 'org-defblock-args)
+A PATH of parts, as badge:stars|42|green has, shows its first two; one of named arguments, its words before them."
+  (let ((args (org--link-arguments path (org--link-keys type)))
+        (html (unless (get (intern (format "org--%s-block" type)) 'org-defblock-args)
                 (ignore-errors (funcall (intern (format "org--%s-link" type)) path desc 'html)))))
     (list :text (unless desc
-                  (s-trim (s-join " " (-take 2 (split-string (s-replace "_" " " path) "|")))))
+                  (s-trim (s-join " " (-take 2 (append (split-string (s-replace "_" " " (car args)) "|")
+                                                       (-some->> (plist-get (cdr args) :value) (format "%s") (list)))))))
           :words t
           :url (and (stringp html) (string-match "href=\"\\([^\"]+\\)\"" html) (match-string 1 html)))))
 

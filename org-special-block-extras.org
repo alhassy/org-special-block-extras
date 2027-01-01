@@ -655,34 +655,6 @@ Installation instructions are [[#summary][below]].
 *Abstract*
 #+end_center
 #+begin_quote
-The aim is to write something once using Org-mode markup
-then generate the markup for multiple backends.
-That is, /*write once, generate many!*/
-
-In particular, we are concerned with /‘custom’, or ‘special’, blocks/ which
-delimit how a particular region of text is supposed to be formatted according to
-the possible export backends.  In some sense, special blocks are meta-blocks.
-Rather than writing text in, say, LaTeX environments using LaTeX commands or in
-HTML =div='s using HTML tags, we promote using Org-mode markup in special blocks
----Org markup cannot be used explicitly within HTML or LaTeX environments.
-
-
-/Special blocks/, like ~centre~ and ~quote~, allow us to use Org-mode as the primary
-interface regardless of whether the final result is an HTML or PDF article;
-sometime we need to make our own special blocks to avoid a duplication of
-effort.  However, this can be difficult and may require familiarity with
-relatively advanced ELisp concepts, such as macros and hooks; as such, users may
-not be willing to put in the time and instead use ad-hoc solutions.
-
-#+latex: \vspace{1em}
-We present a new macro, [[doc:org-defblock][defblock]], which is similar in-spirit to Lisp's standard
-doc:defun except that where the latter defines functions, ours defines new
-special blocks for Emacs' Org-mode ---as well as, simultaneously, defining new
-Org link types. Besides the macro, the primary contribution of this effort is an
-interface for special blocks that /admits/ arguments and is familar to Org users
----namely, we ‘try to reuse’ the familiar ~src~-block interface, including
-header-args, but for special blocks.
-
 #+latex: \vspace{1em}
 It is hoped that the ease of creating custom special blocks will be a gateway
 for many Emacs users to start using Lisp.
@@ -762,12 +734,6 @@ Installation instructions are [[#summary][below]].
    :CUSTOM_ID: how-do-i-make-a-new-special-block-core-utility
    :END:
 
-An Org-mode block of type 𝒳 is a bunch of text enclosed in ~#+begin_𝒳~ and
-~#+end_𝒳~, upon export it modifies the text ---e.g., to center it, or to display
-it as code. We show how to make /new/ blocks using a simple interface
----[[doc:org-defblock][defblock]]--- that lets users treat 𝒳 as a string-valued function in the style
-of doc:defun.
-
 The notable features of the system are as follows.
 
 - Familiar ~defun~ syntax for making block ---~defblock~
@@ -777,508 +743,7 @@ The notable features of the system are as follows.
   ~blockcall~ ---similar to Lisp's ~funcall~.
 
 
-#+begin_details EmacsConf 2020 Abstract
-
-# From https://emacsconf.org/2020/schedule/22/:
-
-Users will generally only make use of a few predefined /special blocks/, such as
-~example, centre, quote~, and will not bother with the effort required to make new
-ones. When new encapsulating notions are required, users will either fallback on
-HTML or LaTeX specific solutions, usually littered with ~#+ATTR~ clauses to pass
-around configurations or parameters.
-
-Efforts have been exerted to mitigate the trouble of producing new special
-blocks. However, the issue of passing parameters is still handled in a clumsy
-fashion; e.g., by having parameters be expressed in a special block's content
-using specific keywords.
-
-We present a novel approach to making special blocks in a familiar fashion and
-their use also in a familiar fashion. We achieve the former by presenting
-~defblock~, an anaphoric macro exceedingly similar to ~defun~, and for the latter we
-mimic the usual ~src~-block syntax for argument passing to support special blocks.
-
-For instance, here is a sample declaration.
-
-#+begin_src emacs-lisp :tangle no
-(org-defblock stutter (&key (reps 2) &context contents)
-  "Output the CONTENTS of the block REPS many times"
-  (org-parse (s-repeat reps contents)))
-#+end_src
-
-Here is an invocation that passes an optional argument; which defaults to 2 when
-not given.
-
-#+begin_example org
-,#+begin_stutter 5
-Emacs for the win :-)
-,#+end_stutter 5
-#+end_example
-
-Upon export, to HTML or LaTeX for instance, the contents of this block are
-repeated (/stuttered/) 5 times. The use of ~src~-like invocation may lead to a
-decrease in ~#+ATTR~ clauses.
-
-In the presentation, we aim to show a few *practical* special blocks that users
-may want: A block that …
-
-- translates /some selected/ text ---useful for multilingual blogs
-- hides /some selected/ text ---useful for learning, quizzes
-- folds/boxes text ---useful in blogs for folding away details
-
-In particular, all of these examples will be around ~5 lines long!
-
-We also have a larger collection of more useful block types, already implemented.
-
-The notable features of the system are as follows.
-
-- Familiar ~defun~ syntax for making block ---~defblock~
-- Familiar ~src~ syntax for passing arguments —e.g., ~:key value~
-- Fine-grained control over export translation phases ---c.f., ~org-parse~ above
-- Modular: New blocks can be made out of existing blocks really quickly using
-  ~blockcall~ ---similar to Lisp's ~funcall~. We will show how to fuse two blocks to
-  make a new one, also within ~5 lines.
-
-#+latex: \iffalse
-*[[color:blue][It is hoped that the ease of creating custom special blocks will be a gateway for many Emacs users to start using Lisp.]]*
-#+latex: \fi
-
 #+end_details
-
-**   /What is a special block?/
-   :PROPERTIES:
-   :CUSTOM_ID: what-is-a-special-block
-   :END:
-
-  An Org mode block is a region of text surrounded by =#+BEGIN_𝒳 … #+END_𝒳=; they
-  serve various purposes as summarised in the table below.  However, we shall
-  *use such blocks to execute arbitrary code on their contents*.
-
-  | 𝒳       | Description                                        |
-  |---------+----------------------------------------------------|
-  | =example= | Format text verbatim, leaving markup as is         |
-  | =src=     | Format source code                                 |
-  | =center=  | Centre text                                        |
-  | =quote=   | Format text as a quotation ---ignore line breaks   |
-  | =verse=   | Every line is appended with a line break           |
-  | =tiny=    | Render text in a small font; likewise =footnotesize= |
-  | =comment= | Completely omit the text from export               |
-
-  - They can be folded and unfolded in Emacs by pressing TAB in the =#+BEGIN= line.
-  - The contents of blocks can be highlighted as if they were of language ℒ such
-    as =org, html, latex, haskell, lisp, python, …= by writing =#+BEGIN_𝒳 ℒ= on the
-    starting line, where ~𝒳~ is the name of the block type.
-  - Verbatim environments =src= and =example= may be followed by switch =-n= to
-    display line numbers for their contents.
-
-I use [[https://github.com/alhassy/emacs.d#org-mode-templates-a-reason-i-generate-templates-][snippets in my init]] to quickly insert special blocks (•̀ᴗ•́)و
-
-#+begin_box
- You can ‘zoom in temporarily’, /narrowing/ your focus to only on a particular
- block, with doc:org-narrow-to-element, ~C-x n e~, to make your window only show
- the block.  Then use ~C-x n w~ to /widen/ your vision of the buffer's contents.
-#+end_box
-
-#+begin_details Warning! Special blocks of the same kind do not nest!
-By their very nature, special blocks of /the same name/ cannot be nested ---e.g.,
-try to put one ~quote~ block within another and see what (does not) happen.
-
-Moreover, special blocks cannot contain unicode in their names and no
-underscore, ‘_’, in their names; e.g., a special block named ~quote₀~ will
-actually refer to ~quote~.
-#+end_details
-
-Our goal is to turn Org blocks into LaTeX environments and HTML divs.
-
-Why not use LaTeX or HTML environments directly?
-   - Can no longer use Org markup in such settings.
-   - Committed to one specific export type.
-
-#+begin_remark Aside
-The export syntax =@@backend: 𝒳@@= inserts text 𝒳 literally as-is precisely when
-the current backend being exported to is =backend=. This is useful for inserting
-=html= snippets or =latex= commands. We can use =@@comment: 𝒳@@= to mimic inline
-comments ;-)  ---Since there is [hopefully] no backend named =comment=.
-#+end_remark
-
-#+begin_box :background-color blue
-#+begin_parallel 3
-In general, a “special block” such as
-   #+begin_example org
-   #+begin_𝒳
-   I /love/ Emacs!
-   #+end_𝒳
-   #+end_example
-
-#+columnbreak:
-
-   Exports to LaTeX as:
-   #+begin_src latex :tangle no :exports code
-   \begin{𝒳}
-   I \emph{love} Emacs!
-   \end{𝒳}
-   #+end_src
-
-   #+RESULTS:
-   #+begin_export latex
-   \begin{𝒳}
-      I \emph{love} Emacs!
-      \end{𝒳}
-   #+end_export
-
-#+columnbreak:
-
-   Exports to HTML as:
-   #+begin_src html :tangle no
-   <div class="𝒳">
-   I <em>love</em> Emacs!
-   </div>
-   #+end_src
-#+end_parallel
-#+end_box
-
-#+begin_center
-/Notice that the standard org markup is also translated according to the export
-type./
-#+end_center
-
-If the ~𝒳~ environment exists in a backend ---e.g., by some ~\usepackage{⋯}~ or
-manually with {{{newline}}}
-~\newenvironment{𝒳}{⋯}{⋯}~ in LaTeX--- then the file will compile
-without error.  Otherwise, you need to ensure it exists ---e.g., by defining the
-backend formatting manually yourself.
-
-#+latex: \vspace{1em}
-#+begin_remark Aside
-LaTeX packages that a user needs consistently are declared in the
-{{{newline}}} list ~org-latex-packages-alist~. See its documentation, with ~C-h o~,
-to learn more.  To export to your own LaTeX classes, ~C-h o org-latex-classes~.
-#+end_remark
-#+latex: \vspace{1em}
-
-#+begin_box What is an HTML ‘div’? :background-color pink
-A ~div~ tag defines a division or a section in an HTML document that is styled in
-a particular fashion or has JavaScript code applied to it.  For example
----placing the following in an ~#+begin_export html ⋯ #+end_export~--- results in
-a section of text that is editable by the user ---i.e., one can just alter text
-in-place--- and its foreground color is red, while its background color is
-light blue, and it has an uninformative tooltip.
-#+begin_parallel
-_Source_
-#+begin_src html :tangle no
-<div contenteditable="true"
-     title="woah, a tool tip!"
-     style="color:red; background-color:lightblue">
-This is some editable text! Click me & type!
-</div>
-#+end_src
-
-#+html: <br>
-_Result_
-#+html: <br><br>
-
-#+begin_export html
-<div contenteditable="true"
-     title="woah, a tool tip!"
-     style="color:red; background-color:lightblue">
-This is some editable text! Click me & type!
-</div>
-#+end_export
-#+end_parallel
-#+end_box
-
-#+begin_box What is a CSS ‘class’?
-To use a collection of style settings repeatedly, we may declare them in a =class=
----which is just an alias for the ;-separated list of =attribute:value=
-pairs. Then our ~div~'s refer to that particular ~class~ name.
-
-#+latex: \vspace{1em}
-#+begin_parallel :bar t
-For example, in an HTML export block, we may declare the following style class
-named ~red~.
-#+begin_example org
-#+begin_export html
-<style>
-.red { color:red; }
-</style>
-#+end_export
-#+end_example
-
-#+columnbreak:
-
-Now, the above syntax with ~𝒳~ replaced by ~red~ works as desired in HTML export:
-HTML now knows of a class named ~red~.
-
-#+latex: \vspace{1em}
-#+html: <br><hr>
-For instance, now this
-#+begin_src C :tangle no
-,#+begin_red
-I /love/ Emacs!
-,#+end_red
-#+end_src
-Results in:
-#+begin_red
-I /love/ Emacs!
-#+end_red
-#+html: <hr>
-
-#+latex: \vspace{1em}
-This approach, however, will not work if we want to produce LaTeX and so
-requires a duplication of efforts. We would need to declare such formatting once
-for each backend.
-
-#+end_parallel
-#+end_box
-**   /How do I make a new link type?/
-   :PROPERTIES:
-   :CUSTOM_ID: links
-   :END:
-
-#+begin_center
-/Sometimes using a block is too verbose and it'd be better to ‘inline’ it; for
-this, we use Org's link mechanism./
-#+end_center
-
-#+begin_box "What would I use links for?" :background-color custard
-+ Buttons :: =[[elisp:(find-file user-init-file)][Go to my init!]]= is a nice
-  clickable-/actionable/ button within Emacs. The =elisp= link is part of Emacs.
-
-  #+html: <br>
-
-+ Textual expansions :: Org's own =src_elisp[:results raw]{user-full-name}= expands, upon export, to /Musa
-  Al-hassy/ on my machine. Or maybe we want a splash of color in our lives:
-  =*<pink: super neato stuff>*= becomes *<pink: super neato stuff>*.
-
-  Similarly, Org's own target ~<<usefulness-of-links>>~ becomes:
-  <<usefulness-of-links>>. When you click on it, the URL of the webpage
-  changes: It is a local anchor to a possibly interesting location in your
-  article.
-
-  More aesthetically, =<badge: Emacs | is awesome | blue |
-  https://www.google.com/search?q=hello%20world | gnu-emacs>= exports to <badge:
-  Emacs | is awesome | blue | https://www.google.com/search?q=hello%20world |
-  gnu-emacs>.
-
-  These link types are all defined below.
-
-  #+html: <br>
-
-+ Definitions / Personal Glossary :: =doc:thread-first, doc:family, doc:Hussain=
-  export as the link labels but with tooltips for the Lisp function
-  doc:thread-first, for the English definition of doc:family, and my personal
-  documentation for the phrase doc:Hussain.
-
-  Similarly, =[[kbd:M-s h .]]= becomes [[kbd:M-s h .]], which has a tooltip for
-  the Lisp function associated with the keybinding.
-
-  # (org-docs-load-libraries (list "~/org-special-block-extras/documentation.org"))
-#+end_box
-
-#+begin_details Example Mini-Article Using The Above Link Types
-( <<example-article-via-links>> ) kbd:C-x_ESC_ESC invokes
-doc:repeat-complex-command, you will see a Lisp form of the previous /interactive/
-action you performed. You can press kbd:RET to repeat that command, or, more
-likely, to convert your actions to Lisp code for a personal function.
-
-This is a super neato way to get Lisp from your actions.
-Conversely, use <kbd: M-: > to evaluate any Lisp you have in-hand 😉
-
-badge:Emacs|is_so_cool|informational||gnu-emacs.
-#+end_details
-
-Just as there is doc:defun for “def”ining “fun”ctions and doc:defmacro for
-“def”ining “mac”ros, there is also doc:org-deflink for “def”ining “link”s for
-“O”rg, and it behaves similar to them.
-
-However, there are usually multiple ways to define things ---e.g., macros are
-code-valued functions defined with doc:cl-defun. Indeed, Org links are popularly
-defined using doc:org-link-set-parameters ---which, unlike doc:org-deflink, is not
-consistent with doc:defun--- and so let's take a look at it first.
-
-*** A comprehensive example of doc:org-link-set-parameters and doc:org-link-parameters
-    :PROPERTIES:
-    :CUSTOM_ID: a-comprehensive-example-of-doc-org-link-set-parameters-and-doc-org-link-parameters
-    :END:
-
- Use src_emacs-lisp[:exports code]{(org-link-set-parameters params)} to add a new
- link type ---an older obsolete method is doc:org-add-link-type.  The list of all
- supported link types is doc:org-link-parameters; its documentation identifies
- the possibilities for =params=.
-
-  Let's produce an example link type, then discuss its code.
-
-  Intended usage:
-  Raw use example:salam and descriptive, [[example:hola][using ‘example’ link type]] ^_^
-  [[file:images/example_link.png]]
-
-  # The “(ref:𝓍𝓍𝓍)” declarations are for line number referencing and not
-  # part of the Lisp code needed to produce the example link type.
-  # Consult the HTML/PDF rendition of this file or tangle the block below.
-  # #
- #+name: startup-code
-  #+begin_src emacs-lisp -n -r :tangle no
-(org-link-set-parameters
-  ;; The name of the new link type, usage: “example:label”
-  "example"  (ref:extype)
-
-  ;; When you click on such links, “let me google that for you” happens
-  :follow (lambda (label) (browse-url (concat "https://lmgtfy.com/?q=" label))) (ref:exfollow)
-
-  ;; Upon export, make it a “let me google that for you” link
-  :export (lambda (label description backend)     (ref:exexport)
-            (format (pcase backend
-                      ('html "<a href=\"%s\">%s</a>")
-                      ('latex "\\href{%s}{%s}")
-                      (_ "I don’t know how to export that!"))
-                    (concat "https://lmgtfy.com/?q=" label)
-                    (or description label)))
-
-  ;; These links should *never* be folded in descriptive display;
-  ;; i.e., “[[example:lable][description]]” will always appear verbatim
-  ;; and not hide the first pair […].
-  ;; :display 'full (ref:exdisplay)
-
-  ;; The tooltip alongside a link
-  :help-echo (lambda (window object position)   (ref:exhelpecho)
-               (save-excursion
-                 (goto-char position)
-                 (-let* (((&plist :path :format :raw-link :contents-begin :contents-end)
-                          (cadr (org-element-context)))
-                         ;; (org-element-property :path (org-element-context))
-                         (description
-                          (when (equal format 'bracket)
-                            (copy-region-as-kill contents-begin contents-end)
-                            (substring-no-properties (car kill-ring)))))
-                   (format "“%s” :: Let me google “%s” for you -__- %s and %s"
-                          raw-link (or description raw-link)))))
-
-  ;; How should these links be displayed
-  :face '(:foreground "red" :weight bold    (ref:exface)
-          :underline "orange" :overline "orange")
-
-  ;; Any special keybindings when cursour is on this link type?
-  ;; On ‘example:’ links, C-n/p to go to the next/previous such links.
- :keymap (let ((map (copy-keymap org-mouse-map)))
-           ;; Populate the keymap
-           (define-key map (kbd "C-p")
-             (lambda () (interactive) (re-search-backward "example:" nil t)))
-           (define-key map (kbd "C-n")
-             (lambda () (interactive) (re-search-forward "example:" nil t)))
-           ;; Return the keymap
-           map))
-  #+end_src
-
-  #+RESULTS: startup-code
-  : org-osbe-html-export-preserving-whitespace
-
-
-
-
-
-  + Line [[(extype)]] ="example"= :: Add a new =example= link type.
-    - If the type already exists, update it with the given arguments.
-
-    The syntax for a raw link is =example:path=
-    and for the bracketed descriptive form =[[example:path][description]]=.
-
-    - Some of my intended uses for links including coloring text and doing
-      nothing else, as such the terminology ‘path’ is not sufficiently generic and
-      so I use the designation ‘label’ instead.
-
-  + Line [[(exfollow)]] =:follow= :: What should happen when a user clicks on such links?
-
-    This is a function taking the link path as the single argument and does
-    whatever is necessary to “follow the link”, for example find a file or display
-    a message. In our case, we open the user's browser and go to a particular URL.
-
-  + Line [[(exexport)]] =:export= :: How should this link type be exported to HTML, LaTeX, etc?
-
-    This is a three-argument function that formats the link according to the given
-    backend, the resulting string value os placed literally into the exported
-    file. Its arguments are:
-
-    1. =label= ⇒ the path of the link, the text after the link type prefix
-    2. =description= ⇒ the description of the link, if any
-    3. =backend= ⇒ the export format, a symbol like =html= or =latex= or =ascii=.
-
-    In our example above, we return different values depending on the =backend=
-    value.
-
-    - If =:export= is not provided, default Org-link exportation happens.
-
-  + Line [[(exdisplay)]] =:display= :: Should links be prettily folded away when a description
-    is provided?
-
-  + Line [[(exhelpecho)]] =:help-echo= :: What should happen when the user's mouse is over
-    the link?
-
-    This is *either a string or a string-valued function* that takes the current
-    window, the current buffer object, and its position in the current window.
-
-    In our example link, we go to the position of the object, destructure the Org
-    link's properties using ~-let~, find the description of the link, if any, then
-    provide a string based on the link's path and description.
-
-    #+begin_details The general textual property ‘help-echo’
-    We may use ~help-echo~ to attach tooltips to arbitrary text in a file, as
-    follows. I have found this to be useful in [[https://alhassy.github.io/next-700-module-systems/prototype/package-former.html][*metaprogramming*]] to have
-    elaborated, generated, code shown as a tooltip attached to its named
-    specification.
-    #+begin_src emacs-lisp :tangle no
-;; Nearly instantaneous display of tooltips.
-(setq tooltip-delay 0)
-
-;; Give user 30 seconds before tooltip automatically disappears.
-(setq tooltip-hide-delay 300)
-
-(defun tooltipify (phrase notification &optional underline)
-  "Add a tooltip to every instance of PHRASE to show NOTIFICATION.
-
-We only add tooltips to PHRASE as a standalone word, not as a subword.
-
-If UNDERLINE is provided, we underline the given PHRASE so as to
-provide a visual clue that it has a tooltip attched to it.
-
-The PHRASE is taken literally; no regexp operators are recognised."
-  (assert (stringp phrase))
-  (assert (stringp notification))
-  (save-excursion  ;; Return cursour to current-point afterwards.
-    (goto-char 1)
-    ;; The \b are for empty-string at the start or end of a word.
-    (while (search-forward-regexp (format "\\b%s\\b" (regexp-quote phrase))
-                                  (point-max) t)
-      ;; (add-text-properties x y ps)
-      ;; ⇒ Override properties ps for all text between x and y.
-      (add-text-properties (match-beginning 0)
-                           (match-end 0)
-                           (list 'help-echo (s-trim notification)))))
- ;; Example use
-(tooltipify
-  "Line"
-  "A sequential formatation of entities or the trace of a particle in linear motion")
-    #+end_src
-
-    We will use the tooltip doc:documentation later on ^_^
-
-  Useful info on tooltips:
-  + [[https://www.gnu.org/software/emacs/manual/html_node/elisp/Changing-Properties.html][Changing text properties ---GNU]]
-  + [[http://kitchingroup.cheme.cmu.edu/blog/2013/04/12/Tool-tips-on-text-in-Emacs/][Tooltips on text in Emacs ---Kitchin]]
-  + [[http://kitchingroup.cheme.cmu.edu/blog/2016/03/16/Getting-graphical-feedback-as-tooltips-in-Emacs/][Getting graphical feedback as tooltips in Emacs ---Kitchin]]
-  + [[https://stackoverflow.com/questions/293853/defining-new-tooltips-in-emacs][Defining new tooltips in Emacs ---Stackoverflow]]
-
-    #+end_details
-
-  + Line [[(exface)]] =:face= :: What textual properties do these links possess?
-
-    This is *either a face or a face-valued function* that takes the current link's
-    path label as the only argument. That is, we could change the face according
-    to the link's label ---which is what we will do for the =color= link type as in
-    =[[color:brown][hello]]= will be rendered in brown text.
-
-    - If ~:face~ is not provided, the default underlined blue face for Org links is used.
-    - [[https://www.gnu.org/software/emacs/manual/html_node/elisp/Faces.html][Learn more about faces!]]
-
-  + More :: See =org-link-parameters= for documentation on more parameters.
 
 *** Define links as you define functions: doc:org-deflink
     :PROPERTIES:
@@ -2233,128 +1698,6 @@ When you disable the ~org-special-block-extras~ mode, it is deactivated...
 
 Perhaps an example will clarify things ...
 
-*** Example: Jasim providing in-place feedback to Bobbert
-    :PROPERTIES:
-    :CUSTOM_ID: example-jasim-providing-in-place-feedback-to-bobbert
-    :END:
-
- Suppose we want to devise a simple special block for editors to provide
- constructive feedback to authors so that the feedback appears as top-level
- elements of the resulting exported file ---instead of comments that may
- accidentally not be handled by the author.
-
- In order to showcase the multiple bells and whistles of the system, the snippet
- below is twice as long than it needs to be, but it is still reasonably small and
- accessible.
- # Not anymore: ( The documentation string to ~defblock~ is mandatory. )
- #+begin_src emacs-lisp :tangle no
-;; We can use variable values when defining new blocks
-(setq angry-red '(:foreground "red" :weight bold))
-
-;; This is our 𝒳, “remark”.
-;; As a link, it should be shown angry-red;
-;; it takes two arguments: “color” and “signoff”
-;; with default values being "red" and "".
-(org-defblock rremark
-  (&optional (editor "Editor Remark") &key (color "red") (signoff "") &context backend contents)
-  (vector :face angry-red)
-  "Top level (HTML & LaTeX) editorial remarks; in Emacs they're angry red."
-  (format (if (equal backend 'html)
-            "<strong style=\"color: %s;\">⟦%s:  %s%s⟧</strong>"
-            "{\\color{%s}\\bfseries %s:  %s%s}")
-          color editor contents signoff))
-
-;; I don't want to change the definition, but I'd like to have the following as personalised defaults for the
-;; “rremark” block, as Babel's are for a src block; links, which have no header line, take them too.
-(setq org-babel-default-header-args:rremark '((:editor . "Jasim Jameson") (:signoff . "( Aim for success! )")))
- #+end_src
-
- #+RESULTS:
- | ((:editor . Jasim Jameson) (:signoff . ( Aim for success! ))) |
-
- _Example use_
- #+begin_example org :tangle no
-The sum of the first $n$ natural numbers is $\sum_{i = 0}^n i = {n × (n + 1)
-\over 2}$. Note that $n × (n + 1)$ is even.
-[[rremark:Jasim Jameson][Why are you taking about “$\mathsf{even}$” here?]]
-,#+begin_rremark Bobbert Barakallah :signoff "Thank-you for pointing this out!" :color green
-I was trying, uh ...
-
-Yeah, to explain that ${\large n × (n + 1) \over 2}$ is always an integer.
-,#+end_rremark
-
-Hence, we only need to speak about whole numbers.
-[[rremark:][Then please improve your transition sentences.]]
- #+end_example
-
- _Resulting rendition_
- #+begin_quote
- The sum of the first $n$ natural numbers is $\sum_{i = 0}^n i = {n × (n + 1)
- \over 2}$. Note that $n × (n + 1)$ is even.
- [[rremark:Jasim Jameson][Why are you taking about “$\mathsf{even}$” here?]]
- #+begin_rremark Bobbert Barakallah :signoff "Thank-you for pointing this out!" :color green
- I was trying, uh ...
-
- Yeah, to explain that ${\large n × (n + 1) \over 2}$ is always an integer.
- #+end_rremark
- Hence, we only need to speak about whole numbers.
-[[rremark:][ Then please improve your transition sentences.]]
- #+end_quote
-
- Notice that the result contains text ---the signoff message--- that the user
- Jasim did not write explicitly.
-
-… Why the /stuttered/ ~rremark~? Because this package comes with a ~remark~ block that
-has more bells and whistles … keep reading ;-)
-
- # For the Lisp
- #+name: startup-code
- #+begin_src emacs-lisp :exports none
-;; This is our 𝒳, “remark”.
-;; As a link, it should be shown angry-red;
-;; it takes two arguments: “color” and “signoff”
-;; with default values being "red" and "".
-(org-defblock rremark
-  (&optional (editor "Editor Remark") &key (color "red") (signoff "") &context backend contents)
-  [:face '(:foreground "red" :weight bold)]
-  ; :please-preserve-new-lines
-  "Top level (HTML & LaTeX) editorial remarks; in Emacs they're angry red."
-  (format (if (equal backend 'html)
-            "<strong style=\"color: %s;\">⟦%s: %s%s⟧</strong>"
-            "{\\color{%s}\\bfseries %s:  %s%s}")
-          color editor contents signoff))
-
-;; I don't want to change the definition, but I'd like to have the following as personalised defaults for the
-;; “rremark” block, as Babel's are for a src block; links, which have no header line, take them too.
-(setq org-babel-default-header-args:rremark '((:editor . "Jasim Jameson") (:signoff . "( Aim for success! )")))
- #+end_src
-
-** Modularity with ~thread-blockcall~
-   :PROPERTIES:
-   :CUSTOM_ID: modularity-with-thread-blockcall
-   :END:
-
-Since [[doc:org-defblock][defblock]] let's us pretend block ---and link--- types are string-valued
-functions, then one would expect that we can compose blocks /modularly/ as
-functions compose. Somewhat analogously to doc:funcall and doc:thread-last, we
-provide a macro [[doc:org-thread-blockcall][thread-blockcall]].
-
-#+begin_box Example
-#+begin_src emacs-lisp :tangle no
-(thread-blockcall raw-contents
-                  (box name)
-                  (details (upcase name) :title-color "green")
-#+end_src
-=
-#+begin_src C :tangle no
-,#+begin_details NAME :title-color "green"
-,#+begin_box name
-contents
-,#+end_box
-,#+end_details
-#+end_src
-#+end_box
-
 #+html: <br>
 #+begin_details Implementation
 First, we need to handle the case of one block…
@@ -2420,55 +1763,6 @@ A full example:
    #+END_SRC
 
 #+end_details
-
-*** Short Example: /An opportunity to learn!/
-  :PROPERTIES:
-  :CUSTOM_ID: short-example-an-opportunity-to-learn
-  :END:
-
-The following tiny block is composed from two [[doc:org--details-block][details]] blocks and a [[doc:org--box-block][box]] block
----defined elsewhere in this article. It is intended to give the reader another
-opportunity to make sure they have tried to solve the puzzle posed in the main
-text before seeing the answer ----this works well in HTML, not so in LaTeX.
-
-#+begin_src emacs-lisp
-(org-defblock solution
-  (&optional (title "Solution")
-   &key (reprimand "Did you actually try? Maybe see the ‘hints’ above!") (really "Solution, for real")
-   &context raw-contents)
-  "Show the answers to a problem, but with a reprimand in case no attempt was made."
-  (org-thread-blockcall raw-contents
-                    (details really :title-color "red")
-                    (box reprimand :background-color "blue")
-                    (details title)))
-#+end_src
-
-E.g., what is 1 + 1?
-
-#+begin_spoiler
-((Useless)) Hint: ((What is a number?))
-#+end_spoiler
-
-#+begin_solution
-The answer is 2.
-
-If you're interested in such ‘fundamental’ questions, consider reading
-  Russel and Whitehead's /Principa Mathematica/ ;-)
-#+end_solution
-
-#+latex: \iffalse
-The above box was created from:
-#+begin_src C :tangle no
-,#+begin_solution
-The answer is 2.
-
-If you're interested in such ‘fundamental’ questions, consider reading
-  Russel and Whitehead's /Principa Mathematica/ ;-)
-,#+end_solution
-#+end_src
-#+latex: \fi
-
-We will make use of this block below when we get to guided problems ;-)
 
 *** Longer Example: Demonstrating Org-markup with ~:showcase~
   :PROPERTIES:
@@ -2545,428 +1839,6 @@ A box, and \definecolor{osbe-box-back}{HTML}{fffdf8}\definecolor{osbe-box-frame}
 A demo is also a test: =C-c C-c= on it snapshots what it renders to, and each export then
 checks that it still does; see [[#showcases][Showcases]].
 #+latex: \fi
-** Practice Problems: /Now you try!/
-   :PROPERTIES:
-   :CUSTOM_ID: practice-problems
-   :END:
-
-*[[green:][A 5-page PDF covering ELisp fundamentals]]* can be found *[[https://alhassy.github.io/ElispCheatSheet/CheatSheet.pdf][here]]*.
-
-The first problem is to /get you going with Lisp/, the next two are actually
-useful blocks.  The [[doc:org--rename][rename]] is useful for when you want to change some names or
-translate some words; [[doc:org--spoiler][spoiler]] is useful when we want to test a student's
-understanding, or to subtly hide the answer to a puzzle so the reader has the
-opportunity to attempt solving it.
-
-*** Sttutttterrr
-  :PROPERTIES:
-  :CUSTOM_ID: sttutttterrr
-  :END:
-
-Define a block [[doc:org--stutter][stutter]] so that the following examples behave as shown.
-
-#+begin_details Hints
-1. You need at-most 5 lines of Lisp.
-2. These functions /may/ be useful: doc:s-repeat, doc:numberp,
-   doc:string-to-number
-#+end_details
-
-#+html: <br>
-#+begin_box Examples
-
-#+begin_parallel :bar t
-The following outputs, well, nothing, since we asked for zero repetitions.
-#+begin_src org :tangle no
-,#+begin_stutter 0
-
-words
-
-more words
-,#+end_stutter
-#+end_src
-
-#+begin_stutter 0
-
-Body0
-
-Body1
-
-#+end_stutter
-
-#+columnbreak:
-
-In contrast …
-#+begin_org :ignore t :showcase t
-[[stutter:5][woah, I'm repeated 5 times!]]
-#+end_org
-
-#+RESULTS[d5161978fa]:
-:results:
-#+begin_export html
-<p>
-woah, I'm repeated 5 times!woah, I'm repeated 5 times!woah, I'm repeated 5 times!woah, I'm repeated 5 times!woah, I'm repeated 5 times!
-</p>
-#+end_export
-#+begin_export latex
-woah, I'm repeated 5 times!woah, I'm repeated 5 times!woah, I'm repeated 5 times!woah, I'm repeated 5 times!woah, I'm repeated 5 times!
-#+end_export
-:end:
-#+end_parallel
-#+end_box
-
-#+html: <br>
-#+begin_solution
-#+begin_src emacs-lisp
-(org-defblock stutter (&optional (reps 2) &context contents)
-  "Output the CONTENTS of the block REPS many times"
-  (-let [num (if (numberp reps) reps (string-to-number reps))]
-    (s-repeat num contents)))
-#+end_src
-
-#+RESULTS:
-
-
-#+end_solution
-*** Textual Substitution ---A translation tool
-  :PROPERTIES:
-  :CUSTOM_ID: textual-substitution
-  :END:
-
-Define a block
-=rename= so that the following examples behave as shown.
-
-#+begin_details Hints
-1. It can be done in less than 10 lines of Lisp.
-2. First, try to doc:s-replace-all the substitution
-   ~'(("Allah" . "God") ("Yacoub". "Jacob") ("Yusuf" . "Joseph"))~
-   only.
-3. Then take out such hard-coded substitutions … these functions /may/ be helpful:
-   doc:--map / doc:-map, doc:s-split, doc:s-trim
-#+end_details
-
-#+html: <br>
-#+begin_box Examples
-
-# This…
-#+begin_example org
-,#+begin_rename "Allah to God, Yacoub to Jacob, Yusuf to Joseph"
-Quran 12-4: *_Yusuf_* said to his father ( _*Yacoub*_ ), /“O my father, indeed I have seen (in a dream) eleven
-stars and the sun and the moon; I saw them prostrating to me.”/
-,#+end_rename
-#+end_example
-Yields…
-
-Quran 12-4: *_Joseph_* said to his father ( _*Jacob*_ ), /“O my father, indeed I have seen (in a dream) eleven
-stars and the sun and the moon; I saw them prostrating to me.”/
-
---------------------------------------------------------------------------------
-As a link, no quotes are needed:
-#+begin_example org
-[[rename:Pharaoh to Firaun, Joseph to Yusuf][Genesis 41-17: Pharaoh said unto Joseph, /In my dream, behold, I stood upon the
-bank of the river/ …]]
-#+end_example
-Yields…
-
-Genesis 41-17: Firaun said unto Yusuf, /In my dream, behold, I stood upon the bank of the river/ …
-
-#+end_box
-
-#+html: <br>
-
-#+begin_solution
-#+begin_src emacs-lisp
-(org-defblock rename (&optional (list "") &context contents)
-  "Perform the given LIST of substitutions on the text.
-The LIST is a comma separated list of ‘to’ separated symbols.
-In a link, no quotes are needed.
-
-Substitution is handy enough that every block has it: the :let switch, much as a src block's :var, replaces
-whole words and operators by the values of Lisp forms; e.g., #+begin_box :let (Yusuf \"Joseph\" -> \"⇒\")."
-  (s-replace-all
-   (--map (cons (car it) (cadr it))
-          (--map (s-split " to " (s-trim it))
-                 (s-split "," list)))
-   contents))
-#+end_src
-
-#+RESULTS:
-
-
-
-#+end_solution
-
-Substitution is handy enough that every block has it: the [[#switches-for-every-block][:let switch]], much as a src block's
-=:var=, replaces whole words ---and operators such as =->=--- by the values of Lisp forms. By way of
-example, =#+begin_box :let (Yusuf "Joseph" -> "⇒")= is a box whose =Yusuf= reads =Joseph=, and whose
-=p -> q= reads =p ⇒ q=.
-
-*** Spoilers! ---“fill in the blanks”
-  :PROPERTIES:
-  :CUSTOM_ID: spoilers
-  :END:
-
-# Warning: Enabling the following ruins the beautiful kbd:𝒳 styling, upon export.
-# +html_head: <style>
-# +html_head: .spoiler {color: grey; background-color:grey;}
-# +html_head: .spoiler:hover {color: black; background-color:white;}
-# +html_head: <style>
-# Example use: <span class="spoiler"> test </span>
-
-Define a block [[doc:org--spoiler][spoiler]] so that the following examples behave as shown.
-
-#+begin_details Hints
-1. It can be done in less than 10 lines of Lisp.
-2. You will need the following style setup …
-   #+begin_example org
-#+html_head: <style>
-#+html_head: .spoiler {color: grey; background-color:grey;}
-#+html_head: .spoiler:hover {color: black; background-color:white;}
-#+html_head: <style>
-# Example use: <span class="spoiler"> test </span>
-   #+end_example
-3. /Escape/ HTML snippets by enclosing them in =@@html: … @@= ---as discussed above
-   in the introduction to special blocks.
-4. The functions  doc:s-replace-regexp and doc:regexp-quote /may/ be useful.
-#+end_details
-
-#+html: <br>
-#+begin_box Examples
-#+begin_parallel :bar t
-#+begin_example org
-,#+begin_spoiler
-((Yusuf)) said to his father ((Yacoub)), /“O my father, indeed I have seen
-((eleven stars)) and ((the sun and the moon)); I saw them prostrating to me.”/
-,#+end_spoiler
-#+end_example
-
-#+begin_spoiler
-((Yusuf)) said to his father ((Yacoub)), /“O my father, indeed I have seen
-((eleven stars)) and ((the sun and the moon)); I saw them prostrating to me.”/
-#+end_spoiler
-
-#+columnbreak:
-#+html: <br>
-
-#+begin_example org
-,#+begin_spoiler :left "[" :right "]"
-[Yusuf] said to his father [Yacoub], /“O my father, indeed I have seen
-[eleven stars] and [the sun and the moon]; I saw them prostrating to me.”/
-,#+end_spoiler
-#+end_example
-
-#+begin_spoiler :left "[" :right "]"
-[Yusuf] said to his father [Yacoub], /“O my father, indeed I have seen
-[eleven stars] and [the sun and the moon]; I saw them prostrating to me.”/
-#+end_spoiler
-
-#+end_parallel
-#+end_box
-
-#+html: <br>
-#+begin_solution
-Rather than having auxiliary ~#+html_head:~ styling settings, we have moved the
-styling information to the ~defblock~ declaration /and/ are using the main argument
-to color the spoiler ---which defaults to grey ;-)
-
---------------------------------------------------------------------------------
-
-For example, the next segment of text is in a block ~#+begin_spoiler pink~ ...
-#+begin_spoiler pink
-((Yusuf)) said to his father ((Yacoub)), /“O my father, indeed I have seen
-((eleven stars)) and ((the sun and the moon)); I saw them prostrating to me.”/
-#+end_spoiler
-
-Whereas, the following begins with ~#+begin_spoiler orange~ ...
-#+begin_spoiler orange
-((Yusuf)) said to his father ((Yacoub)), /“O my father, indeed I have seen
-((eleven stars)) and ((the sun and the moon)); I saw them prostrating to me.”/
-#+end_spoiler
-
---------------------------------------------------------------------------------
-
-#+begin_src emacs-lisp
-(org-defblock spoiler (&optional (color "grey") &key (left "((") (right "))") &context backend contents)
-  "Hide text enclosed in double parens ((like this)) as if it were spoilers.
-   LEFT and RIGHT may be other kinds of delimiters.
-   The main argument, COLOR, indicates which color to use.
-
-For LaTeX, this becomes “fill in the blanks”, with the answers
-in the footnotes."
-  (if (equal backend 'latex)
-      (s-replace-regexp
-       (concat (regexp-quote left) "\\(.*?\\)" (regexp-quote right))
-       "@@latex:\\\\fbox{\\\\phantom{\\1}}\\\\footnote{\\1}@@"
-       contents)
-  (-let [id (gensym)]
-    (concat
-     ;; In HTML, a ‘style’ can be, technically, almost anywhere...
-     (format
-      "<style> #%s {color: %s; background-color:%s;}
-       #%s:hover {color: black; background-color:white;} </style>
-       " id color color id)
-     (s-replace-regexp
-      (concat (regexp-quote left) "\\(.*?\\)" (regexp-quote right))
-      (format "@@html:<span id=\"%s\"> \\1 </span>@@" id)
-      contents)))))
-#+end_src
-
-#+RESULTS:
-| :export | (lambda (label description backend) (s-replace-all `((@@ . )) (org--spoiler backend (or description label) label :o-link? t))) | :help-echo | (lambda (window object position) (save-excursion (goto-char position) (-let* (((&plist :path :format :raw-link :contents-begin :contents-end) (cadr (org-element-context))) (description (when (equal format 'bracket) (copy-region-as-kill contents-begin contents-end) (substring-no-properties (car kill-ring))))) (format %s |
-
-
-Its regular expression hides phrases on a single line only. The package's [[doc:org--spoiler-block][spoiler]] instead searches for the closing
-delimiter up to the paragraph's end, so a phrase may wrap over many lines:
-#+begin_spoiler
-He saw them prostrating to him: ((eleven stars, along with the sun and
-the moon, all of which he told his father about)).
-#+end_spoiler
-
-There's actually a problem with this ‘solution’; can you find it?
-#+begin_spoiler
-Hint: ((Try the link form and see how it breaks!))
-#+end_spoiler
-#+end_solution
-
-:OnMouseOver_OnMouseOut_Approach:
-
-An alternative would be to use JS with mouse parameters; e.g.:
-
-#+begin_export html
-<a href="http://alhassy.github.io/"
-   style="background: pink; padding: 10px; cursor: pointer"
-   onMouseOver="this.style.color='#0F0'"
-   onMouseOut="this.style.color='#00F'" >Text</a>
-#+end_export
-
-Possibly using ID's as the current working solution above.
-:End:
-
-*** Judgements: Inference rules and proof trees
-    :PROPERTIES:
-    :CUSTOM_ID: judgements-inference-rules-and-proof-trees
-    :END:
-
- Using a mixture of ~\frac~ and ~\displaystyle~, define a block [[doc:org--tree][tree]] so that the
- following examples behave as shown. Hint: doc:org-list-to-lisp and
- doc:with-temp-buffer may be useful ;-)
-
-#+begin_box Programming ≈ Proving
-#+begin_parallel
-*Source*
-#+begin_src org :tangle no
-,#+begin_tree
-  + Function Application :: f(a) : B
-    - a : A
-    - f : A → B
-
-  + Modus Ponens :: q
-    - p
-    - p ⇒ q
-,#+end_tree
-#+end_src
-
-# +columnbreak:
-#+html: <p>
-
-*Result*
-#+begin_tree
-+ Function Application :: f(a) : B
-  - a : A
-  - f : A → B
-
-+ Modus Ponens :: q
-  - p
-  - p ⇒ q
-#+end_tree
-#+end_parallel
-#+end_box
-
-#+begin_solution
-#+begin_src emacs-lisp
-(defun org--list-to-math (lst)
-  "Get a result LST from ORG-LIST-TO-LISP and render it as a proof tree."
-  (cond
-   ((symbolp lst) "")
-   ((symbolp (car lst)) (org--list-to-math (cadr lst)))
-   (t
-    (-let* (((conclusion₀ children) lst)
-            ((name named?) (s-split " :: " conclusion₀))
-            (conclusion (or named? conclusion₀)))
-      (if (not children)
-          (if named? (format "\\frac{}{%s}[%s]" conclusion name) conclusion)
-        (format "\\frac{\\displaystyle %s}{%s}%s"
-                (s-join " \\qquad "
-                        (mapcar #'org--list-to-math children))
-                conclusion
-                (if named? (format "[\\text{%s}]" name) "")))))))
-
-(org-defblock tree (&context raw-contents)
-  "Write a proof tree using Org-lists.
-
-To get
-
-         premises₀  …   premisesₙ
-       ────────────────────────────[ reason ]
-               conclusion
-
-You type
-
-       ,#+begin_tree
-       + reason :: conclusion
-         - premises₀
-         - premises₁
-         ⋮
-         - premisesₙ
-       ,#+end_tree
-
-Where each premisesᵢ may, recursively, also have named reasons
-and (indented) child premises of its own.
-
-If there are multiple trees, they are shown one after the other.
-
-The text in this block is maths, as a math block's is; so our links,
-such as red:x and [[tooltip:x][a tip]], and Org's *markup* are LaTeX's;
-see `org--math-markup'.
-
-A proof tree, derivation, is then just a deeply nested
-itemisation.  For instance, assuming P = Q(X), X = Y, Q(Y) = R,
-the following proves P = R.
-
-  ,#+begin_tree
-  + Trans :: P = R
-    - P = Q(X)
-      + ✓
-    - Trans :: Q(X) = R
-      + Trans :: Q(X) = Q(Y)
-        - Refl :: Q(X) = Q(X)
-          + ✓
-        - Leibniz :: Q(X) = Q(Y)
-          + X = Y
-            - ✓
-      + Sym :: Q(Y) = R
-        - R = Q(Y)
-          - ✓
-  ,#+end_tree"
-  (s-join "" (--map (format "\\[%s\\]"
-                                (org--list-to-math it))
-                        (cdr (with-temp-buffer
-                               (insert raw-contents)
-                               (goto-char (point-min))
-                               (org-list-to-lisp))))))
-#+end_src
-
-#+RESULTS:
-| :export | (lambda (label description backend) (s-replace-all `((@@ . )) (org--tree backend (or description label) label :o-link? t))) | :help-echo | (lambda (window object position) (save-excursion (goto-char position) (-let* (((&plist :path :format :raw-link :contents-begin :contents-end) (cadr (org-element-context))) (description (when (equal format 'bracket) (copy-region-as-kill contents-begin contents-end) (substring-no-properties (car kill-ring))))) (format %s |
-
-
-#+end_solution
-
-  For more on these ‘proof trees’, see [[https://cpb-us-w2.wpmucdn.com/u.osu.edu/dist/a/4597/files/2014/08/Natural_Logic-2epb48e.pdf][‘Natural Logic’ by Neil Tennant]].
-  # Out of print, but downloadable as a scanned PDF as the above link.
-
-\[\] (*/Warning!/* For MathJax to activate, you should have some math ~$...$~
-somewhere /besides/ the ~tree~ blocks; just ~\[\]~ suffices. )
-
 ** What's the rest of this article about?
    :PROPERTIES:
    :CUSTOM_ID: whats-the-rest-of-this-article-about
@@ -3279,71 +2151,6 @@ post")
 (* anything)
 "<p>\npost"))
 #+end_src
-
-** Dispatch on =backend= ---open for extensibility
-:PROPERTIES:
-:CUSTOM_ID: dispatch-on-backend-open-for-extensibility
-:END:
-
-Consider the source and how it exports ...
-# The shout link is defined only by this manual's startup-code, below, which a demo's document of its own cannot see.
-# #+begin_org :ignore t :showcase t
-# The link “ [[shout:me the author][hello to the world]] ” exports with bold in HTML and large in LaTeX.
-# #+end_org
-# C-c C-e h o ⇒ bold
-# C-c C-e l o ⇒ large
-
-This could be declared via ...
-#+begin_src elisp :tangle no
-;; Declare the new defblock, along with how it should be displayed as an org link
-(org-defblock shout0 (&optional speaker)
-  [:face '(:foreground "orange" :weight bold) :display 'full]
-  "Capitalise the contents! Seen in orange bold in Emacs!"
-  (pcase backend
-    ('html (format "Yuck/%s: <strong>%s</strong>" speaker contents))
-    ('latex (format "Yuck/%s: \\emph{\\LARGE %s}" speaker contents))
-    (t (error "org--shout-block: Unsupported backend “%s”" backend))))
-#+end_src
-
-Rather than defining it with a single defblock declaration and a condition on the backend, we can define it using three
-defblock declarations: One to declare the block along with top-level documentation and display link information; the
-second for the HTML export; the third for the LaTeX backend export. (Your favourite backend ℬ can easily be supported by
-declaring a new defblock in /your own code/!)
-
-#+name: startup-code
-#+begin_src elisp :tangle no
-;; Declare the new defblock, along with how it should be displayed as an org link
-(org-defblock shout (&optional speaker)
-  [:face '(:foreground "orange" :weight bold) :display 'full]
-  "Capitalise the contents! Seen in orange bold in Emacs!")
-
-
-;; Specialise its definition for when we export to the HTML backend
-(org-defblock shout (&optional speaker :backend html)
-   "To shout is to be bold; i.e., strong."
-  (format "%s: <strong>%s</strong>" speaker contents))
-
-
-;; Specialise its definition for when we export to the LaTeX backend
-(org-defblock shout (&optional speaker :backend latex)
-  "Shouting is a what LARGE brutes do"
-  (format "%s: \\emph{\\LARGE %s}" speaker contents))
-#+end_src
-
-Try kbd:C-h_o_org-defblock/shout and see two implementations.
-- This means that users can always re-define an org special block, or extend it to support a new backend. Neato!
-- Free user extensibility!
-
-Such “open methods” are known as “multimethods”; e.g., see doc:cl-defgeneric and doc:cl-defmethod.
-
-:Multimethod_invocation_examples_of_SHOUT:
-#+begin_src elisp :tangle no
-;; Example uses of the multimethods approach
-(org--shout-block 'random-backend "hi") ;; should error!
-(org--shout-block 'html "hi")
-(org--shout-block 'latex "hi")
-#+end_src
-:End:
 
 * 🧙‍♂️ /Write Once, Export Everywhere/: Say Hello to =org-special-block-extras=
 :PROPERTIES:
@@ -3693,7 +2500,7 @@ block ---an Org list, colored by ~#+name:~ tables folded in its ~:TEMPLATES:~ dr
     + [[#switches-for-every-block][:when · :noexport]] [fn::Export a block only for some backends, or never.] :glance_act:
     + [[#switches-for-every-block][:let · :ignore]] [fn::Substitute variables beforehand; or drop the block's behaviour, keeping its text.] :glance_act:
     + [[#switches-for-every-block][:boxed · :folded]] [fn::Box the result, or fold it away; on src and quote blocks too.] :glance_act:
-    + [[#switches-for-every-block][:verbatim]] [fn::Show the block's source; with demo, beside its result.] :glance_act:
+    + [[#switches-for-every-block][:verbatim]] [fn::Show the block's source; =:showcase= sets it beside its result.] :glance_act:
   + Keys in Emacs :glance_act:
     + [[#c-c-c-c-for-your-own-blocks][C-c C-c]] [fn::A block's action: render a graph, run a :C-c_C-c form.] :glance_act:
     + [[#c-c-quote-for-your-own-blocks][C-c ']] [fn::Edit any special block's contents in a buffer of their own.] :glance_act:
@@ -3709,6 +2516,20 @@ block ---an Org list, colored by ~#+name:~ tables folded in its ~:TEMPLATES:~ dr
     + org-special-block-add-html-extra [fn::Inline the tooltips' CSS and JS in HTML exports; on, by default.] :glance_make:
     + org-docs-libraries [fn::Org files whose glossary entries every document may cite.] :glance_make:
 #+end_graph
+
+** 📺 Our EmacsConf 2020 talk
+  :PROPERTIES:
+  :CUSTOM_ID: emacsconf-2020
+  :END:
+
+For posterity, here is where it began: /Powering-up Special Blocks/, whose [[https://alhassy.com/emacs-conf-2020][slides]] are no pictures, just Org.
+
+#+begin_export html
+<iframe title="Powering-up Special Blocks, EmacsConf 2020" width="100%" height="500" style="border: 0" allowfullscreen
+        loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture"
+        src="https://www.youtube-nocookie.com/embed/BQdNhtJSbqk?rel=0"></iframe>
+#+end_export
+#+latex: \url{https://www.youtube.com/watch?v=BQdNhtJSbqk}
 
 * A user's guide ---Every block and link type
 :PROPERTIES:
@@ -4658,6 +3479,38 @@ Simplicity is prerequisite for reliability.
 \end{quote}
 \end{tcolorbox}
 
+\end{tcolorbox}
+\end{quote}
+#+end_export
+:end:
+
+** Links are blocks, too :showcase:
+:PROPERTIES:
+:CUSTOM_ID: links-are-blocks-too
+:END:
+
+[[details:Why not? :title-color teal][Mind the *gap*.]]
+
+[[badge:Thanks for :color blue][reading]]
+
+#+RESULTS[6712bb0010]:
+:results:
+#+begin_export html
+<p>
+<details class="code-details" style="padding: 1em; background-color: #fffdf8; border: 1px solid #ddd; border-top: 3px double #444; color: #1a1a1a; font-size: 0.9em;">
+<summary><strong><font face="Courier" size="3" color="teal">Why not?</font></strong></summary>
+Mind the <b>gap</b>.
+</details>
+</p>
+
+<p>
+<img src="https://img.shields.io/badge/Thanks%20for-reading-blue">
+</p>
+#+end_export
+#+begin_export latex
+\definecolor{osbe-bg}{HTML}{fffdf8}\colorlet{osbe-fg}{teal}\begin{quote}
+\begin{tcolorbox}[colback=osbe-bg,colframe=osbe-fg,title={Why not?},sharp corners,boxrule=0.4pt]
+Mind the \textbf{gap}.
 \end{tcolorbox}
 \end{quote}
 #+end_export
@@ -7933,6 +6786,1139 @@ print(x)
   Each value is Lisp, as in the list, and the pairs run up to the next =:KEY=, as Babel's do. A
   variable has no ~=~, so an operator such as ~==~ needs the list: ~:let (== "\\equiv")~.
 
+* Why special blocks? ---What they are, and what they denote :draft:
+:PROPERTIES:
+:CUSTOM_ID:   org-special-block-extras-motivation
+:TITLE:       org-special-block-extras: Why special blocks?
+:DESCRIPTION: What an Org block is, what it denotes in HTML and LaTeX, and why one definition should serve both.
+:END:
+
+An Org block of type 𝒳 is text enclosed in =#+begin_𝒳= and =#+end_𝒳=. Upon export, it modifies that text: say, to
+center it, or to display it as code. So a block /denotes/ a function, from text to text; we need only a pleasant way to
+write such functions.
+
+** Write once, generate many
+:PROPERTIES:
+:CUSTOM_ID: write-once-generate-many
+:END:
+
+The aim is to write something once using Org-mode markup
+then generate the markup for multiple backends.
+That is, /*write once, generate many!*/
+
+In particular, we are concerned with /‘custom’, or ‘special’, blocks/ which
+delimit how a particular region of text is supposed to be formatted according to
+the possible export backends.  In some sense, special blocks are meta-blocks.
+Rather than writing text in, say, LaTeX environments using LaTeX commands or in
+HTML =div='s using HTML tags, we promote using Org-mode markup in special blocks
+---Org markup cannot be used explicitly within HTML or LaTeX environments.
+
+/Special blocks/, like ~centre~ and ~quote~, allow us to use Org-mode as the primary
+interface regardless of whether the final result is an HTML or PDF article;
+sometime we need to make our own special blocks to avoid a duplication of
+effort.  However, this can be difficult and may require familiarity with
+relatively advanced ELisp concepts, such as macros and hooks; as such, users may
+not be willing to put in the time and instead use ad-hoc solutions.
+
+It is hoped that the ease of creating custom special blocks will be a gateway for many Emacs users to start using Lisp.
+
+** What is a special block?
+:PROPERTIES:
+:CUSTOM_ID: what-is-a-special-block
+:END:
+
+An Org mode block is a region of text surrounded by =#+BEGIN_𝒳 … #+END_𝒳=; they
+  serve various purposes as summarised in the table below.  However, we shall
+  *use such blocks to execute arbitrary code on their contents*.
+
+  | 𝒳       | Description                                        |
+  |---------+----------------------------------------------------|
+  | =example= | Format text verbatim, leaving markup as is         |
+  | =src=     | Format source code                                 |
+  | =center=  | Centre text                                        |
+  | =quote=   | Format text as a quotation ---ignore line breaks   |
+  | =verse=   | Every line is appended with a line break           |
+  | =tiny=    | Render text in a small font; likewise =footnotesize= |
+  | =comment= | Completely omit the text from export               |
+
+  - They can be folded and unfolded in Emacs by pressing TAB in the =#+BEGIN= line.
+  - The contents of blocks can be highlighted as if they were of language ℒ such
+    as =org, html, latex, haskell, lisp, python, …= by writing =#+BEGIN_𝒳 ℒ= on the
+    starting line, where ~𝒳~ is the name of the block type.
+  - Verbatim environments =src= and =example= may be followed by switch =-n= to
+    display line numbers for their contents.
+
+I use [[https://github.com/alhassy/emacs.d#org-mode-templates-a-reason-i-generate-templates-][snippets in my init]] to quickly insert special blocks (•̀ᴗ•́)و
+
+#+begin_box
+ You can ‘zoom in temporarily’, /narrowing/ your focus to only on a particular
+ block, with doc:org-narrow-to-element, ~C-x n e~, to make your window only show
+ the block.  Then use ~C-x n w~ to /widen/ your vision of the buffer's contents.
+#+end_box
+
+#+begin_details Warning! Special blocks of the same kind do not nest!
+By their very nature, special blocks of /the same name/ cannot be nested ---e.g.,
+try to put one ~quote~ block within another and see what (does not) happen.
+#+end_details
+
+** What does a block denote?
+:PROPERTIES:
+:CUSTOM_ID: what-does-a-block-denote
+:END:
+
+By default, a block is a LaTeX environment, and an HTML =div=.
+
+#+begin_remark Aside
+The export syntax =@@backend: 𝒳@@= inserts text 𝒳 literally as-is precisely when
+the current backend being exported to is =backend=. This is useful for inserting
+=html= snippets or =latex= commands. We can use =@@comment: 𝒳@@= to mimic inline
+comments ;-)  ---Since there is [hopefully] no backend named =comment=.
+#+end_remark
+
+#+begin_box :background-color blue
+#+begin_parallel 3
+In general, a “special block” such as
+   #+begin_example org
+   #+begin_𝒳
+   I /love/ Emacs!
+   #+end_𝒳
+   #+end_example
+
+#+columnbreak:
+
+   Exports to LaTeX as:
+   #+begin_src latex :exports code
+   \begin{𝒳}
+   I \emph{love} Emacs!
+   \end{𝒳}
+   #+end_src
+
+#+columnbreak:
+
+   Exports to HTML as:
+   #+begin_src html
+   <div class="𝒳">
+   I <em>love</em> Emacs!
+   </div>
+   #+end_src
+#+end_parallel
+#+end_box
+
+#+begin_center
+/Notice that the standard org markup is also translated according to the export
+type./
+#+end_center
+
+If the ~𝒳~ environment exists in a backend ---e.g., by some ~\usepackage{⋯}~ or
+manually with ~\newenvironment{𝒳}{⋯}{⋯}~ in LaTeX--- then the file will compile
+without error.  Otherwise, you need to ensure it exists ---e.g., by defining the
+backend formatting manually yourself.
+
+#+begin_remark Aside
+LaTeX packages that a user needs consistently are declared in the
+ list ~org-latex-packages-alist~. See its documentation, with ~C-h o~,
+to learn more.  To export to your own LaTeX classes, ~C-h o org-latex-classes~.
+#+end_remark
+
+#+begin_box What is an HTML ‘div’? :background-color pink
+A ~div~ tag defines a division or a section in an HTML document that is styled in
+a particular fashion or has JavaScript code applied to it.  For example
+---placing the following in an ~#+begin_export html ⋯ #+end_export~--- results in
+a section of text that is editable by the user ---i.e., one can just alter text
+in-place--- and its foreground color is red, while its background color is
+light blue, and it has an uninformative tooltip.
+#+begin_parallel
+_Source_
+#+begin_src html
+<div contenteditable="true"
+     title="woah, a tool tip!"
+     style="color:red; background-color:lightblue">
+This is some editable text! Click me & type!
+</div>
+#+end_src
+
+_Result_
+
+#+begin_export html
+<div contenteditable="true"
+     title="woah, a tool tip!"
+     style="color:red; background-color:lightblue">
+This is some editable text! Click me & type!
+</div>
+#+end_export
+#+end_parallel
+#+end_box
+
+#+begin_box What is a CSS ‘class’?
+To use a collection of style settings repeatedly, we may declare them in a =class=
+---which is just an alias for the ;-separated list of =attribute:value=
+pairs. Then our ~div~'s refer to that particular ~class~ name.
+
+#+begin_parallel :bar t
+For example, in an HTML export block, we may declare the following style class
+named ~red~.
+#+begin_example org
+#+begin_export html
+<style>
+.red { color:red; }
+</style>
+#+end_export
+#+end_example
+
+#+columnbreak:
+
+Now, the above syntax with ~𝒳~ replaced by ~red~ works as desired in HTML export:
+HTML now knows of a class named ~red~.
+
+For instance, now this
+#+begin_src C
+,#+begin_red
+I /love/ Emacs!
+,#+end_red
+#+end_src
+Results in:
+#+begin_red
+I /love/ Emacs!
+#+end_red
+
+This approach, however, will not work if we want to produce LaTeX and so
+requires a duplication of efforts. We would need to declare such formatting once
+for each backend.
+
+#+end_parallel
+#+end_box
+
+** Why not use LaTeX or HTML directly?
+:PROPERTIES:
+:CUSTOM_ID: why-not-use-latex-or-html-directly
+:END:
+
+- We can no longer use Org markup within them.
+- We are committed to one export type; the other needs its own styling, a duplication of effort.
+
+** A block is a function
+:PROPERTIES:
+:CUSTOM_ID: a-block-is-a-function
+:END:
+
+Instead, we declare what a block denotes, once, in the style of a ~defun~:
+
+#+begin_src emacs-lisp
+(org-defblock stutter (&optional (reps 2) &context contents)
+  "Output the CONTENTS of the block REPS many times."
+  (s-repeat reps contents))
+#+end_src
+
+We call it in the style of a =src= block, its arguments on its first line:
+
+#+begin_example org
+,#+begin_stutter 5
+Emacs for the win :-)
+,#+end_stutter
+#+end_example
+
+Upon export, to HTML or LaTeX, its contents are repeated, /stuttered/, 5 times. There's no need of =#+ATTR= clauses to
+pass parameters around, nor of hooks and export filters. The same definition gives us a link, =[[stutter:5][Emacs]]=.
+
+See [[https://alhassy.com/org-special-block-extras-developers-guide][the developer's guide]] for more; or try [[https://alhassy.com/org-special-block-extras-practice-problems][some practice problems]].
+
+* Org links are functions, too ---How do I make a new link type? :draft:
+:PROPERTIES:
+:CUSTOM_ID:   org-special-block-extras-link-types
+:TITLE:       org-special-block-extras: How do I make a new link type?
+:DESCRIPTION: What links are for, how Org itself defines a link type, piece by piece, and how org-deflink does so.
+:END:
+
+#+begin_center
+/Sometimes using a block is too verbose and it'd be better to ‘inline’ it; for
+this, we use Org's link mechanism./
+#+end_center
+
+** What would I use links for?
+:PROPERTIES:
+:CUSTOM_ID: what-would-i-use-links-for
+:END:
+
++ Buttons :: =[[elisp:(find-file user-init-file)][Go to my init!]]= is a nice
+  clickable-/actionable/ button within Emacs. The =elisp= link is part of Emacs.
+
++ Textual expansions :: Org's own =src_elisp[:results raw]{user-full-name}= expands, upon export, to /Musa
+  Al-hassy/ on my machine. Or maybe we want a splash of color in our lives:
+  =*<pink: super neato stuff>*= becomes *<pink: super neato stuff>*.
+
+  Similarly, Org's own target ~<<usefulness-of-links>>~ becomes:
+  <<usefulness-of-links>>. When you click on it, the URL of the webpage
+  changes: It is a local anchor to a possibly interesting location in your
+  article.
+
+  More aesthetically, =<badge: Emacs | is awesome | blue |
+  https://www.google.com/search?q=hello%20world | gnu-emacs>= exports to <badge:
+  Emacs | is awesome | blue | https://www.google.com/search?q=hello%20world |
+  gnu-emacs>.
+
+  These link types are all in [[https://alhassy.com/org-special-block-extras-user-guide][the guide]].
+
++ Definitions / Personal Glossary :: =doc:thread-first= and =doc:family=
+  export as the link labels but with tooltips for the Lisp function
+  doc:thread-first, and for the English definition of doc:family. Likewise, for
+  my personal documentation of a phrase, by way of a =documentation= block.
+
+  Similarly, =[[kbd:M-s h .]]= becomes [[kbd:M-s h .]], which has a tooltip for
+  the Lisp function associated with the keybinding.
+
+
+
+*** A mini-article, using the above
+:PROPERTIES:
+:CUSTOM_ID: a-mini-article-using-the-above
+:END:
+
+kbd:C-x_ESC_ESC invokes
+doc:repeat-complex-command, you will see a Lisp form of the previous /interactive/
+action you performed. You can press kbd:RET to repeat that command, or, more
+likely, to convert your actions to Lisp code for a personal function.
+
+This is a super neato way to get Lisp from your actions.
+Conversely, use <kbd: M-: > to evaluate any Lisp you have in-hand 😉
+
+badge:Emacs|is_so_cool|informational||gnu-emacs
+
+** Functions, macros, links
+:PROPERTIES:
+:CUSTOM_ID: functions-macros-links
+:END:
+
+
+Just as there is doc:defun for “def”ining “fun”ctions and doc:defmacro for
+“def”ining “mac”ros, there is also doc:org-deflink for “def”ining “link”s for
+“O”rg, and it behaves similar to them.
+
+However, there are usually multiple ways to define things ---e.g., macros are
+code-valued functions defined with doc:cl-defun. Indeed, Org links are popularly
+defined using doc:org-link-set-parameters ---which, unlike doc:org-deflink, is not
+consistent with [[doc:defun]]--- and so let's take a look at it first.
+
+** The long way: ~org-link-set-parameters~
+:PROPERTIES:
+:CUSTOM_ID: the-long-way-org-link-set-parameters
+:END:
+
+ Use src_emacs-lisp[:exports code]{(org-link-set-parameters params)} to add a new
+ link type ---an older obsolete method is doc:org-add-link-type.  The list of all
+ supported link types is doc:org-link-parameters; its documentation identifies
+ the possibilities for =params=.
+
+  Let's produce an example link type, then discuss its code.
+
+  Intended usage:
+  Raw use, =example:salam=, and descriptive, =[[example:hola][using ‘example’ link type]]= ^_^
+  [[file:images/example_link.png]]
+
+  # The “(ref:𝓍𝓍𝓍)” declarations are for line number referencing and not
+  # part of the Lisp code needed to produce the example link type.
+  # Consult the HTML/PDF rendition of this file or tangle the block below.
+  # #
+  #+begin_src emacs-lisp -n -r
+(org-link-set-parameters
+  ;; The name of the new link type, usage: “example:label”
+  "example"  (ref:extype)
+
+  ;; When you click on such links, “let me google that for you” happens
+  :follow (lambda (label) (browse-url (concat "https://lmgtfy.com/?q=" label))) (ref:exfollow)
+
+  ;; Upon export, make it a “let me google that for you” link
+  :export (lambda (label description backend)     (ref:exexport)
+            (format (pcase backend
+                      ('html "<a href=\"%s\">%s</a>")
+                      ('latex "\\href{%s}{%s}")
+                      (_ "I don’t know how to export that!"))
+                    (concat "https://lmgtfy.com/?q=" label)
+                    (or description label)))
+
+  ;; These links should *never* be folded in descriptive display;
+  ;; i.e., “[[example:lable][description]]” will always appear verbatim
+  ;; and not hide the first pair […].
+  ;; :display 'full (ref:exdisplay)
+
+  ;; The tooltip alongside a link
+  :help-echo (lambda (window object position)   (ref:exhelpecho)
+               (save-excursion
+                 (goto-char position)
+                 (-let* (((&plist :path :format :raw-link :contents-begin :contents-end)
+                          (cadr (org-element-context)))
+                         ;; (org-element-property :path (org-element-context))
+                         (description
+                          (when (equal format 'bracket)
+                            (copy-region-as-kill contents-begin contents-end)
+                            (substring-no-properties (car kill-ring)))))
+                   (format "“%s” :: Let me google “%s” for you -__- %s and %s"
+                          raw-link (or description raw-link)))))
+
+  ;; How should these links be displayed
+  :face '(:foreground "red" :weight bold    (ref:exface)
+          :underline "orange" :overline "orange")
+
+  ;; Any special keybindings when cursour is on this link type?
+  ;; On ‘example:’ links, C-n/p to go to the next/previous such links.
+ :keymap (let ((map (copy-keymap org-mouse-map)))
+           ;; Populate the keymap
+           (define-key map (kbd "C-p")
+             (lambda () (interactive) (re-search-backward "example:" nil t)))
+           (define-key map (kbd "C-n")
+             (lambda () (interactive) (re-search-forward "example:" nil t)))
+           ;; Return the keymap
+           map))
+  #+end_src
+
+  + Line [[(extype)]] ="example"= :: Add a new =example= link type.
+    - If the type already exists, update it with the given arguments.
+
+    The syntax for a raw link is =example:path=
+    and for the bracketed descriptive form =[[example:path][description]]=.
+
+    - Some of my intended uses for links including coloring text and doing
+      nothing else, as such the terminology ‘path’ is not sufficiently generic and
+      so I use the designation ‘label’ instead.
+
+  + Line [[(exfollow)]] =:follow= :: What should happen when a user clicks on such links?
+
+    This is a function taking the link path as the single argument and does
+    whatever is necessary to “follow the link”, for example find a file or display
+    a message. In our case, we open the user's browser and go to a particular URL.
+
+  + Line [[(exexport)]] =:export= :: How should this link type be exported to HTML, LaTeX, etc?
+
+    This is a three-argument function that formats the link according to the given
+    backend, the resulting string value os placed literally into the exported
+    file. Its arguments are:
+
+    1. =label= ⇒ the path of the link, the text after the link type prefix
+    2. =description= ⇒ the description of the link, if any
+    3. =backend= ⇒ the export format, a symbol like =html= or =latex= or =ascii=.
+
+    In our example above, we return different values depending on the =backend=
+    value.
+
+    - If =:export= is not provided, default Org-link exportation happens.
+
+  + Line [[(exdisplay)]] =:display= :: Should links be prettily folded away when a description
+    is provided?
+
+  + Line [[(exhelpecho)]] =:help-echo= :: What should happen when the user's mouse is over
+    the link?
+
+    This is *either a string or a string-valued function* that takes the current
+    window, the current buffer object, and its position in the current window.
+
+    In our example link, we go to the position of the object, destructure the Org
+    link's properties using ~-let~, find the description of the link, if any, then
+    provide a string based on the link's path and description.
+
+    #+begin_details The general textual property ‘help-echo’
+    We may use ~help-echo~ to attach tooltips to arbitrary text in a file, as
+    follows. I have found this to be useful in [[https://alhassy.github.io/next-700-module-systems/prototype/package-former.html][*metaprogramming*]] to have
+    elaborated, generated, code shown as a tooltip attached to its named
+    specification.
+    #+begin_src emacs-lisp
+;; Nearly instantaneous display of tooltips.
+(setq tooltip-delay 0)
+
+;; Give user 30 seconds before tooltip automatically disappears.
+(setq tooltip-hide-delay 300)
+
+(defun tooltipify (phrase notification &optional underline)
+  "Add a tooltip to every instance of PHRASE to show NOTIFICATION.
+
+We only add tooltips to PHRASE as a standalone word, not as a subword.
+
+If UNDERLINE is provided, we underline the given PHRASE so as to
+provide a visual clue that it has a tooltip attched to it.
+
+The PHRASE is taken literally; no regexp operators are recognised."
+  (assert (stringp phrase))
+  (assert (stringp notification))
+  (save-excursion  ;; Return cursour to current-point afterwards.
+    (goto-char 1)
+    ;; The \b are for empty-string at the start or end of a word.
+    (while (search-forward-regexp (format "\\b%s\\b" (regexp-quote phrase))
+                                  (point-max) t)
+      ;; (add-text-properties x y ps)
+      ;; ⇒ Override properties ps for all text between x and y.
+      (add-text-properties (match-beginning 0)
+                           (match-end 0)
+                           (list 'help-echo (s-trim notification)))))
+ ;; Example use
+(tooltipify
+  "Line"
+  "A sequential formatation of entities or the trace of a particle in linear motion")
+    #+end_src
+
+  Useful info on tooltips:
+  + [[https://www.gnu.org/software/emacs/manual/html_node/elisp/Changing-Properties.html][Changing text properties ---GNU]]
+  + [[http://kitchingroup.cheme.cmu.edu/blog/2013/04/12/Tool-tips-on-text-in-Emacs/][Tooltips on text in Emacs ---Kitchin]]
+  + [[http://kitchingroup.cheme.cmu.edu/blog/2016/03/16/Getting-graphical-feedback-as-tooltips-in-Emacs/][Getting graphical feedback as tooltips in Emacs ---Kitchin]]
+  + [[https://stackoverflow.com/questions/293853/defining-new-tooltips-in-emacs][Defining new tooltips in Emacs ---Stackoverflow]]
+
+    #+end_details
+
+  + Line [[(exface)]] =:face= :: What textual properties do these links possess?
+
+    This is *either a face or a face-valued function* that takes the current link's
+    path label as the only argument. That is, we could change the face according
+    to the link's label ---which is what we will do for the =color= link type as in
+    =[[color:brown][hello]]= will be rendered in brown text.
+
+    - If ~:face~ is not provided, the default underlined blue face for Org links is used.
+    - [[https://www.gnu.org/software/emacs/manual/html_node/elisp/Faces.html][Learn more about faces!]]
+
+  + More :: See =org-link-parameters= for documentation on more parameters.
+
+** The short way: ~org-deflink~
+:PROPERTIES:
+:CUSTOM_ID: the-short-way-org-deflink
+:END:
+
+For export purposes, a link is a string-valued function whose inputs are its label, its description, and the export
+backend. So ~org-deflink~ takes a name, and an arglist of those inputs, as ~cl-defun~ does; the rest says how the link
+looks and behaves. By way of example, here is the above again, tooltip and next/previous keys included for free:
+
+#+begin_src emacs-lisp
+(org-deflink example (label &optional description backend)
+  "Let me google that for you."
+  :face '(:foreground "red" :weight bold :underline "orange" :overline "orange")
+  :follow (browse-url (concat "https://lmgtfy.com/?q=" label))
+  :export (format (if (eq backend 'latex) "\\href{%s}{%s}" "<a href=\"%s\">%s</a>")
+                  (concat "https://lmgtfy.com/?q=" label)
+                  (or description label)))
+#+end_src
+
+See [[https://alhassy.com/org-special-block-extras-developers-guide#make-your-own-links][the developer's guide]] for more, such as links that take named arguments.
+
+* Practice problems ---Now you try! :draft:
+:PROPERTIES:
+:CUSTOM_ID:   org-special-block-extras-practice-problems
+:TITLE:       org-special-block-extras: Practice problems
+:DESCRIPTION: Make blocks of our own, in a few lines of Lisp each: stutter, rename, spoilers, and proof trees; solutions included.
+:END:
+
+The Lisp we need is in [[https://alhassy.com/elisp-cheat-sheet][our Elisp cheat sheet]].
+
+The first problem is to /get you going with Lisp/, the next two are actually
+useful blocks.  The =rename= is useful for when you want to change some names or
+translate some words; [[doc:org--spoiler-block][spoiler]] is useful when we want to test a student's
+understanding, or to subtly hide the answer to a puzzle so the reader has the
+opportunity to attempt solving it.
+
+
+** An opportunity to learn: ~solution~
+:PROPERTIES:
+:CUSTOM_ID: an-opportunity-to-learn-solution
+:END:
+
+The following tiny block is composed from two [[doc:org--details-block][details]] blocks and a [[doc:org--box-block][box]] block.
+It is intended to give the reader another
+opportunity to make sure they have tried to solve the puzzle posed in the main
+text before seeing the answer ----this works well in HTML, not so in LaTeX.
+
+#+begin_src emacs-lisp
+(org-defblock solution
+  (&optional (title "Solution")
+   &key (reprimand "Did you actually try? Maybe see the ‘hints’ above!") (really "Solution, for real")
+   &context raw-contents)
+  "Show the answers to a problem, but with a reprimand in case no attempt was made."
+  (org-thread-blockcall raw-contents
+                    (details really :title-color "red")
+                    (box reprimand :background-color "blue")
+                    (details title)))
+#+end_src
+
+E.g., what is 1 + 1?
+
+#+begin_spoiler
+((Useless)) Hint: ((What is a number?))
+#+end_spoiler
+
+#+begin_solution
+The answer is 2.
+
+If you're interested in such ‘fundamental’ questions, consider reading
+  Russel and Whitehead's /Principa Mathematica/ ;-)
+#+end_solution
+
+The above box was created from:
+#+begin_src C
+,#+begin_solution
+The answer is 2.
+
+If you're interested in such ‘fundamental’ questions, consider reading
+  Russel and Whitehead's /Principa Mathematica/ ;-)
+,#+end_solution
+#+end_src
+
+We make use of this block below ;-)
+
+** Sttutttterrr
+  :PROPERTIES:
+  :CUSTOM_ID: sttutttterrr
+  :END:
+
+Define a block [[doc:org--stutter-block][stutter]] so that the following examples behave as shown.
+
+#+begin_details Hints
+1. You need at-most 5 lines of Lisp.
+2. These functions /may/ be useful: doc:s-repeat, doc:numberp,
+   doc:string-to-number
+#+end_details
+
+#+begin_box Examples
+
+#+begin_parallel :bar t
+The following outputs, well, nothing, since we asked for zero repetitions.
+#+begin_src org
+,#+begin_stutter 0
+
+words
+
+more words
+,#+end_stutter
+#+end_src
+
+#+begin_stutter 0
+
+Body0
+
+Body1
+
+#+end_stutter
+
+#+columnbreak:
+
+In contrast …
+#+begin_org :ignore t :showcase t
+[[stutter:5][woah, I'm repeated 5 times!]]
+#+end_org
+
+#+RESULTS[d5161978fa]:
+:results:
+#+begin_export html
+<p>
+woah, I'm repeated 5 times!woah, I'm repeated 5 times!woah, I'm repeated 5 times!woah, I'm repeated 5 times!woah, I'm repeated 5 times!
+</p>
+#+end_export
+#+begin_export latex
+woah, I'm repeated 5 times!woah, I'm repeated 5 times!woah, I'm repeated 5 times!woah, I'm repeated 5 times!woah, I'm repeated 5 times!
+#+end_export
+:end:
+#+end_parallel
+#+end_box
+
+#+begin_solution
+#+begin_src emacs-lisp
+(org-defblock stutter (&optional (reps 2) &context contents)
+  "Output the CONTENTS of the block REPS many times"
+  (-let [num (if (numberp reps) reps (string-to-number reps))]
+    (s-repeat num contents)))
+#+end_src
+
+#+end_solution
+** Textual Substitution ---A translation tool
+  :PROPERTIES:
+  :CUSTOM_ID: textual-substitution
+  :END:
+
+Define a block
+=rename= so that the following examples behave as shown.
+
+#+begin_details Hints
+1. It can be done in less than 10 lines of Lisp.
+2. First, try to doc:s-replace-all the substitution
+   ~'(("Allah" . "God") ("Yacoub". "Jacob") ("Yusuf" . "Joseph"))~
+   only.
+3. Then take out such hard-coded substitutions … these functions /may/ be helpful:
+   doc:--map / doc:-map, doc:s-split, doc:s-trim
+#+end_details
+
+#+begin_box Examples
+
+# This…
+#+begin_example org
+,#+begin_rename "Allah to God, Yacoub to Jacob, Yusuf to Joseph"
+Quran 12-4: *_Yusuf_* said to his father ( _*Yacoub*_ ), /“O my father, indeed I have seen (in a dream) eleven
+stars and the sun and the moon; I saw them prostrating to me.”/
+,#+end_rename
+#+end_example
+Yields…
+
+Quran 12-4: *_Joseph_* said to his father ( _*Jacob*_ ), /“O my father, indeed I have seen (in a dream) eleven
+stars and the sun and the moon; I saw them prostrating to me.”/
+
+--------------------------------------------------------------------------------
+As a link, no quotes are needed:
+#+begin_example org
+[[rename:Pharaoh to Firaun, Joseph to Yusuf][Genesis 41-17: Pharaoh said unto Joseph, /In my dream, behold, I stood upon the
+bank of the river/ …]]
+#+end_example
+Yields…
+
+Genesis 41-17: Firaun said unto Yusuf, /In my dream, behold, I stood upon the bank of the river/ …
+
+#+end_box
+
+#+begin_solution
+#+begin_src emacs-lisp
+(org-defblock rename (&optional (list "") &context contents)
+  "Perform the given LIST of substitutions on the text.
+The LIST is a comma separated list of ‘to’ separated symbols.
+In a link, no quotes are needed.
+
+Substitution is handy enough that every block has it: the :let switch, much as a src block's :var, replaces
+whole words and operators by the values of Lisp forms; e.g., #+begin_box :let (Yusuf \"Joseph\" -> \"⇒\")."
+  (s-replace-all
+   (--map (cons (car it) (cadr it))
+          (--map (s-split " to " (s-trim it))
+                 (s-split "," list)))
+   contents))
+#+end_src
+
+#+end_solution
+
+Substitution is handy enough that every block has it: the [[#switches-for-every-block][:let switch]], much as a src block's
+=:var=, replaces whole words ---and operators such as =->=--- by the values of Lisp forms. By way of
+example, =#+begin_box :let (Yusuf "Joseph" -> "⇒")= is a box whose =Yusuf= reads =Joseph=, and whose
+=p -> q= reads =p ⇒ q=.
+
+** Spoilers! ---“fill in the blanks”
+  :PROPERTIES:
+  :CUSTOM_ID: spoilers
+  :END:
+
+# Warning: Enabling the following ruins the beautiful kbd:𝒳 styling, upon export.
+# +html_head: <style>
+# +html_head: .spoiler {color: grey; background-color:grey;}
+# +html_head: .spoiler:hover {color: black; background-color:white;}
+# +html_head: <style>
+# Example use: <span class="spoiler"> test </span>
+
+Define a block [[doc:org--spoiler-block][spoiler]] so that the following examples behave as shown.
+
+#+begin_details Hints
+1. It can be done in less than 10 lines of Lisp.
+2. You will need the following style setup …
+   #+begin_example org
+#+html_head: <style>
+#+html_head: .spoiler {color: grey; background-color:grey;}
+#+html_head: .spoiler:hover {color: black; background-color:white;}
+#+html_head: <style>
+# Example use: <span class="spoiler"> test </span>
+   #+end_example
+3. /Escape/ HTML snippets by enclosing them in =@@html: … @@= ---as discussed above
+   in the introduction to special blocks.
+4. The functions  doc:s-replace-regexp and doc:regexp-quote /may/ be useful.
+#+end_details
+
+#+begin_box Examples
+#+begin_parallel :bar t
+#+begin_example org
+,#+begin_spoiler
+((Yusuf)) said to his father ((Yacoub)), /“O my father, indeed I have seen
+((eleven stars)) and ((the sun and the moon)); I saw them prostrating to me.”/
+,#+end_spoiler
+#+end_example
+
+#+begin_spoiler
+((Yusuf)) said to his father ((Yacoub)), /“O my father, indeed I have seen
+((eleven stars)) and ((the sun and the moon)); I saw them prostrating to me.”/
+#+end_spoiler
+
+#+columnbreak:
+
+#+begin_example org
+,#+begin_spoiler :left "[" :right "]"
+[Yusuf] said to his father [Yacoub], /“O my father, indeed I have seen
+[eleven stars] and [the sun and the moon]; I saw them prostrating to me.”/
+,#+end_spoiler
+#+end_example
+
+#+begin_spoiler :left "[" :right "]"
+[Yusuf] said to his father [Yacoub], /“O my father, indeed I have seen
+[eleven stars] and [the sun and the moon]; I saw them prostrating to me.”/
+#+end_spoiler
+
+#+end_parallel
+#+end_box
+
+#+begin_solution
+Rather than having auxiliary ~#+html_head:~ styling settings, we have moved the
+styling information to the ~defblock~ declaration /and/ are using the main argument
+to color the spoiler ---which defaults to grey ;-)
+
+--------------------------------------------------------------------------------
+
+For example, the next segment of text is in a block ~#+begin_spoiler pink~ ...
+#+begin_spoiler pink
+((Yusuf)) said to his father ((Yacoub)), /“O my father, indeed I have seen
+((eleven stars)) and ((the sun and the moon)); I saw them prostrating to me.”/
+#+end_spoiler
+
+Whereas, the following begins with ~#+begin_spoiler orange~ ...
+#+begin_spoiler orange
+((Yusuf)) said to his father ((Yacoub)), /“O my father, indeed I have seen
+((eleven stars)) and ((the sun and the moon)); I saw them prostrating to me.”/
+#+end_spoiler
+
+--------------------------------------------------------------------------------
+
+#+begin_src emacs-lisp
+(org-defblock spoiler (&optional (color "grey") &key (left "((") (right "))") &context backend contents)
+  "Hide text enclosed in double parens ((like this)) as if it were spoilers.
+   LEFT and RIGHT may be other kinds of delimiters.
+   The main argument, COLOR, indicates which color to use.
+
+For LaTeX, this becomes “fill in the blanks”, with the answers
+in the footnotes."
+  (if (equal backend 'latex)
+      (s-replace-regexp
+       (concat (regexp-quote left) "\\(.*?\\)" (regexp-quote right))
+       "@@latex:\\\\fbox{\\\\phantom{\\1}}\\\\footnote{\\1}@@"
+       contents)
+  (-let [id (gensym)]
+    (concat
+     ;; In HTML, a ‘style’ can be, technically, almost anywhere...
+     (format
+      "<style> #%s {color: %s; background-color:%s;}
+       #%s:hover {color: black; background-color:white;} </style>
+       " id color color id)
+     (s-replace-regexp
+      (concat (regexp-quote left) "\\(.*?\\)" (regexp-quote right))
+      (format "@@html:<span id=\"%s\"> \\1 </span>@@" id)
+      contents)))))
+#+end_src
+
+Its regular expression hides phrases on a single line only. The package's [[doc:org--spoiler-block][spoiler]] instead searches for the closing
+delimiter up to the paragraph's end, so a phrase may wrap over many lines:
+#+begin_spoiler
+He saw them prostrating to him: ((eleven stars, along with the sun and
+the moon, all of which he told his father about)).
+#+end_spoiler
+
+There's actually a problem with this ‘solution’; can you find it?
+#+begin_spoiler
+Hint: ((Try the link form and see how it breaks!))
+#+end_spoiler
+#+end_solution
+
+** Judgements: Inference rules and proof trees
+    :PROPERTIES:
+    :CUSTOM_ID: judgements-inference-rules-and-proof-trees
+    :END:
+
+ Using a mixture of ~\frac~ and ~\displaystyle~, define a block [[doc:org--tree-block][tree]] so that the
+ following examples behave as shown. Hint: doc:org-list-to-lisp and
+ doc:with-temp-buffer may be useful ;-)
+
+#+begin_box Programming ≈ Proving
+#+begin_parallel
+*Source*
+#+begin_src org
+,#+begin_tree
+  + Function Application :: f(a) : B
+    - a : A
+    - f : A → B
+
+  + Modus Ponens :: q
+    - p
+    - p ⇒ q
+,#+end_tree
+#+end_src
+
+# +columnbreak:
+
+*Result*
+#+begin_tree
++ Function Application :: f(a) : B
+  - a : A
+  - f : A → B
+
++ Modus Ponens :: q
+  - p
+  - p ⇒ q
+#+end_tree
+#+end_parallel
+#+end_box
+
+#+begin_solution
+#+begin_src emacs-lisp
+(defun org--list-to-math (lst)
+  "Get a result LST from ORG-LIST-TO-LISP and render it as a proof tree."
+  (cond
+   ((symbolp lst) "")
+   ((symbolp (car lst)) (org--list-to-math (cadr lst)))
+   (t
+    (-let* (((conclusion₀ children) lst)
+            ((name named?) (s-split " :: " conclusion₀))
+            (conclusion (or named? conclusion₀)))
+      (if (not children)
+          (if named? (format "\\frac{}{%s}[%s]" conclusion name) conclusion)
+        (format "\\frac{\\displaystyle %s}{%s}%s"
+                (s-join " \\qquad "
+                        (mapcar #'org--list-to-math children))
+                conclusion
+                (if named? (format "[\\text{%s}]" name) "")))))))
+
+(org-defblock tree (&context raw-contents)
+  "Write a proof tree using Org-lists.
+
+To get
+
+         premises₀  …   premisesₙ
+       ────────────────────────────[ reason ]
+               conclusion
+
+You type
+
+       ,#+begin_tree
+       + reason :: conclusion
+         - premises₀
+         - premises₁
+         ⋮
+         - premisesₙ
+       ,#+end_tree
+
+Where each premisesᵢ may, recursively, also have named reasons
+and (indented) child premises of its own.
+
+If there are multiple trees, they are shown one after the other.
+
+The text in this block is maths, as a math block's is; so our links,
+such as red:x and [[tooltip:x][a tip]], and Org's *markup* are LaTeX's;
+see `org--math-markup'.
+
+A proof tree, derivation, is then just a deeply nested
+itemisation.  For instance, assuming P = Q(X), X = Y, Q(Y) = R,
+the following proves P = R.
+
+  ,#+begin_tree
+  + Trans :: P = R
+    - P = Q(X)
+      + ✓
+    - Trans :: Q(X) = R
+      + Trans :: Q(X) = Q(Y)
+        - Refl :: Q(X) = Q(X)
+          + ✓
+        - Leibniz :: Q(X) = Q(Y)
+          + X = Y
+            - ✓
+      + Sym :: Q(Y) = R
+        - R = Q(Y)
+          - ✓
+  ,#+end_tree"
+  (s-join "" (--map (format "\\[%s\\]"
+                                (org--list-to-math it))
+                        (cdr (with-temp-buffer
+                               (insert raw-contents)
+                               (goto-char (point-min))
+                               (org-list-to-lisp))))))
+#+end_src
+
+#+end_solution
+
+  For more on these ‘proof trees’, see [[https://cpb-us-w2.wpmucdn.com/u.osu.edu/dist/a/4597/files/2014/08/Natural_Logic-2epb48e.pdf][‘Natural Logic’ by Neil Tennant]].
+  # Out of print, but downloadable as a scanned PDF as the above link.
+
+\[\] (*/Warning!/* For MathJax to activate, you should have some math ~$...$~
+somewhere /besides/ the ~tree~ blocks; just ~\[\]~ suffices. )
+
+* Case studies ---Blocks of our own, worked through :draft:
+:PROPERTIES:
+:CUSTOM_ID:   org-special-block-extras-case-studies
+:TITLE:       org-special-block-extras: Case studies
+:DESCRIPTION: Blocks of our own, worked through: an editor's remarks, numbered theorems, blocks made of blocks, and one look per backend.
+:END:
+
+** Remarks: an editor gives feedback in place
+:PROPERTIES:
+:CUSTOM_ID: remarks-an-editor-gives-feedback-in-place
+:END:
+
+Suppose we want to devise a simple special block for editors to provide
+ constructive feedback to authors so that the feedback appears as top-level
+ elements of the resulting exported file ---instead of comments that may
+ accidentally not be handled by the author.
+
+ In order to showcase the multiple bells and whistles of the system, the snippet
+ below is twice as long than it needs to be, but it is still reasonably small and
+ accessible.
+ #+begin_src emacs-lisp
+;; We can use variable values when defining new blocks
+(setq angry-red '(:foreground "red" :weight bold))
+
+;; This is our 𝒳, “remark”.
+;; As a link, it should be shown angry-red;
+;; it takes two arguments: “color” and “signoff”
+;; with default values being "red" and "".
+(org-defblock rremark
+  (&optional (editor "Editor Remark") &key (color "red") (signoff "")
+   :link [:face angry-red] &context backend contents)
+  "Top level (HTML & LaTeX) editorial remarks; in Emacs they're angry red."
+  (format (if (equal backend 'html)
+            "<strong style=\"color: %s;\">⟦%s:  %s%s⟧</strong>"
+            "{\\color{%s}\\bfseries %s:  %s%s}")
+          color editor contents signoff))
+
+;; I don't want to change the definition, but I'd like to have the following as personalised defaults for the
+;; “rremark” block, as Babel's are for a src block; links, which have no header line, take them too.
+(setq org-babel-default-header-args:rremark '((:editor . "Jasim Jameson") (:signoff . "( Aim for success! )")))
+ #+end_src
+
+ _Example use_
+ #+begin_example org
+The sum of the first $n$ natural numbers is $\sum_{i = 0}^n i = {n × (n + 1)
+\over 2}$. Note that $n × (n + 1)$ is even.
+[[rremark:Jasim Jameson][Why are you taking about “$\mathsf{even}$” here?]]
+,#+begin_rremark Bobbert Barakallah :signoff "Thank-you for pointing this out!" :color green
+I was trying, uh ...
+
+Yeah, to explain that ${\large n × (n + 1) \over 2}$ is always an integer.
+,#+end_rremark
+
+Hence, we only need to speak about whole numbers.
+[[rremark:][Then please improve your transition sentences.]]
+ #+end_example
+
+ _Resulting rendition_
+ #+begin_quote
+ The sum of the first $n$ natural numbers is $\sum_{i = 0}^n i = {n × (n + 1)
+ \over 2}$. Note that $n × (n + 1)$ is even.
+ [[rremark:Jasim Jameson][Why are you taking about “$\mathsf{even}$” here?]]
+ #+begin_rremark Bobbert Barakallah :signoff "Thank-you for pointing this out!" :color green
+ I was trying, uh ...
+
+ Yeah, to explain that ${\large n × (n + 1) \over 2}$ is always an integer.
+ #+end_rremark
+ Hence, we only need to speak about whole numbers.
+[[rremark:][ Then please improve your transition sentences.]]
+ #+end_quote
+
+ Notice that the result contains text ---the signoff message--- that the user
+ Jasim did not write explicitly.
+
+… Why the /stuttered/ ~rremark~? Because this package comes with a ~remark~ block that
+has more bells and whistles … keep reading ;-)
+
+** Theorems: numbered, and sans paragraph breaks
+:PROPERTIES:
+:CUSTOM_ID: theorems-numbered-and-sans-paragraph-breaks
+:END:
+
+In the produced HTML code, a paragraph ~<p> bla bla </p>~ environment is added inside a ~div~; how do we prevent this from
+happening?
+
+This is hinted at in the docstrings: ~C-h o RET org-defblock~ yields
+~...In, hopefully, rare circumstances, one may refer to RAW-CONTENTS to look at the fully unparsed contents....~
+
+--------------------------------------------------------------------------------
+
+The following style ensures that the ~<p>~ tags produced by Org have their line feeds disabled
+/only while/ in a ~<div class="theorem">~.
+
+#+begin_example org
+,#+html: <style> .theorem p { display:inline; } </style>
+#+end_example
+
+With that in-hand, let's define our theorem block.
+#+begin_src emacs-lisp
+(setq my/theorem-counter 0)
+
+(org-defblock theorem (&optional title &context raw-contents)
+  "Show block contents prefixed with “Theorem 𝒏”, where the 𝒏umbering automatically increments."
+  (format "<div class=\"theorem\"><b>Theorem %s%s.</b>&nbsp;%s</div>"
+          (cl-incf my/theorem-counter)
+          (if title (format " [“%s”]" title) "")
+          (org-parse raw-contents)))
+#+end_src
+
+By way of example, these
+
+#+begin_example org
+,#+begin_theorem Russel & Whitehead
+After 372 pages, it was shown that $1 + 1 = 2$
+,#+end_theorem
+
+,#+begin_theorem
+It is said that $e^{i \cdot \pi} + 1 = 0$ is the truth.
+,#+end_theorem
+#+end_example
+
+become
+
+#+begin_quote
+*Theorem 1 [“Russel & Whitehead”].* After 372 pages, it was shown that $1 + 1 = 2$
+
+*Theorem 2.* It is said that $e^{i \cdot \pi} + 1 = 0$ is the truth.
+#+end_quote
+
+** Blocks made of blocks: ~org-thread-blockcall~
+:PROPERTIES:
+:CUSTOM_ID: blocks-made-of-blocks-org-thread-blockcall
+:END:
+
+Since [[doc:org-defblock][defblock]] let's us pretend block ---and link--- types are string-valued
+functions, then one would expect that we can compose blocks /modularly/ as
+functions compose. Somewhat analogously to doc:funcall and doc:thread-last, we
+provide a macro [[doc:org-thread-blockcall][org-thread-blockcall]].
+
+#+begin_box Example
+#+begin_src emacs-lisp
+(org-thread-blockcall raw-contents
+                  (box name)
+                  (details (upcase name) :title-color "green"))
+#+end_src
+
+≈
+
+#+begin_src org
+,#+begin_details NAME :title-color "green"
+,#+begin_box name
+contents
+,#+end_box
+,#+end_details
+#+end_src
+#+end_box
+
+** A look per backend
+:PROPERTIES:
+:CUSTOM_ID: a-look-per-backend
+:END:
+
+A block asks for the backend by ~&context~, then is a conditional on it. By way of example, this shouts boldly in HTML,
+and largely in LaTeX:
+
+#+begin_src emacs-lisp
+(org-defblock shout (&optional speaker &key :link [:face '(:foreground "orange" :weight bold)] &context backend contents)
+  "Shouts the contents: in HTML, to shout is to be bold; in LaTeX, it is what LARGE brutes do."
+  (pcase backend
+    ('html  (format "%s: <strong>%s</strong>" speaker contents))
+    ('latex (format "%s: \\emph{\\LARGE %s}" speaker contents))
+    (_      contents)))
+#+end_src
+
+** A main argument with maths needs quotes
+:PROPERTIES:
+:CUSTOM_ID: a-main-argument-with-maths-needs-quotes
+:END:
+
+The following wont work as expected...
+
+#+begin_details SDOF equations are \\(m\\ddot{x}=f(t)\\)
+The above is a differential equation with $\ddot{x}$.
+#+end_details
+
+But using quotes will fix all the problems...
+
+#+begin_details "SDOF equations are \\(m\\ddot{x}=f(t)\\)"
+The above is a differential equation with $\ddot{x}$.
+#+end_details
+
 * Make your own blocks and links ---A developer's guide
   :PROPERTIES:
   :CUSTOM_ID:   org-special-block-extras-developers-guide
@@ -8171,6 +8157,19 @@ sort [3, 1, 2]
   #+end_src
 
   Then =shout:hello= and =[[shout:hello][hey there]]= export as *HELLO* and *HEY THERE*.
+  Named arguments follow a =&key=, and are given as on a block's first line:
+
+  #+begin_src emacs-lisp
+(org-deflink shout (label &optional description backend &key (end "!") (color "red"))
+  "Shout the description, else the label."
+  :face (list :foreground (format "%s" color))
+  :export (format "%s%s" (upcase (or description label)) end))
+  #+end_src
+
+  Then =[[shout:hello :end ?!][Is that so]]= exports as *IS THAT SO?!*. Until the first argument we declare, a =:word= is
+  the label's own text; after it, one we don't declare is an error. As with a block, defaults may be set by
+  ~org-babel-default-header-args:shout~. A block's link takes the block's arguments, with no work on our part.
+
   The arglist names the label, description, and export backend, in that order; any may be
   omitted from the end ---a link that needs none has the arglist =()=--- and =(description "…")=
   gives a default. Besides =:export=, the
@@ -9350,6 +9349,24 @@ or
 
 
 or
+#+end_export
+:end:
+
+The parts may be given by name, too, in any order; the description is then the value:
+
+#+begin_org :ignore t :showcase t
+[[badge:Let me google that :color orange :logo Elixir][for you!]]
+#+end_org
+
+#+RESULTS[fde4d4a11f]:
+:results:
+#+begin_export html
+<p>
+<img src="https://img.shields.io/badge/Let%20me%20google%20that-for%20you%21-orange?logo=Elixir">
+</p>
+#+end_export
+#+begin_export latex
+
 #+end_export
 :end:
 
@@ -10723,7 +10740,6 @@ block types; whereas they currently break the HTML export.
   to its associated =#+begin_documentation= declaration block in the current
   buffer, if possible.
 
-* COMMENT How Do I make my own block and link types?
 * [#A] COMMENT README improvements
 
 Add images for the “osbe-example” results and link to the html,
@@ -10739,64 +10755,6 @@ since otherwise things don't look as nice in a markdown readme file.
 
 
   ( Markdown does not support color; go look at the HTML or PDF! )
-* COMMENT Case Studies
-** In doubt, a block's main argument should be enclosed in quotes
-:PROPERTIES:
-:CUSTOM_ID: in-doubt-a-blocks-main-argument-should-be-enclosed-in-quotes
-:END:
-
-The following wont work as expected...
-
-#+begin_details SDOF equations are \\(m\\ddot{x}=f(t)\\)
-The above is a differential equation with $\ddot{x}$.
-#+end_details
-
-But using quotes will fix all the problems...
-
-#+begin_details "SDOF equations are \\(m\\ddot{x}=f(t)\\)"
-The above is a differential equation with $\ddot{x}$.
-#+end_details
-
-
-** Example of preventing Org from adding new paragraph line breaks within div-s
-
-In the produced HTML code, a paragraph ~<p> bla bla </p>~ environment is added inside a ~div~; how do we prevent this from
-happening?
-
-This is hinted at in the docstrings: ~C-h o RET org-defblock~ yields
-~...In, hopefully, rare circumstances, one may refer to RAW-CONTENTS to look at the fully unparsed contents....~
-# TODO: The docstring should also mention “org-parse” and its use with “raw-contents”?
-
-
---------------------------------------------------------------------------------
-
-The following style ensures that the ~<p>~ tags produced by Org have their line feeds disabled
-/only while/ in a ~<div class="theorem">~.
-#+html: <style> .theorem p { display:inline; } </style>
-
-With that in-hand, let's define our theorem block.
-#+begin_src emacs-lisp
-(setq my/theorem-counter 0)
-
-(org-defblock theorem (&optional title &context raw-contents)
-  "Show block contents prefixed with “Theorem 𝒏”, where the 𝒏umbering automatically increments."
-  (format "<div class=\"theorem\"><b>Theorem %s%s.</b>&nbsp;%s</div>"
-          (cl-incf my/theorem-counter)
-          (if title (format " [“%s”]" title) "")
-          (org-parse raw-contents)))
-#+end_src
-
-To enable MathJax to load, we need some inline math, such as $x = x$. With that
-out of the way, we can look at some example uses of our “theorem” block.
-
-#+begin_theorem Russel & Whitehead
-After 372 pages, it was shown that $1 + 1 = 2$
-#+end_theorem
-
-#+begin_theorem
-It is said that $e^{i \cdot \pi} + 1 = 0$ is the truth.
-#+end_theorem
-
 * [#A] COMMENT Summary
   :PROPERTIES:
   :CUSTOM_ID: summary

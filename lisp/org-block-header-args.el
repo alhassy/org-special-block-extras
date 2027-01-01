@@ -77,7 +77,8 @@ So too are a :KEY's VAR=VALUE pairs, up to the next :KEY; see `org--header-pairs
              ;; After a :KEY, Babel's VAR=VALUE pairs run to the next :KEY, as one string.
              (pairs-end (and (keywordp (car values)) (org--header-pairs-end header beg)))
              (word-end (or link-end pairs-end end))
-             (read (unless (or link-end pairs-end) (condition-case nil (read-from-string header beg) (error nil)))))
+             ;; A ? opens no character, as in Lisp: “?!” is just punctuation.
+             (read (unless (or link-end pairs-end (eq ?? (aref header beg))) (condition-case nil (read-from-string header beg) (error nil)))))
         ;; A symbol the reader unescaped, such as `\\' read as `\', stays as written.
         (when (and read (symbolp (car read))
                    (not (equal (symbol-name (car read)) (substring header beg (cdr read)))))
@@ -92,6 +93,36 @@ So too are a :KEY's VAR=VALUE pairs, up to the next :KEY; see `org--header-pairs
   (setq org-babel-default-header-args:details \\='((:title-color . \"red\")))  ⇒  (org--header-arg-of \\='details :title-color) = \"red\""
   (let ((defaults (intern (format "org-babel-default-header-args:%s" name))))
     (and (boundp defaults) (alist-get key (symbol-value defaults)))))
+
+(defun org--block-refuse-unknown-keys (name handler-args known)
+  "(NAME, HANDLER-ARGS, KNOWN) ↦ nil when each key of the plist HANDLER-ARGS is KNOWN; else an error naming the rest."
+  (-when-let (unknown (cl-loop for key in handler-args by #'cddr
+                               unless (memq key (cons :contents-occur-as-link-description known))
+                               collect key))
+    (error "‘%s’: unknown header argument%s %s; it takes %s" name
+           (if (cdr unknown) "s" "") (mapconcat #'symbol-name unknown " ")
+           (if known (mapconcat #'symbol-name known " ") "no header arguments"))))
+
+(defun org--link-arguments (label keys)
+  "Returns (MAIN . PLIST): a link's LABEL split where the first of KEYS opens, the rest read as a block's header line.
+  (org--link-arguments \"Why not? :color red :n 2\" \\='(:color :n))  ⇒  (\"Why not?\" :color red :n 2)
+Until one of KEYS, a :word is LABEL's own text, as links' labels are often prose."
+  (let ((start (and keys (string-match (format "\\(?:\\`\\|[ \t\n]+\\)\\(%s\\)\\(?:[ \t\n]\\|\\'\\)" (regexp-opt (-map #'symbol-name keys)))
+                                       (or label "")))))
+    (if (not start) (list label)
+      (cons (substring label 0 start) (org--header-plist (substring label start))))))
+
+(defun org--header-plist (header)
+  "Returns HEADER, text opening with a :KEY, as a plist; a :KEY followed by another, or by nothing, is t.
+  (org--header-plist \":copy :color red\")  ⇒  (:copy t :color red)"
+  (let ((values (org--read-header header)) plist)
+    (while values
+      (let ((key (pop values)))
+        (setq plist (append plist (list key (if (or (null values) (keywordp (car values))) t (pop values)))))
+        ;; The further words of a value sans quotes, as in :title Mind the gap, are its own.
+        (while (and values (not (keywordp (car values))))
+          (setq plist (append (butlast plist) (list (format "%s %s" (car (last plist)) (pop values))))))))
+    plist))
 
 (defun org--plist-merge (&rest plists)
   "PLISTS ↦ one plist of all their keys, a later plist's value winning; (:a 1 :b 2), (:b 3) ↦ (:a 1 :b 3)."

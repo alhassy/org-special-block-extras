@@ -38,6 +38,7 @@
 (require 'org)
 (require 'ox)
 (require 'lf)
+(require 'org-block-header-args)
 
 (defun org--base-backend (backend)
   "BACKEND ↦ `html' or `latex' when it is, or derives from, one of them; else BACKEND.
@@ -153,9 +154,30 @@ a whole symbol; e.g., \"kbd:\" but not \"xkbd:\"."
   "ARGLIST ↦ ((NAME ANAPHOR DEFAULT) …), pairing the names of (label &optional description backend) with o-label, o-description, o-backend.
 
   (label &optional (description \"…\"))  ↦  ((label o-label nil) (description o-description \"…\"))"
-  (cl-loop for arg in (remq '&optional arglist)
+  (cl-loop for arg in (remq '&optional (--take-while (not (memq it '(&key &rest))) arglist))
            for anaphor in '(o-label o-description o-backend)
            collect (list (if (consp arg) (car arg) arg) anaphor (when (consp arg) (cadr arg)))))
+
+(defun org--link-keys (name)
+  "Returns the keys that NAME: links take, as their `org-deflink' declares, else as their block does; e.g., for badge,
+(:value :color :url :logo).  A block's main argument may be given by its name, too."
+  (or (get (intern (format "org--%s-link" name)) 'org-link-keys)
+      (-let [(&plist :main main :keys keys) (get (intern (format "org--%s-block" name)) 'org-defblock-args)]
+        (--map (intern (format ":%s" (car it))) (if main (cons main keys) keys)))))
+
+(defun org--deflink-argument-lets (name arglist)
+  "Returns the bindings by which NAME: links' label loses its :KEY VALUE pairs, which ARGLIST's &key, or &rest, name."
+  (-let* (((&alist '&key keys '&rest rest) (--map (cons it (cdr (memq it arglist))) '(&key &rest)))
+          (label (car (org--deflink-parse-arglist arglist))))
+    (when (or keys rest)
+      `((o-args (org--link-arguments o-label (org--link-keys ',name)))
+        (,(or (car label) 'o-label) ,(if (nth 2 label) `(or (car o-args) ,(nth 2 label)) '(car o-args)))
+        ,@(when rest `((,(car rest) (cdr o-args))))
+        ;; As a block's keyword is: given, else a header-args default, else the declared one.
+        ,@(cl-loop for key in (--take-while (not (eq it '&rest)) keys)
+                   for (arg default) = (ensure-list key)
+                   for keyword = (intern (format ":%s" arg))
+                   collect `(,arg (or (plist-get (cdr o-args) ,keyword) (org--header-arg-of ',name ,keyword) ,default)))))))
 
 (cl-defmacro org-deflink
     (name arglist &optional docstring display &rest body)
@@ -172,6 +194,19 @@ order--- for use in BODY and DISPLAY:
 An argument written (NAME DEFAULT) falls back to DEFAULT when absent; e.g.,
 (label &optional (description \"…\")).  A link that needs none of them
 has the ARGLIST ().
+
+After &key come named arguments, each NAME or (NAME DEFAULT), which a
+use gives in its label, as on a block's #+begin_ line; e.g.,
+
+   (org-deflink shout (label &optional description backend &key (end \"!\"))
+     \"Shout the description, else the label.\"
+     :export (concat (upcase (or description label)) end))
+
+   [[shout: :end ?!][Is that so]]   ;; ⇒ IS THAT SO?!
+
+There, label is what precedes them.  An unknown key is an error, yet one
+before any we declare is just text.  An `org-defblock' takes its keys
+in this way too: [[box:Title :background-color pink][contents]].
 
 Since Org links are essentially string-valued functions,
 a function ‘org--NAME-link’ is created.
@@ -315,6 +350,7 @@ flat top-level plist with no enclosing vector:
                               collect (list anaphor arg (if default `(or ,anaphor ,default) anaphor))))
            ;; Names for the label and description, usable everywhere o-label is; then the user's :let.
            (lets (append (mapcar #'cdr (--remove (eq (car it) 'o-backend) arg-lets))
+                         (org--deflink-argument-lets name arglist)
                          (cl-loop for (variable value) on (plist-get display :let) by #'cddr
                                   collect (list variable value))))
            ;; The name for the backend exists only where o-backend does: the export body.
@@ -335,11 +371,15 @@ flat top-level plist with no enclosing vector:
            (defun ,org--NAME-link (o-label o-description o-backend)
              ,docstring
              (let* ((o-backend (org--base-backend o-backend)) ,@backend-lets ,@lets)
+               ,@(when (memq '&key arglist)
+                   `((org--block-refuse-unknown-keys ',name (cdr o-args) (org--link-keys ',name))))
                ,@body))
            ;; Which bindings this link type adds, for `org-this-link-show-docs'.
            ,@(when keymap
                `((setf (alist-get ,(symbol-name name) org-deflink-map--link-keymap-docs nil nil #'equal)
                        ',keymap)))
+           (put ',org--NAME-link 'org-link-keys
+                ',(--map (intern (format ":%s" (car (ensure-list it)))) (cdr (memq '&key arglist))))
            ;; Whether following these links does anything, and what more to say of them, for eldoc; see
            ;; `org--special-block-eldoc'.
            (put ',org--NAME-link 'org-deflink-follows ,(and (plist-get display :follow) t))

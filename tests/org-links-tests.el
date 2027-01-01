@@ -64,6 +64,14 @@ See the subroutine ‘basic-save-buffer’ for more information.
   :call (org--badge-link "key|value|blue" nil 'html)
   :returns "<img src=\"https://img.shields.io/badge/key-value-blue\">")
 
+(deftest "a badge's parts may be given by name, its description being its value"
+  (should (equal (org--badge-link "key :color blue" "value" 'html) (org--badge-link "key|value|blue" nil 'html)))
+  (should (equal (org--badge-link "key :value value :color blue :url https://x.org :logo gnu" nil 'html)
+                 (org--badge-link "key|value|blue|https://x.org|gnu" nil 'html)))
+  (should (equal (org--badge-link "key" "<b>R</b> &amp; D" 'html) (org--badge-link "key|R & D" nil 'html)))
+  ;; A label of positional parts says it all, so its description is ignored, as ever.
+  (should (equal (org--badge-link "key|value" "other" 'html) (org--badge-link "key|value" nil 'html))))
+
 (define-org-call-test "badge link trims, then URL-encodes, its color."
   :call (org--badge-link "key|value| my color" nil 'html)
   :returns "<img src=\"https://img.shields.io/badge/key-value-my%20color\">")

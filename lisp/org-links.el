@@ -24,6 +24,7 @@
 
 ;;; Code:
 
+(require 'ox-html)
 (require 'org-defblock)
 
 ;;;; Links
@@ -246,6 +247,13 @@ glossary entry is `org--docs-read-buffer''s; a mention within the paragraph itse
 
 ;;;;;; Badge (org-make-badge)
 
+(defun org--badge-text (value)
+  "Returns VALUE, a word, a number, or HTML such as an exported description, as the plain text that a badge shows."
+  (--reduce-from (string-replace (cdr it) (car it) acc)
+                 (replace-regexp-in-string "<[^>]*>" "" (format "%s" value))
+                 ;; The ampersand last, lest &amp;lt; be read twice.
+                 (reverse org-html-protect-char-alist)))
+
 (cl-defmacro org-make-badge
     (name &optional social-shields-name social-url social-shields-url )
   "Make a link NAME whose export is presented as an SVG badge.
@@ -270,18 +278,27 @@ E.g., to create a badge named “go”:
 Then the following exports nicely from an Org file:
 
      go:key|value|blue||gnu-emacs"
-  `(org-deflink ,(intern name) (label &optional _description backend)
-     "Export a Shields.io badge, with general Syntax:  badge:key|value|color|url|logo.
+  `(org-deflink ,(intern name) (label &optional ,(if social-shields-name '_description 'description) backend
+                                      ,@(unless social-shields-name '(&key value color url logo)))
+     "Export a Shields.io badge, as in [[badge:KEY :color C :url U :logo L][VALUE]], or tersely badge:key|value|color|url|logo.
 Precise details for each argument are shown in the Emacs tooltip for this badge."
      :display 'full
      :manual "https://alhassy.com/org-special-block-extras#what-does-it-do"
      :let (parts (mapcar #'s-trim (s-split "|" label))
-           key (nth 0 parts) value (nth 1 parts) color (nth 2 parts) url (nth 3 parts) logo (nth 4 parts))
+           key (nth 0 parts)
+           ,@(if social-shields-name
+                 '(value (nth 1 parts) color (nth 2 parts) url (nth 3 parts) logo (nth 4 parts))
+               ;; Each is given by name, else by position; the description is the value, as a block's contents are.
+               '(value (-some->> (or value (nth 1 parts) (and (null (cdr parts)) description)) (org--badge-text))
+                 color (-some->> (or color (nth 2 parts)) (format "%s"))
+                 url (-some->> (or url (nth 3 parts)) (format "%s"))
+                 logo (-some->> (or logo (nth 4 parts)) (format "%s")))))
      :follow (browse-url (or url label))
      :help-echo
      ;; `format', not `lf-string': the latter sees only dynamic variables, and these are lexical.
      (format (lf-unindent "%s
-          \nGeneral Syntax:  badge:key|value|color|url|logo
+          \nGeneral Syntax:  [[badge:key :color C :url U :logo L][value]]
+                 Tersely:  badge:key|value|color|url|logo
                  Key    : %s
                  Value  : %s
                  Color : %s
@@ -291,8 +308,7 @@ Precise details for each argument are shown in the Emacs tooltip for this badge.
           This results in an SVG badge “[key∣value]”, where the 'key'
           is colored grey and the ‘value’ is colored ‘color’;
           for the HTML backend, and otherwise are silently omitted.
-          Descriptions are ignored; i.e., ‘[[badge:label][description]]’
-          is the same as ‘[[badge:label]]’.
+          The value may also be given as ‘:value V’.
 
           ► ‘key’ and ‘value’ have their underscores interpreted as spaces.
              ⇒ ‘__’ is interpreted as an underscore;

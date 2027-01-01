@@ -304,8 +304,8 @@ elsewhere, [[https://…][file:FILE]], or with an #+attr_html: line."
                               (get "… and get this") :manual "#showcases"
                               ;; The tag :showcase: is the switch's, for a section's contents.
                               :tag nil
-The body lists the sections to show, by how their headings start, as “+ Dachi”; sans any, the file
                               :hover "C-c C-c draws :file, and links to it beneath the block; the block itself exports to nothing.
+The body lists the sections to show, by how their headings start, as “+ Dachi”; sans any, the file
 is shown from its beginning.  The #+title: is shown, and the keywords of the :as backend; else :keywords."
                               &context raw-contents)
   "A picture of a whole Org file, SHOWN, beside a page of the document it exports to; C-c C-c draws it.

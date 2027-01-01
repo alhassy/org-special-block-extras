@@ -106,7 +106,7 @@ body
   (using (org-defblock folded (&optional (title "More") &key (color "green") &context contents)
            (format "%s/%s: %s" title color contents))
     (should (equal (cadr (should-error (org-export-string "#+begin_folded :colour red\nHello\n#+end_folded" 'latex)))
-                   "‘folded’ block: unknown header argument :colour; it takes :title :color"))))
+                   "‘folded’: unknown header argument :colour; it takes :title :color"))))
 
 (deftest "cl-defun-style org-defblock with &allow-other-keys ignores unknown header-line keywords"
   (using (org-defblock folded (&optional (title "More") &key (color "green") &allow-other-keys &context contents)
